@@ -16,8 +16,10 @@ Mở `http://localhost:4200`. Cấu hình và chạy BE theo README repo BE trư
 Kiểm tra biên dịch:
 
 ```powershell
-npm run build -- --configuration development
+npm run build:dev
 ```
+
+Lệnh này dùng cấu hình development có sẵn trong Angular; không cần tải Google Fonts trong lúc build.
 
 ## Làm việc qua Git
 
