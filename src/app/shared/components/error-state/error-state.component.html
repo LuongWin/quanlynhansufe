@@ -1,0 +1,12 @@
+<div class="flex flex-col items-center justify-center py-16 px-4 text-center">
+  <div class="w-16 h-16 bg-error-container rounded-full flex items-center justify-center mb-4">
+    <span class="material-symbols-outlined text-[32px] text-error">error</span>
+  </div>
+  <h3 class="text-headline-sm font-headline-sm text-on-surface mb-2">{{ title }}</h3>
+  <p class="text-on-surface-variant font-body-md max-w-md mb-6">{{ description }}</p>
+  
+  <button (click)="onRetry()" class="btn-ghost text-error hover:bg-surface-variant">
+    <span class="material-symbols-outlined text-[20px]">refresh</span>
+    Vui lòng thử lại
+  </button>
+</div>

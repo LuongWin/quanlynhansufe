@@ -1,0 +1,12 @@
+<nav class="flex items-center space-x-2 text-sm text-on-surface-variant mb-2">
+  <ng-container *ngFor="let item of items; let last = last">
+    <ng-container *ngIf="item.url; else noLink">
+      <a [routerLink]="item.url" class="hover:text-primary transition-colors">{{ item.label }}</a>
+    </ng-container>
+    <ng-template #noLink>
+      <span class="text-on-surface font-medium">{{ item.label }}</span>
+    </ng-template>
+    
+    <span *ngIf="!last" class="text-outline-variant select-none">/</span>
+  </ng-container>
+</nav>

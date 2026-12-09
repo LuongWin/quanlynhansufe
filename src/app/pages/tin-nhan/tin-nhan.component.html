@@ -1,0 +1,22 @@
+<div class="flex h-full w-full bg-white overflow-hidden">
+  <!-- Cột 1: Danh sách trò chuyện -->
+  <div class="w-[320px] h-full border-r border-outline-variant flex-shrink-0">
+    <app-danh-sach-tro-chuyen (contactSelected)="onConversationSelected($event)"></app-danh-sach-tro-chuyen>
+  </div>
+
+  <!-- Cột 2: Khung trò chuyện chính -->
+  <div class="flex-1 h-full min-w-0 relative">
+    <app-khung-tro-chuyen *ngIf="selectedConversation" [conversation]="selectedConversation"></app-khung-tro-chuyen>
+    <!-- Trạng thái trống khi chưa chọn cuộc trò chuyện -->
+    <div *ngIf="!selectedConversation" class="absolute inset-0 flex flex-col items-center justify-center text-on-surface-variant bg-surface-container-lowest">
+      <span class="material-symbols-outlined text-[80px] opacity-20 mb-4">chat</span>
+      <h3 class="text-xl font-bold mb-2 text-on-surface">Chào mừng đến với Trò chuyện Nội bộ</h3>
+      <p class="text-sm">Chọn một cuộc trò chuyện từ danh sách bên trái để bắt đầu nhắn tin.</p>
+    </div>
+  </div>
+
+  <!-- Cột 3: Bảng thông tin chi tiết -->
+  <div class="w-[320px] h-full border-l border-outline-variant flex-shrink-0 bg-surface-container-lowest">
+    <app-thong-tin-chi-tiet *ngIf="selectedConversation" [conversation]="selectedConversation"></app-thong-tin-chi-tiet>
+  </div>
+</div>

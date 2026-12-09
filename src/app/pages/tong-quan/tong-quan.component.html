@@ -1,0 +1,1440 @@
+<div class="flex h-screen bg-background overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside class="bg-white flex flex-col transition-all duration-300 relative z-20"
+    [ngClass]="isSidebarCollapsed() ? 'w-18' : 'w-52'">
+
+    <!-- Header/Logo area -->
+    <div class="h-16 flex items-center justify-center border-b border-outline-variant flex-shrink-0">
+      <a routerLink="/tong-quan" class="flex items-center justify-center overflow-hidden whitespace-nowrap">
+        <span class="font-display-lg text-primary text-xl font-bold tracking-tight" *ngIf="!isSidebarCollapsed()">HRM
+          Core</span>
+        <span class="font-display-lg text-primary font-bold tracking-tight" *ngIf="isSidebarCollapsed()">HRM</span>
+      </a>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="flex-1 overflow-y-auto py-4 px-2 space-y-2.5 custom-scrollbar border-r border-outline-variant">
+      <!-- 1. Xác thực & Tổng quan (Dashboard) -->
+      <a routerLink="/tong-quan" routerLinkActive="bg-primary-container text-primary"
+        [routerLinkActiveOptions]="{exact: true}"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Tổng quan' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">dashboard</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Tổng
+          quan</span>
+      </a>
+
+      <!-- 2. Quản lý Hồ sơ Nhân sự / Hồ sơ của tôi -->
+      <a routerLink="/nhan-vien" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? (isUser() ? 'Hồ sơ của tôi' : 'Nhân viên') : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'" routerLinkActive="text-primary">
+          {{ isUser() ? 'person' : 'groups' }}
+        </span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">
+          {{ isUser() ? 'Hồ sơ của tôi' : 'Nhân viên' }}
+        </span>
+      </a>
+
+      <!-- 2.1. Quản lý Phòng ban (Chỉ dành cho Admin/Manager) -->
+      <a *ngIf="!isUser()" routerLink="/phong-ban" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Phòng ban' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">corporate_fare</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Phòng
+          ban</span>
+      </a>
+
+      <!-- 2.1b. Quản lý Chức vụ (Chỉ dành cho Admin/Manager) -->
+      <a *ngIf="!isUser()" routerLink="/chuc-vu" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Chức vụ' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'" routerLinkActive="text-primary">badge</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Chức
+          vụ</span>
+      </a>
+
+      <!-- 3. Chấm công (Attendance) -->
+      <a href="javascript:void(0)"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative cursor-not-allowed opacity-60"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Chấm công' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'">event_available</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'">Chấm
+          công</span>
+      </a>
+
+      <!-- 4. Quản lý Đơn từ (Leaves & Requests) -->
+      <a routerLink="/don-tu" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Quản lý Đơn từ' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">assignment</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Quản lý Đơn
+          từ</span>
+      </a>
+
+      <!-- 5. Quản lý & Giao việc (Task / Kanban) -->
+      <a href="javascript:void(0)"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative cursor-not-allowed opacity-60"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Giao việc (Kanban)' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'">view_kanban</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'">Giao việc
+          (Kanban)</span>
+      </a>
+
+      <!-- 6. Quản lý Dự án -->
+      <a routerLink="/du-an" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Quản lý Dự án' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">rocket_launch</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Quản lý Dự
+          án</span>
+      </a>
+
+      <!-- 7. Gửi Email & Tác vụ ngầm (RabbitMQ/Mailpit) -->
+      <a href="javascript:void(0)"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative cursor-not-allowed opacity-60"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Gửi Email & Jobs' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'">mark_email_unread</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'">Gửi Email &
+          Jobs</span>
+      </a>
+
+      <!-- 7.1. Trung tâm Thông báo (Centralized Notification Hub) -->
+      <a routerLink="/thong-bao" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Trung tâm Thông báo' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">campaign</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Trung tâm
+          Thông báo</span>
+      </a>
+
+      <!-- 8. Nhắn tin Nội bộ (SignalR Chat) -->
+      <a routerLink="/tin-nhan" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-col items-center justify-center py-2 gap-1 px-1' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Nhắn tin Nội bộ' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[24px]' : 'text-[22px]'" routerLinkActive="text-primary">chat</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'text-[10.5px] w-full text-center leading-none' : 'font-medium text-sm'"
+          routerLinkActive="font-bold">Nhắn tin Nội bộ</span>
+      </a>
+
+      <!-- 9. Gọi thoại / Video Call (WebRTC/LiveKit) -->
+      <a routerLink="/cuoc-goi" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Gọi Video / Họp' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">videocam</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Gọi Video /
+          Họp</span>
+      </a>
+
+      <!-- Bảng lương -->
+      <a href="javascript:void(0)"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative cursor-not-allowed opacity-60"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Bảng lương' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'">payments</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'">Bảng
+          lương</span>
+      </a>
+
+      <!-- Báo cáo -->
+      <a href="javascript:void(0)"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative cursor-not-allowed opacity-60"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Báo cáo' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'">bar_chart</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'">Báo
+          cáo</span>
+      </a>
+
+      <!-- 10. Quản lý Sao lưu CSDL (Chỉ dành cho Admin / Giám đốc) -->
+      <a *ngIf="isAdmin() || isDirector()" routerLink="/sao-luu-du-lieu" routerLinkActive="bg-primary-container text-primary"
+        class="flex rounded-lg text-on-surface-variant hover:bg-surface-container transition-all group relative"
+        [ngClass]="isSidebarCollapsed() ? 'flex-row items-center justify-center p-2' : 'flex-row items-center gap-3 px-3 py-2.5'"
+        [title]="isSidebarCollapsed() ? 'Sao lưu CSDL' : ''">
+        <span class="material-symbols-outlined transition-colors"
+          [ngClass]="isSidebarCollapsed() ? 'text-[22px]' : 'text-[20px]'"
+          routerLinkActive="text-primary">database</span>
+        <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+          [ngClass]="isSidebarCollapsed() ? 'hidden' : 'font-medium text-sm'" routerLinkActive="font-bold">Sao lưu CSDL</span>
+      </a>
+    </nav>
+
+
+    <!-- Floating Toggle Sidebar Button -->
+    <button (click)="toggleSidebar()"
+      class="absolute -right-3.5 bottom-8 w-7 h-7 bg-white border border-outline-variant rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low hover:scale-110 transition-all z-30 shadow-sm cursor-pointer">
+      <span class="material-symbols-outlined text-[18px]">{{ isSidebarCollapsed() ? 'chevron_right' : 'chevron_left'
+        }}</span>
+    </button>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col overflow-hidden relative bg-transparent">
+
+    <!-- Topbar (Search & Notifications) -->
+    <header
+      class="h-16 bg-white border-b border-outline-variant flex items-center justify-between px-lg z-10 shadow-sm flex-shrink-0">
+
+      <div class="flex items-center gap-2">
+        <!-- Empty placeholder for balance or Breadcrumb if needed in future -->
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-md">
+        <!-- Notifications Bell & Dropdown Container -->
+        <div class="relative notification-dropdown-container">
+          <button (click)="toggleNotificationDropdown($event)" title="Thông báo nhận được"
+            class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors relative cursor-pointer flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]"
+              [class.animate-ring]="unreadCount() > 0">notifications</span>
+            <span *ngIf="unreadCount() > 0"
+              class="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 bg-error text-white text-[11px] font-bold rounded-full border-2 border-white flex items-center justify-center animate-pulse shadow-sm">
+              {{ unreadCount() > 99 ? '99+' : unreadCount() }}
+            </span>
+          </button>
+
+          <!-- Floating Notification Dropdown -->
+          <div *ngIf="showNotificationDropdown()"
+            class="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-outline-variant z-50 overflow-hidden animate-fadeIn">
+
+            <!-- Header -->
+            <div class="p-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">notifications_active</span>
+                <h4 class="font-bold text-sm text-on-surface">Thông báo nhận được</h4>
+                <span *ngIf="unreadCount() > 0"
+                  class="px-2 py-0.5 bg-error-container text-error text-xs font-bold rounded-full">
+                  {{ unreadCount() }} chưa đọc
+                </span>
+              </div>
+              <button *ngIf="unreadCount() > 0" (click)="danhDauDaDocTatCa($event)" title="Đánh dấu tất cả đã đọc"
+                class="text-xs font-bold text-primary hover:text-primary-dark hover:underline flex items-center gap-1 transition-colors">
+                <span class="material-symbols-outlined text-[16px]">done_all</span>
+                <span>Đã đọc hết</span>
+              </button>
+            </div>
+
+            <!-- Body list -->
+            <div class="max-h-[380px] overflow-y-auto custom-scrollbar divide-y divide-outline-variant/40">
+
+              <!-- Loading -->
+              <div *ngIf="loadingNotifications()"
+                class="py-8 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
+                <div class="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-xs">Đang tải thông báo...</span>
+              </div>
+
+              <!-- Empty state -->
+              <div *ngIf="!loadingNotifications() && danhSachThongBao().length === 0"
+                class="py-10 px-4 flex flex-col items-center justify-center gap-2 text-center">
+                <span class="material-symbols-outlined text-[36px] text-on-surface-variant/40">notifications_off</span>
+                <p class="text-xs font-medium text-on-surface-variant">Bạn chưa nhận được thông báo nào.</p>
+              </div>
+
+              <!-- Notification items -->
+              <div *ngFor="let item of danhSachThongBao()" (click)="danhDauDaDoc(item)"
+                class="p-3.5 transition-all cursor-pointer flex gap-3 relative group" [ngClass]="{
+                  'bg-emerald-50/70 border-l-4 border-emerald-500 font-semibold hover:bg-emerald-100/60': !item.daDoc,
+                  'bg-white hover:bg-surface-container text-on-surface-variant': item.daDoc
+                }">
+
+                <!-- Icon badge -->
+                <div class="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center text-white shadow-sm"
+                  [ngClass]="{
+                    'bg-emerald-600': item.loaiThongBao === 3 || item.duAnId,
+                    'bg-blue-600': item.loaiThongBao === 2 || item.phongBanId,
+                    'bg-primary': !item.duAnId && !item.phongBanId
+                  }">
+                  <span class="material-symbols-outlined text-[18px]">
+                    {{ item.duAnId ? 'rocket_launch' : (item.phongBanId ? 'corporate_fare' : 'campaign') }}
+                  </span>
+                </div>
+
+                <!-- Text info -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1 mb-0.5">
+                    <h5 class="text-xs font-bold truncate text-on-surface" [class.text-emerald-900]="!item.daDoc">
+                      {{ item.tieuDe }}
+                    </h5>
+                    <span class="text-[10px] text-on-surface-variant/70 whitespace-nowrap">
+                      {{ item.ngayTao | date:'dd/MM HH:mm' }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed opacity-90">
+                    {{ item.noiDung }}
+                  </p>
+                  <div class="mt-1 flex items-center justify-between text-[11px] text-on-surface-variant/70">
+                    <span class="flex items-center gap-1 font-medium">
+                      <span class="material-symbols-outlined text-[12px]">person</span>
+                      {{ item.tenNguoiGui || 'Hệ thống' }}
+                    </span>
+                    <span *ngIf="!item.daDoc"
+                      class="inline-flex items-center gap-1 text-emerald-600 font-bold text-[10px]">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Mới
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Footer link to Central Notification Hub -->
+            <div class="p-2.5 bg-surface-container-low border-t border-outline-variant text-center">
+              <a routerLink="/thong-bao" (click)="showNotificationDropdown.set(false)"
+                class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1">
+                <span>Trung tâm thông báo</span>
+                <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+              </a>
+            </div>
+
+          </div>
+        </div>
+        <button (click)="openSettingsModal()"
+          class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors">
+          <span class="material-symbols-outlined">settings</span>
+        </button>
+
+        <div class="w-px h-8 bg-outline-variant mx-1"></div> <!-- Divider -->
+
+        <!-- Profile Info -->
+        <div
+          (click)="openHoSoModal()"
+          class="flex items-center gap-3 cursor-pointer p-1.5 rounded-lg hover:bg-surface-container transition-all group border border-transparent hover:border-outline-variant/60"
+          title="Nhấp để xem và chỉnh sửa hồ sơ của bạn">
+          <div class="text-right hidden sm:block">
+            <p class="font-bold text-sm text-on-surface leading-none group-hover:text-primary transition-colors">{{ hoTen() || 'Người dùng' }}</p>
+            <p class="text-xs text-on-surface-variant mt-1">{{ vaiTro() || 'Chưa phân quyền' }}</p>
+          </div>
+          <div *ngIf="avatarUrl(); else defaultAvatar" class="w-10 h-10 flex-shrink-0 rounded-full overflow-hidden border-2 border-primary/30 shadow-sm group-hover:ring-2 group-hover:ring-primary/50 transition-all">
+            <img [src]="avatarUrl()" alt="Avatar" class="w-full h-full object-cover" />
+          </div>
+          <ng-template #defaultAvatar>
+            <div
+              class="w-10 h-10 flex-shrink-0 rounded-full bg-secondary-container text-on-primary-container flex items-center justify-center font-bold text-sm shadow-sm group-hover:ring-2 group-hover:ring-primary/40 transition-all">
+              {{ hoTen() ? hoTen()?.charAt(0)?.toUpperCase() : 'U' }}
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Logout Button -->
+        <button (click)="dangXuat()" title="Đăng xuất"
+          class="p-2 text-error hover:bg-error-container hover:text-error rounded-full transition-colors flex items-center justify-center cursor-pointer ml-1">
+          <span class="material-symbols-outlined text-[24px]">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Nội dung có thể cuộn-->
+    <div class="flex-1 overflow-y-auto w-full pb-8">
+      <router-outlet></router-outlet>
+
+      <!-- Nội dung mặc định của Dashboard -->
+      <div *ngIf="isDashboardRoute()" class="max-w-container-max mx-auto w-full px-lg py-xl">
+        
+        <!-- Header Dashboard: Lời chào + Đồng hồ Ngày Giờ + Widget Thời tiết thời gian thực -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-emerald-500/10 p-6 rounded-3xl border border-outline-variant/60 shadow-sm backdrop-blur-sm">
+          
+          <!-- Lời chào & Tên người dùng -->
+          <div>
+            <div class="flex items-center gap-2 text-primary font-bold text-sm mb-1">
+              <span class="material-symbols-outlined text-[20px]">{{ bieuTuongBuoi() }}</span>
+              <span>{{ loiChaoTheoBuoi() }}!</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+              {{ hoTen() || 'Người dùng' }}
+            </h1>
+            <p class="text-on-surface-variant text-sm mt-1 flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Đang trực tuyến • {{ displayRoles() }}</span>
+            </p>
+          </div>
+
+          <!-- Nhóm Widget Ngày Giờ & Thời Tiết -->
+          <div class="flex flex-wrap items-center gap-3">
+            
+            <!-- Widget 1: Đồng hồ & Ngày giờ thực tế -->
+            <div class="bg-white/90 dark:bg-gray-800/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-outline-variant/80 shadow-sm flex items-center gap-3.5 hover:shadow transition-shadow">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-inner">
+                <span class="material-symbols-outlined text-[22px]">schedule</span>
+              </div>
+              <div>
+                <div class="font-mono text-base font-extrabold text-on-surface tracking-wider leading-none">
+                  {{ currentTime() | date:'HH:mm:ss' }}
+                </div>
+                <div class="text-[11px] font-medium text-on-surface-variant mt-1 capitalize">
+                  {{ ngayThangTiengViet() }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Widget 2: Thời tiết Live -->
+            <div class="bg-white/90 dark:bg-gray-800/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-outline-variant/80 shadow-sm flex items-center gap-3.5 hover:shadow transition-shadow">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner">
+                <span class="material-symbols-outlined text-[22px] animate-spin" *ngIf="loadingThoiTiet()">progress_activity</span>
+                <span class="material-symbols-outlined text-[24px]" *ngIf="!loadingThoiTiet()">{{ thoiTiet()?.bieuTuong || 'wb_sunny' }}</span>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5 leading-none">
+                  <span class="font-extrabold text-base text-on-surface">
+                    {{ thoiTiet()?.nhietDo ?? '--' }}°C
+                  </span>
+                  <span class="text-[11px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-md">
+                    {{ thoiTiet()?.moTa || 'Đang cập nhật' }}
+                  </span>
+                </div>
+                <div class="text-[11px] font-medium text-on-surface-variant mt-1 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[12px]">location_on</span>
+                  <span>{{ thoiTiet()?.diaDiem || 'Việt Nam' }}</span>
+                  <span class="mx-1">•</span>
+                  <span class="material-symbols-outlined text-[12px]">air</span>
+                  <span>{{ thoiTiet()?.tocDoGio || 0 }} km/h</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 1. Bento Dashboard KPI Realtime cho Quản trị viên / Quản lý -->
+        <div *ngIf="!isUser()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          
+          <!-- Thẻ 1: Tổng Nhân sự -->
+          <div
+            class="bg-white p-6 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between hover:shadow-md hover:border-blue-300 transition-all cursor-pointer group relative overflow-hidden"
+            routerLink="/nhan-vien"
+            title="Nhấp để xem danh sách nhân sự">
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-sm">
+                <span class="material-symbols-outlined text-[26px]">groups</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="material-symbols-outlined text-[14px]">trending_up</span>
+                +{{ thongKeData()?.nhanVienMoiTrongThang || 0 }} tháng này
+              </span>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Tổng Nhân Sự Hiện Tại</p>
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-3xl font-extrabold text-on-surface tracking-tight">
+                  <span *ngIf="!loadingThongKe()">{{ thongKeData()?.tongNhanVien || 0 }}</span>
+                  <span *ngIf="loadingThongKe()" class="inline-block w-12 h-8 bg-gray-200 animate-pulse rounded"></span>
+                </h3>
+                <span class="text-xs text-on-surface-variant">nhân viên</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 2: Đơn từ cần duyệt gấp -->
+          <div
+            class="bg-white p-6 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group relative overflow-hidden"
+            routerLink="/don-tu"
+            title="Nhấp để chuyển đến danh sách đơn cần phê duyệt">
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-amber-500 group-hover:text-white transition-all shadow-sm">
+                <span class="material-symbols-outlined text-[26px]">assignment_late</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold"
+                [ngClass]="(thongKeData()?.donTuChoDuyet || 0) > 0 ? 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse' : 'bg-gray-100 text-gray-600'">
+                <span class="material-symbols-outlined text-[14px]">pending_actions</span>
+                {{ (thongKeData()?.donTuChoDuyet || 0) > 0 ? 'Cần duyệt ngay' : 'Đã xử lý xong' }}
+              </span>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Đơn Từ Chờ Phê Duyệt</p>
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-3xl font-extrabold tracking-tight"
+                  [ngClass]="(thongKeData()?.donTuChoDuyet || 0) > 0 ? 'text-amber-600' : 'text-on-surface'">
+                  <span *ngIf="!loadingThongKe()">{{ thongKeData()?.donTuChoDuyet || 0 }}</span>
+                  <span *ngIf="loadingThongKe()" class="inline-block w-12 h-8 bg-gray-200 animate-pulse rounded"></span>
+                </h3>
+                <span class="text-xs text-on-surface-variant">đơn yêu cầu</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 3: Dự án đang triển khai -->
+          <div
+            class="bg-white p-6 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between hover:shadow-md hover:border-purple-300 transition-all cursor-pointer group relative overflow-hidden"
+            routerLink="/du-an"
+            title="Nhấp để xem danh sách dự án">
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-purple-600 group-hover:text-white transition-all shadow-sm">
+                <span class="material-symbols-outlined text-[26px]">rocket_launch</span>
+              </div>
+              <span *ngIf="(thongKeData()?.duAnSapDenHan || 0) > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="material-symbols-outlined text-[13px]">alarm</span>
+                {{ thongKeData()?.duAnSapDenHan }} sắp đến hạn
+              </span>
+              <span *ngIf="(thongKeData()?.duAnSapDenHan || 0) === 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700">
+                {{ thongKeData()?.duAnHoanThanh || 0 }} hoàn thành
+              </span>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Dự Án Đang Triển Khai</p>
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-3xl font-extrabold text-purple-900 tracking-tight">
+                  <span *ngIf="!loadingThongKe()">{{ thongKeData()?.duAnDangThucHien || 0 }}</span>
+                  <span *ngIf="loadingThongKe()" class="inline-block w-12 h-8 bg-gray-200 animate-pulse rounded"></span>
+                </h3>
+                <span class="text-xs text-on-surface-variant">dự án đang chạy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 4: Cơ cấu tổ chức -->
+          <div
+            class="bg-white p-6 rounded-2xl border border-outline-variant shadow-sm flex flex-col justify-between hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer group relative overflow-hidden"
+            routerLink="/phong-ban"
+            title="Nhấp để xem cơ cấu phòng ban">
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
+                <span class="material-symbols-outlined text-[26px]">corporate_fare</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                {{ thongKeData()?.tongChucVu || 0 }} Chức vụ
+              </span>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1">Quy Mô Phòng Ban</p>
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-3xl font-extrabold text-on-surface tracking-tight">
+                  <span *ngIf="!loadingThongKe()">{{ thongKeData()?.tongPhongBan || 0 }}</span>
+                  <span *ngIf="loadingThongKe()" class="inline-block w-12 h-8 bg-gray-200 animate-pulse rounded"></span>
+                </h3>
+                <span class="text-xs text-on-surface-variant">phòng ban</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 3. KHỐI LỊCH BIỂU & SỰ KIỆN THÔNG MINH CÁ NHÂN HÓA (Smart Calendar & Personalized Timeline) -->
+        <div class="mt-10 mb-8">
+          
+          <!-- Tiêu đề Section -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <div class="flex items-center gap-2 text-[#009a44] font-bold text-xs uppercase tracking-widest mb-1">
+                <span class="material-symbols-outlined text-[18px]">calendar_month</span>
+                <span>LỊCH BIỂU & SỰ KIỆN CÁ NHÂN HÓA</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight">
+                Không Gian Lịch Trình & Nhắc Việc
+              </h2>
+              <p class="text-xs sm:text-sm text-on-surface-variant mt-0.5 font-medium">
+                Đồng bộ deadline công việc, dự án tham gia, nghỉ phép, sinh nhật và ghi chú cá nhân của bạn.
+              </p>
+            </div>
+
+            <!-- Nút hành động nhanh -->
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <button (click)="veHomNay()" 
+                class="px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-[#009a44] border border-emerald-200 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">today</span>
+                <span>Hôm nay</span>
+              </button>
+              <button (click)="loadLichBieu()" [disabled]="loadingLichBieu()"
+                class="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                <span class="material-symbols-outlined text-[16px]" [ngClass]="{'animate-spin': loadingLichBieu()}">refresh</span>
+                <span>Làm mới</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lưới 2 cột chính: Mini Calendar (Trái) + Timeline Sự kiện & Ghi chú (Phải) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- CỘT TRÁI (5 Cột): Mini Calendar Tương Tác -->
+            <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl border border-outline-variant shadow-sm flex flex-col justify-between">
+              
+              <!-- Header Calendar: Tháng Năm + Chuyển tháng -->
+              <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[#009a44] text-[22px]">event</span>
+                  <span>{{ calendarMonthYearTitle() }}</span>
+                </h3>
+                <div class="flex items-center gap-1">
+                  <button (click)="chuyenThang(-1)" title="Tháng trước" class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all border border-slate-200 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+                  </button>
+                  <button (click)="chuyenThang(1)" title="Tháng sau" class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-all border border-slate-200 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Thứ trong tuần (T2 -> CN) -->
+              <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                <span class="text-[11px] font-bold text-slate-400 uppercase py-1">T2</span>
+                <span class="text-[11px] font-bold text-slate-400 uppercase py-1">T3</span>
+                <span class="text-[11px] font-bold text-slate-400 uppercase py-1">T4</span>
+                <span class="text-[11px] font-bold text-slate-400 uppercase py-1">T5</span>
+                <span class="text-[11px] font-bold text-slate-400 uppercase py-1">T6</span>
+                <span class="text-[11px] font-bold text-amber-500 uppercase py-1">T7</span>
+                <span class="text-[11px] font-bold text-rose-500 uppercase py-1">CN</span>
+              </div>
+
+              <!-- Lưới các ô ngày (Grid 42 ô) -->
+              <div class="grid grid-cols-7 gap-1.5 text-center">
+                @for (day of calendarGrid(); track day.dateStr + '_' + $index) {
+                  <div (click)="chonNgay(day.date)"
+                       class="min-h-[44px] sm:min-h-[48px] rounded-2xl flex flex-col items-center justify-center p-1 cursor-pointer transition-all relative group select-none"
+                       [ngClass]="{
+                         'bg-[#009a44] text-white font-black shadow-md ring-4 ring-emerald-100 scale-105 z-10': day.isToday,
+                         'ring-2 ring-blue-500 bg-blue-50/80 font-bold text-blue-900': day.isSelected && !day.isToday,
+                         'text-slate-800 hover:bg-slate-100': day.isCurrentMonth && !day.isToday && !day.isSelected,
+                         'text-slate-300 hover:bg-slate-50': !day.isCurrentMonth && !day.isToday && !day.isSelected
+                       }">
+                    
+                    <!-- Số ngày -->
+                    <span class="text-xs sm:text-sm font-bold leading-none">
+                      {{ day.dayNum }}
+                    </span>
+
+                    <!-- Hàng Chấm Màu Sự Kiện (Event Dots) -->
+                    <div class="flex items-center gap-0.5 mt-1 h-1.5 justify-center">
+                      <!-- Chấm đỏ: Deadline Tasks / Dự án -->
+                      <span *ngIf="day.events.hasTask || day.events.hasProject" 
+                            class="w-1.5 h-1.5 rounded-full"
+                            [ngClass]="day.isToday ? 'bg-amber-300' : 'bg-rose-500'"
+                            title="Có công việc/dự án đến hạn"></span>
+
+                      <!-- Chấm tím: Sinh nhật / Kỷ niệm -->
+                      <span *ngIf="day.events.hasCelebration" 
+                            class="w-1.5 h-1.5 rounded-full"
+                            [ngClass]="day.isToday ? 'bg-pink-200' : 'bg-purple-500'"
+                            title="Có sinh nhật / kỷ niệm"></span>
+
+                      <!-- Chấm vàng: Nghỉ phép -->
+                      <span *ngIf="day.events.hasLeave" 
+                            class="w-1.5 h-1.5 rounded-full"
+                            [ngClass]="day.isToday ? 'bg-yellow-200' : 'bg-amber-500'"
+                            title="Có người nghỉ phép"></span>
+
+                      <!-- Chấm xanh dương: Ghi chú cá nhân -->
+                      <span *ngIf="day.events.hasNote" 
+                            class="w-1.5 h-1.5 rounded-full"
+                            [ngClass]="day.isToday ? 'bg-cyan-200' : 'bg-blue-500'"
+                            title="Có ghi chú cá nhân của bạn"></span>
+                    </div>
+
+                  </div>
+                }
+              </div>
+
+              <!-- Chú thích chấm màu (Legend) -->
+              <div class="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#009a44]"></span>
+                  <span>Hôm nay</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <span>Deadline</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                  <span>Sinh nhật</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  <span>Nghỉ phép</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                  <span>Ghi chú của tôi</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- CỘT PHẢI (7 Cột): Timeline Sự kiện & Ghi chú cá nhân của ngày được chọn -->
+            <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl border border-outline-variant shadow-sm flex flex-col">
+              
+              <!-- Header ngày được chọn -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#009a44] to-emerald-700 text-white flex flex-col items-center justify-center shadow-md shrink-0">
+                    <span class="text-[10px] uppercase font-bold tracking-wider leading-none">Tháng {{ selectedDate().getMonth() + 1 }}</span>
+                    <span class="text-lg font-black leading-none mt-0.5">{{ selectedDate().getDate() }}</span>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-extrabold text-slate-800">
+                      {{ selectedDateFormatted() }}
+                    </h3>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-2">
+                      <span *ngIf="formatDateIso(selectedDate()) === formatDateIso(currentTime())" class="inline-flex items-center gap-1 font-bold text-[#009a44]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#009a44] animate-ping"></span>
+                        (Hôm nay)
+                      </span>
+                      <span>{{ selectedDateEvents().totalCount }} sự kiện & công việc</span>
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Tabs Lọc -->
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold overflow-x-auto">
+                  <button (click)="activeLichTab.set('all')" 
+                          class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap cursor-pointer"
+                          [ngClass]="activeLichTab() === 'all' ? 'bg-white text-[#009a44] shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+                    Tất cả ({{ selectedDateEvents().totalCount ?? 0 }})
+                  </button>
+                  <button (click)="activeLichTab.set('tasks')" 
+                          class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap cursor-pointer"
+                          [ngClass]="activeLichTab() === 'tasks' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+                    Việc của tôi ({{ selectedDateEvents().tasks?.length ?? 0 }})
+                  </button>
+                  <button (click)="activeLichTab.set('notes')" 
+                          class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap cursor-pointer"
+                          [ngClass]="activeLichTab() === 'notes' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+                    Ghi chú ({{ selectedDateEvents().notes?.length ?? 0 }})
+                  </button>
+                  <button (click)="activeLichTab.set('celebration')" 
+                          class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap cursor-pointer"
+                          [ngClass]="activeLichTab() === 'celebration' ? 'bg-white text-purple-600 shadow-xs' : 'text-slate-600 hover:text-slate-900'">
+                    Sinh nhật ({{ selectedDateEvents().celebrations?.length ?? 0 }})
+                  </button>
+                </div>
+              </div>
+
+              <!-- Ô Thêm Ghi Chú Cá Nhân Nhanh -->
+              <div class="my-4 p-3 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600 text-[20px]">edit_note</span>
+                <input type="text" 
+                       [(ngModel)]="newNoteText" 
+                       (keyup.enter)="themGhiChu()"
+                       placeholder="Ghi chú cá nhân cho ngày này (Nhấn Enter để lưu)..."
+                       class="flex-1 bg-white border border-blue-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                <button (click)="themGhiChu()" 
+                        [disabled]="!newNoteText().trim()"
+                        class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs disabled:opacity-40 cursor-pointer whitespace-nowrap">
+                  + Lưu Note
+                </button>
+              </div>
+
+              <!-- Danh Sách Chi Tiết Sự Kiện Trong Ngày -->
+              <div class="space-y-3 flex-1 overflow-y-auto max-h-[380px] pr-1 custom-scrollbar">
+
+                <!-- 1. Ghi chú cá nhân của tôi -->
+                <div *ngIf="activeLichTab() === 'all' || activeLichTab() === 'notes'">
+                  @for (note of selectedDateEvents().notes; track note.id) {
+                    <div class="p-3 bg-blue-50/80 rounded-2xl border border-blue-200 flex items-center justify-between gap-3 mb-2 shadow-xs group">
+                      <div class="flex items-center gap-2.5 flex-1">
+                        <button (click)="toggleHoanThanhGhiChu(note.id)" class="text-blue-600 hover:text-blue-800 cursor-pointer">
+                          <span class="material-symbols-outlined text-[20px]">{{ note.hoanThanh ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                        </button>
+                        <span class="text-xs text-slate-800 font-medium" [ngClass]="{'line-through text-slate-400': note.hoanThanh}">
+                          {{ note.noiDung }}
+                        </span>
+                      </div>
+                      <button (click)="xoaGhiChu(note.id)" title="Xóa ghi chú" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 transition-opacity p-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <!-- 2. Công việc (Tasks) của tôi đến hạn -->
+                <div *ngIf="activeLichTab() === 'all' || activeLichTab() === 'tasks'">
+                  @for (task of selectedDateEvents().tasks; track task.id) {
+                    <div class="p-3.5 bg-rose-50/60 rounded-2xl border border-rose-200 flex items-center justify-between gap-3 mb-2 shadow-xs hover:border-rose-300 transition-all">
+                      <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold shrink-0">
+                          <span class="material-symbols-outlined text-[18px]">task_alt</span>
+                        </div>
+                        <div>
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-extrabold text-slate-800">{{ task.tieuDe }}</span>
+                            <span *ngIf="task.tenDuAn" class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-md">
+                              📁 {{ task.tenDuAn }}
+                            </span>
+                          </div>
+                          <p class="text-[11px] text-rose-700 font-medium mt-0.5 flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[13px]">alarm</span>
+                            Hạn chót: {{ task.ngayHanChot | date:'HH:mm' }} • {{ task.isNguoiThucHien ? 'Bạn được giao' : 'Bạn quản lý' }}
+                          </p>
+                        </div>
+                      </div>
+                      <span class="px-2 py-0.5 text-[10px] font-bold rounded-lg uppercase"
+                        [ngClass]="{
+                          'bg-amber-100 text-amber-800': task.mucDoUuTien === 1,
+                          'bg-rose-100 text-rose-800': task.mucDoUuTien === 2,
+                          'bg-slate-100 text-slate-700': task.mucDoUuTien === 0
+                        }">
+                        {{ task.mucDoUuTien === 2 ? 'Gấp' : (task.mucDoUuTien === 1 ? 'Trung bình' : 'Thấp') }}
+                      </span>
+                    </div>
+                  }
+                </div>
+
+                <!-- 3. Sinh nhật & Kỷ niệm thâm niên -->
+                <div *ngIf="activeLichTab() === 'all' || activeLichTab() === 'celebration'">
+                  @for (cel of selectedDateEvents().celebrations; track cel.nhanVienId + cel.loaiSuKien) {
+                    <div class="p-3.5 bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl border border-purple-200 flex items-center justify-between gap-3 mb-2 shadow-xs">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xl shrink-0 shadow-inner">
+                          <span>{{ cel.loaiSuKien === 'SinhNhat' ? '🎂' : '🎖️' }}</span>
+                        </div>
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-purple-950">{{ cel.hoTen }}</span>
+                            <span *ngIf="cel.tenPhongBan" class="text-[10px] font-bold text-slate-600 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200">
+                              {{ cel.tenPhongBan }}
+                            </span>
+                          </div>
+                          <p class="text-[11px] text-purple-700 font-medium mt-0.5">
+                            {{ cel.tieuDe }}
+                          </p>
+                        </div>
+                      </div>
+                      <button (click)="guiLoiChucSinhNhat(cel)" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                        <span class="material-symbols-outlined text-[14px]">send</span>
+                        <span>Chúc mừng</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <!-- 4. Danh sách nhân sự nghỉ phép -->
+                <div *ngIf="activeLichTab() === 'all' || activeLichTab() === 'leave'">
+                  @for (leave of selectedDateEvents().leaves; track leave.nhanVienId) {
+                    <div class="p-3.5 bg-amber-50/80 rounded-2xl border border-amber-200 flex items-center justify-between gap-3 mb-2 shadow-xs">
+                      <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-base shrink-0">
+                          <span>🏖️</span>
+                        </div>
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-slate-800">{{ leave.hoTen }}</span>
+                            <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
+                              {{ leave.tenLoaiDon }}
+                            </span>
+                          </div>
+                          <p class="text-[11px] text-slate-500 font-medium mt-0.5">
+                            Phòng: {{ leave.tenPhongBan || 'Chưa phân bổ' }} • Lý do: {{ leave.lyDo || 'Việc cá nhân' }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <!-- 5. Lịch họp & Sự kiện công ty -->
+                @for (ev of selectedDateEvents().events; track ev.tieuDe) {
+                  <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 mb-2 shadow-xs">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-xl bg-emerald-100 text-[#009a44] flex items-center justify-center font-bold text-base shrink-0">
+                        <span class="material-symbols-outlined text-[18px]">meeting_room</span>
+                      </div>
+                      <div>
+                        <span class="text-xs font-extrabold text-slate-800">{{ ev.tieuDe }}</span>
+                        <p class="text-[11px] text-slate-500 font-medium mt-0.5">
+                          {{ ev.thoiGianBatDau | date:'HH:mm' }} • {{ ev.diaDiem || 'Phòng họp' }} • {{ ev.moTa }}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <!-- Empty State khi không có sự kiện nào trong ngày -->
+                <div *ngIf="selectedDateEvents().totalCount === 0" class="py-12 flex flex-col items-center justify-center text-center">
+                  <div class="w-14 h-14 rounded-full bg-emerald-50 text-[#009a44] flex items-center justify-center mb-3">
+                    <span class="material-symbols-outlined text-[28px]">event_available</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-700">Ngày này chưa có sự kiện hay deadline nào</h4>
+                  <p class="text-xs text-slate-400 mt-1 max-w-xs">
+                    Bạn có thể tự thêm ghi chú cá nhân ở ô phía trên để nhắc nhở công việc riêng.
+                  </p>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 2. Bento Dashboard cá nhân dành riêng cho Nhân viên -->
+        <div *ngIf="isUser()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div
+            class="bg-white p-6 rounded-xl border border-outline-variant shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer group"
+            routerLink="/don-tu">
+            <div class="w-12 h-12 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span class="material-symbols-outlined text-[24px]">assignment</span>
+            </div>
+            <div>
+              <p class="font-label-md text-label-md text-on-surface-variant">Đơn từ của tôi</p>
+              <h4 class="font-headline-md text-headline-md text-on-surface font-bold mt-1">Quản lý đơn</h4>
+            </div>
+          </div>
+          <div
+            class="bg-white p-6 rounded-xl border border-outline-variant shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer group"
+            routerLink="/du-an">
+            <div class="w-12 h-12 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span class="material-symbols-outlined text-[24px]">rocket_launch</span>
+            </div>
+            <div>
+              <p class="font-label-md text-label-md text-on-surface-variant">Dự án tham gia</p>
+              <h4 class="font-headline-md text-headline-md text-on-surface font-bold mt-1">Công việc</h4>
+            </div>
+          </div>
+          <div
+            class="bg-white p-6 rounded-xl border border-outline-variant shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer group"
+            routerLink="/tin-nhan">
+            <div class="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span class="material-symbols-outlined text-[24px]">chat</span>
+            </div>
+            <div>
+              <p class="font-label-md text-label-md text-on-surface-variant">Nhắn tin nội bộ</p>
+              <h4 class="font-headline-md text-headline-md text-on-surface font-bold mt-1">Trò chuyện</h4>
+            </div>
+          </div>
+          <div
+            class="bg-white p-6 rounded-xl border border-outline-variant shadow-sm flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer group"
+            routerLink="/thong-bao">
+            <div class="w-12 h-12 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <span class="material-symbols-outlined text-[24px]">campaign</span>
+            </div>
+            <div>
+              <p class="font-label-md text-label-md text-on-surface-variant">Trung tâm thông báo</p>
+              <h4 class="font-headline-md text-headline-md text-on-surface font-bold mt-1">Thông báo</h4>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal Cấu Hình Hệ Thống -->
+<div *ngIf="showSettingsModal()"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fadeIn">
+  <div
+    class="bg-white rounded-2xl shadow-2xl border border-outline-variant w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+
+    <!-- Modal Header -->
+    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary text-[28px]">settings</span>
+        <div>
+          <h3 class="font-bold text-lg text-on-surface">Cấu Hình Hệ Thống</h3>
+          <p class="text-xs text-on-surface-variant">Tùy chỉnh giao diện & Giám sát tài nguyên máy chủ Server</p>
+        </div>
+      </div>
+      <button (click)="closeSettingsModal()"
+        class="p-2 hover:bg-surface-container rounded-full text-on-surface-variant transition-colors">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-outline-variant px-6 bg-white">
+      <button (click)="setActiveTab('theme')"
+        class="py-3 px-4 text-sm font-bold border-b-2 transition-all flex items-center gap-2"
+        [ngClass]="activeTab() === 'theme' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span class="material-symbols-outlined text-[20px]">palette</span>
+        <span>Giao diện (Theme)</span>
+      </button>
+      <button *ngIf="coQuyenXemServerInfo()" (click)="setActiveTab('server')"
+        class="py-3 px-4 text-sm font-bold border-b-2 transition-all flex items-center gap-2"
+        [ngClass]="activeTab() === 'server' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span class="material-symbols-outlined text-[20px]">dns</span>
+        <span>Cấu hình Server máy chủ</span>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="p-6 overflow-y-auto flex-1 space-y-6">
+
+      <!-- Tab 1: Giao diện Sáng/Tối -->
+      <div *ngIf="activeTab() === 'theme'" class="space-y-6">
+        <div>
+          <h4 class="font-bold text-sm text-on-surface mb-2">Chế độ hiển thị</h4>
+          <p class="text-xs text-on-surface-variant mb-4">Lựa chọn tông màu giao diện phù hợp với mắt của bạn.</p>
+
+          <div class="grid grid-cols-2 gap-4">
+            <!-- Light Mode Option -->
+            <div (click)="themeService.setDarkMode(false)"
+              class="p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col items-center gap-3"
+              [ngClass]="!themeService.isDarkMode() ? 'border-primary bg-primary-container/30' : 'border-outline-variant hover:border-outline'">
+              <div
+                class="w-full h-24 bg-background border border-gray-200 rounded-lg p-2 flex flex-col gap-1.5 shadow-inner">
+                <div class="h-3 w-1/2 bg-white rounded"></div>
+                <div class="h-10 w-full bg-white rounded border border-gray-100 p-1 flex gap-1">
+                  <div class="w-1/3 bg-blue-100 rounded"></div>
+                  <div class="w-2/3 bg-gray-50 rounded"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-500">light_mode</span>
+                <span class="font-bold text-sm">Giao diện Sáng (Light)</span>
+              </div>
+            </div>
+
+            <!-- Dark Mode Option -->
+            <div (click)="themeService.setDarkMode(true)"
+              class="p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col items-center gap-3"
+              [ngClass]="themeService.isDarkMode() ? 'border-primary bg-primary/10' : 'border-outline-variant hover:border-outline'">
+              <div
+                class="w-full h-24 bg-gray-900 border border-gray-700 rounded-lg p-2 flex flex-col gap-1.5 shadow-inner">
+                <div class="h-3 w-1/2 bg-gray-800 rounded"></div>
+                <div class="h-10 w-full bg-gray-800 rounded border border-gray-700 p-1 flex gap-1">
+                  <div class="w-1/3 bg-purple-900/50 rounded"></div>
+                  <div class="w-2/3 bg-gray-900 rounded"></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-indigo-400">dark_mode</span>
+                <span class="font-bold text-sm">Giao diện Tối (Dark)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Thông số Máy Chủ Server -->
+      <div *ngIf="activeTab() === 'server'" class="space-y-6">
+
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-sm text-on-surface">Giám sát phần cứng Server động</h4>
+            <p class="text-xs text-on-surface-variant">Tự động đọc thông số thực tế của VPS/Máy chủ đang chạy backend C#
+            </p>
+          </div>
+          <button (click)="loadServerInfo()" [disabled]="loadingServerInfo()"
+            class="px-3 py-1.5 bg-surface-container hover:bg-surface-container-high rounded-lg text-xs font-bold text-primary flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined text-[16px]"
+              [class.animate-spin]="loadingServerInfo()">refresh</span>
+            <span>Tải lại</span>
+          </button>
+        </div>
+
+        <!-- Loading state -->
+        <div *ngIf="loadingServerInfo()" class="py-12 flex flex-col items-center justify-center gap-3">
+          <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm text-on-surface-variant font-medium">Đang truy vấn thông số máy chủ Server...</p>
+        </div>
+
+        <!-- Error state -->
+        <div *ngIf="errorServerInfo() && !loadingServerInfo()"
+          class="p-4 bg-error-container text-error rounded-xl text-sm font-medium">
+          {{ errorServerInfo() }}
+        </div>
+
+        <!-- Server Data -->
+        <div *ngIf="thongTinServer() && !loadingServerInfo()" class="space-y-4">
+
+          <!-- Basic Info Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant">
+              <p class="text-xs text-on-surface-variant font-medium">Hệ điều hành Server</p>
+              <p class="font-bold text-sm text-on-surface truncate" [title]="thongTinServer()?.tenHeDieuHanh">
+                {{ thongTinServer()?.tenHeDieuHanh }} ({{ thongTinServer()?.kienTrucHeThong }})
+              </p>
+            </div>
+            <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant">
+              <p class="text-xs text-on-surface-variant font-medium">Vi xử lý CPU</p>
+              <p class="font-bold text-sm text-on-surface">
+                {{ thongTinServer()?.soLoiCpu }} Lõi CPU (Cores)
+              </p>
+            </div>
+            <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant">
+              <p class="text-xs text-on-surface-variant font-medium">Thời gian Server Uptime</p>
+              <p class="font-bold text-sm text-[#0d733c]">
+                {{ thongTinServer()?.thoiGianHoatDong }}
+              </p>
+            </div>
+            <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant">
+              <p class="text-xs text-on-surface-variant font-medium">Nền tảng Runtime</p>
+              <p class="font-bold text-sm text-primary">
+                {{ thongTinServer()?.phienBanDotNet }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Progress Bar: RAM -->
+          <div class="p-4 bg-white rounded-xl border border-outline-variant space-y-2 shadow-sm">
+            <div class="flex justify-between items-center text-sm font-bold">
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-purple-600 text-[20px]">memory</span>
+                <span>Bộ nhớ RAM</span>
+              </span>
+              <span class="text-purple-600">
+                {{ thongTinServer()?.ramDaSuDungGB }} GB / {{ thongTinServer()?.tongDungLuongRamGB }} GB ({{
+                thongTinServer()?.phanTramRamSuDung }}%)
+              </span>
+            </div>
+            <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                class="h-full bg-gradient-to-r from-purple-500 to-indigo-600 rounded-full transition-all duration-500"
+                [style.width.%]="thongTinServer()?.phanTramRamSuDung"></div>
+            </div>
+          </div>
+
+          <!-- Progress Bar: Disk Storage -->
+          <div class="p-4 bg-white rounded-xl border border-outline-variant space-y-2 shadow-sm">
+            <div class="flex justify-between items-center text-sm font-bold">
+              <span class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-blue-600 text-[20px]">hard_drive</span>
+                <span>Dung lượng Ổ cứng (Disk)</span>
+              </span>
+              <span class="text-blue-600">
+                Còn trống {{ thongTinServer()?.ocungTrongGB }} GB / {{ thongTinServer()?.tongDungLuongOcungGB }} GB ({{
+                thongTinServer()?.phanTramOcungSuDung }}% đã dùng)
+              </span>
+            </div>
+            <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full transition-all duration-500"
+                [style.width.%]="thongTinServer()?.phanTramOcungSuDung"></div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="px-6 py-4 bg-surface-container-low border-t border-outline-variant flex justify-end">
+      <button (click)="closeSettingsModal()"
+        class="px-5 py-2 bg-primary hover:opacity-90 text-white rounded-xl text-sm font-bold transition-colors">
+        Đóng
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= MODAL HỒ SƠ CỦA TÔI & THIẾT LẬP TÀI KHOẢN ================= -->
+<div *ngIf="showHoSoModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+  <div class="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden border border-outline-variant flex flex-col max-h-[90vh] animate-scale-up">
+    
+    <!-- Modal Header -->
+    <div class="px-6 py-5 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white flex items-center justify-between relative overflow-hidden">
+      <div class="flex items-center gap-4 relative z-10">
+        <!-- Avatar Preview with upload button -->
+        <div class="relative group cursor-pointer" (click)="avatarInput.click()" title="Bấm để đổi ảnh đại diện">
+          <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-white/40 shadow-lg bg-emerald-700 text-white flex items-center justify-center text-2xl font-bold">
+            <img *ngIf="formHoSo.anhDaiDien || avatarUrl()" [src]="formHoSo.anhDaiDien || avatarUrl()" alt="Avatar" class="w-full h-full object-cover" />
+            <span *ngIf="!formHoSo.anhDaiDien && !avatarUrl()">{{ hoTen() ? hoTen()?.charAt(0)?.toUpperCase() : 'U' }}</span>
+          </div>
+          <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <span class="material-symbols-outlined text-white text-[20px]">photo_camera</span>
+          </div>
+          <input #avatarInput type="file" (change)="onAvatarSelected($event)" accept="image/*" class="hidden" />
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-xl font-bold">{{ hoSoData()?.hoTen || hoTen() || 'Hồ Sơ Của Tôi' }}</h3>
+            <span class="badge bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs px-2.5 py-0.5 rounded-full font-bold">{{ displayRoles() }}</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1 flex items-center gap-1.5 flex-wrap">
+            <span class="material-symbols-outlined text-[14px]">badge</span>
+            <span>Mã NV: <b>{{ hoSoData()?.maNhanVien || '---' }}</b></span>
+            <span class="text-slate-500">•</span>
+            <span class="material-symbols-outlined text-[14px]">apartment</span>
+            <span>{{ hoSoData()?.tenPhongBan || 'Chưa phân bổ phòng ban' }}</span>
+          </p>
+        </div>
+      </div>
+
+      <button (click)="closeHoSoModal()" class="text-white/70 hover:text-white hover:bg-white/10 rounded-full p-2 transition-colors relative z-10 cursor-pointer">
+        <span class="material-symbols-outlined text-[22px]">close</span>
+      </button>
+
+      <!-- Background decorative circle -->
+      <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex border-b border-outline-variant bg-surface-container-low px-6">
+      <button (click)="setHoSoTab('thong-tin')"
+        class="py-3 px-4 text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
+        [ngClass]="hoSoTab() === 'thong-tin' ? 'border-primary text-primary bg-white/50' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span class="material-symbols-outlined text-[18px]">person</span>
+        <span>Thông tin cá nhân</span>
+      </button>
+
+      <button (click)="setHoSoTab('tai-khoan')"
+        class="py-3 px-4 text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
+        [ngClass]="hoSoTab() === 'tai-khoan' ? 'border-primary text-primary bg-white/50' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span class="material-symbols-outlined text-[18px]">lock_reset</span>
+        <span>Tài khoản & Đổi mật khẩu</span>
+      </button>
+
+      <button (click)="setHoSoTab('cong-viec')"
+        class="py-3 px-4 text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
+        [ngClass]="hoSoTab() === 'cong-viec' ? 'border-primary text-primary bg-white/50' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span class="material-symbols-outlined text-[18px]">work</span>
+        <span>Công việc & Phòng ban</span>
+      </button>
+    </div>
+
+    <!-- Modal Body (Scrollable) -->
+    <div class="p-6 overflow-y-auto flex-1 space-y-6">
+
+      <!-- Loading State -->
+      <div *ngIf="loadingHoSo()" class="py-12 flex flex-col items-center justify-center gap-3">
+        <div class="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
+        <p class="text-sm text-on-surface-variant font-medium">Đang tải thông tin hồ sơ của bạn...</p>
+      </div>
+
+      <!-- TAB 1: THÔNG TIN CÁ NHÂN -->
+      <div *ngIf="!loadingHoSo() && hoSoTab() === 'thong-tin'" class="space-y-4 animate-fade-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          
+          <!-- Họ và tên -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Họ và tên <span class="text-red-500">*</span></label>
+            <input type="text" [(ngModel)]="formHoSo.hoTen" class="form-input w-full text-sm font-semibold" placeholder="Nhập họ và tên đầy đủ" />
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email tài khoản & Liên hệ</label>
+            <input type="email" [(ngModel)]="formHoSo.email" class="form-input w-full text-sm" placeholder="Chưa cập nhật email - Ví dụ: example@company.com" />
+          </div>
+
+          <!-- Số điện thoại -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Số điện thoại</label>
+            <input type="tel" [(ngModel)]="formHoSo.soDienThoai" class="form-input w-full text-sm" placeholder="Chưa cập nhật SĐT - Ví dụ: 0912345678" />
+          </div>
+
+          <!-- Ngày sinh -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ngày sinh</label>
+            <input type="date" [(ngModel)]="formHoSo.ngaySinh" class="form-input w-full text-sm" />
+          </div>
+
+          <!-- Giới tính -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Giới tính</label>
+            <select [(ngModel)]="formHoSo.gioiTinh" class="form-input w-full text-sm">
+              <option value="Nam">Nam</option>
+              <option value="Nữ">Nữ</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+
+          <!-- Số CCCD/CMND -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Căn cước công dân (CCCD / CMND)</label>
+            <input type="text" [(ngModel)]="formHoSo.cccd" class="form-input w-full text-sm" placeholder="Chưa cập nhật - Nhập số CCCD 12 số" />
+          </div>
+
+          <!-- Quê quán -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Quê quán</label>
+            <input type="text" [(ngModel)]="formHoSo.queQuan" class="form-input w-full text-sm" placeholder="Chưa cập nhật - Ví dụ: Hà Nội, TP.HCM..." />
+          </div>
+
+          <!-- Dân tộc -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Dân tộc</label>
+            <input type="text" [(ngModel)]="formHoSo.danToc" class="form-input w-full text-sm" placeholder="Chưa cập nhật - Kinh, Tày, Nùng..." />
+          </div>
+
+          <!-- Trình độ học vấn -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Trình độ học vấn</label>
+            <select [(ngModel)]="formHoSo.trinhDoHocVan" class="form-input w-full text-sm">
+              <option value="Đại học">Đại học</option>
+              <option value="Thạc sĩ">Thạc sĩ</option>
+              <option value="Tiến sĩ">Tiến sĩ</option>
+              <option value="Cao đẳng">Cao đẳng</option>
+              <option value="Trung cấp">Trung cấp</option>
+              <option value="THPT">Tốt nghiệp THPT</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+
+          <!-- Địa chỉ thường trú -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Địa chỉ thường trú / Nơi ở hiện nay</label>
+            <textarea [(ngModel)]="formHoSo.diaChi" rows="2" class="form-input w-full text-sm" placeholder="Chưa cập nhật - Nhập số nhà, tên đường, phường/xã, quận/huyện..."></textarea>
+          </div>
+
+        </div>
+
+        <div class="pt-4 flex justify-end">
+          <button (click)="saveHoSo()" [disabled]="savingHoSo()" class="btn-primary btn-md flex items-center gap-2 cursor-pointer">
+            <span *ngIf="!savingHoSo()" class="material-symbols-outlined text-[18px]">save</span>
+            <div *ngIf="savingHoSo()" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            <span>{{ savingHoSo() ? 'Đang lưu...' : 'Lưu Thay Đổi Hồ Sơ' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: TÀI KHOẢN & ĐỔI MẬT KHẨU -->
+      <div *ngIf="!loadingHoSo() && hoSoTab() === 'tai-khoan'" class="space-y-6 animate-fade-in">
+        
+        <!-- Thông tin tài khoản -->
+        <div class="p-4 bg-surface-container-low rounded-2xl border border-outline-variant space-y-3">
+          <h4 class="text-sm font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[20px]">manage_accounts</span>
+            Thông Tin Tài Khoản
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="bg-white p-3 rounded-xl border border-outline-variant">
+              <span class="text-slate-500 font-medium">Tên đăng nhập:</span>
+              <p class="text-sm font-bold text-slate-800 mt-0.5">{{ hoSoData()?.tenDangNhap || hoSoData()?.maNhanVien || '---' }}</p>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-outline-variant">
+              <span class="text-slate-500 font-medium">Email tài khoản:</span>
+              <p class="text-sm font-bold text-slate-800 mt-0.5">{{ hoSoData()?.email || 'Chưa cập nhật email' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Đổi Mật Khẩu -->
+        <div class="p-4 bg-white rounded-2xl border border-outline-variant space-y-4">
+          <h4 class="text-sm font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-600 text-[20px]">key</span>
+            Đổi Mật Khẩu
+          </h4>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <input [type]="showMatKhauCu ? 'text' : 'password'" [(ngModel)]="formDoiMatKhau.matKhauCu" class="form-input w-full text-sm pr-10" placeholder="Nhập mật khẩu hiện tại..." />
+              <button type="button" (click)="showMatKhauCu = !showMatKhauCu" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">{{ showMatKhauCu ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mật khẩu mới <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <input [type]="showMatKhauMoi ? 'text' : 'password'" [(ngModel)]="formDoiMatKhau.matKhauMoi" class="form-input w-full text-sm pr-10" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
+              <button type="button" (click)="showMatKhauMoi = !showMatKhauMoi" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">{{ showMatKhauMoi ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Xác nhận mật khẩu mới <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <input [type]="showXacNhanMatKhau ? 'text' : 'password'" [(ngModel)]="formDoiMatKhau.xacNhanMatKhau" class="form-input w-full text-sm pr-10" placeholder="Nhập lại mật khẩu mới..." />
+              <button type="button" (click)="showXacNhanMatKhau = !showXacNhanMatKhau" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">{{ showXacNhanMatKhau ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button (click)="submitDoiMatKhau()" [disabled]="savingDoiMatKhau()" class="btn-primary btn-md bg-amber-600 hover:bg-amber-700 border-amber-600 flex items-center gap-2 cursor-pointer">
+              <span *ngIf="!savingDoiMatKhau()" class="material-symbols-outlined text-[18px]">lock_reset</span>
+              <div *ngIf="savingDoiMatKhau()" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              <span>{{ savingDoiMatKhau() ? 'Đang cập nhật...' : 'Cập Nhật Mật Khẩu Mới' }}</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 3: CÔNG VIỆC & PHÒNG BAN -->
+      <div *ngIf="!loadingHoSo() && hoSoTab() === 'cong-viec'" class="space-y-4 animate-fade-in">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-slate-500 font-bold uppercase">Phòng ban trực thuộc</span>
+            <p class="text-base font-bold text-slate-800 mt-1 flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[20px]">apartment</span>
+              {{ hoSoData()?.tenPhongBan || 'Chưa phân bổ phòng ban' }}
+            </p>
+            <p *ngIf="hoSoData()?.laTruongPhong" class="text-xs text-emerald-700 font-bold mt-1">⭐ Bạn là Trưởng phòng của phòng ban này</p>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-slate-500 font-bold uppercase">Chức vụ hiện tại</span>
+            <p class="text-base font-bold text-slate-800 mt-1 flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600 text-[20px]">badge</span>
+              {{ hoSoData()?.tenChucVu || 'Chưa có chức vụ' }}
+            </p>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-slate-500 font-bold uppercase">Ngày gia nhập công ty</span>
+            <p class="text-base font-bold text-slate-800 mt-1 flex items-center gap-2">
+              <span class="material-symbols-outlined text-amber-600 text-[20px]">calendar_today</span>
+              {{ ((hoSoData()?.ngayVaoLam || hoSoData()?.ngayTao) | date:'dd/MM/yyyy') || 'Chưa cập nhật' }}
+            </p>
+          </div>
+
+          <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <span class="text-xs text-slate-500 font-bold uppercase">Trạng thái làm việc</span>
+            <p class="text-base font-bold text-emerald-700 mt-1 flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+              Đang làm việc chính thức
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="px-6 py-4 bg-surface-container-low border-t border-outline-variant flex justify-between items-center">
+      <span class="text-xs text-slate-500 italic">Mọi thay đổi thông tin cá nhân sẽ được cập nhật ngay lập tức.</span>
+      <button (click)="closeHoSoModal()" class="btn-ghost btn-md cursor-pointer">
+        Đóng
+      </button>
+    </div>
+
+  </div>
+</div>

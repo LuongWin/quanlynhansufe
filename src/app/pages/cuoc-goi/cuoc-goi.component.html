@@ -1,0 +1,280 @@
+﻿<div class="webrtc-app-container">
+  
+  <!-- TOAST THÔNG BÁO TINH GỌN NỔI GÓC TRÊN -->
+  <div *ngIf="thongBao()" class="toast-notification animate-slideDown">
+    <span class="material-symbols-outlined text-[20px] text-sky-400">info</span>
+    <span>{{ thongBao() }}</span>
+  </div>
+
+  <div *ngIf="errorMessage()" class="toast-notification error animate-slideDown">
+    <span class="material-symbols-outlined text-[20px] text-rose-400">error</span>
+    <span>{{ errorMessage() }}</span>
+  </div>
+
+  <!-- SẢNH CHỜ (LOBBY / ROOM CREATION & JOIN) -->
+  <div *ngIf="!isDaVaoPhong()" class="lobby-wrapper">
+    <div class="lobby-card">
+      <div class="lobby-header">
+        <div class="lobby-icon-badge">
+          <span class="material-symbols-outlined text-[36px]">videocam</span>
+        </div>
+        <h2>Hội Nghị Truyền Hình Trực Tuyến</h2>
+        <p>Kết nối âm thanh và hình ảnh thời gian thực chất lượng cao WebRTC</p>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Tạo phòng mới -->
+        <div class="action-card">
+          <div class="action-card-header">
+            <span class="material-symbols-outlined icon-primary">add_circle</span>
+            <h3>Tạo Phòng Họp Mới</h3>
+          </div>
+          <p class="card-desc">Khởi tạo một phòng họp mới và mời đồng nghiệp tham gia</p>
+          <div class="form-group">
+            <input 
+              type="text" 
+              [ngModel]="tenPhong()" 
+              (ngModelChange)="tenPhong.set()"
+              placeholder="Nhập tên cuộc họp (VD: Họp Dự Án)..."
+              class="custom-input" 
+            />
+            <button (click)="taoPhongHopMoi()" class="btn-action btn-primary-gradient">
+              <span class="material-symbols-outlined text-[18px]">add_call</span>
+              <span>Tạo & Bắt Đầu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vào phòng bằng mã -->
+        <div class="action-card">
+          <div class="action-card-header">
+            <span class="material-symbols-outlined icon-emerald">meeting_room</span>
+            <h3>Tham Gia Bằng Mã</h3>
+          </div>
+          <p class="card-desc">Nhập mã phòng 6 ký tự được chia sẻ để tham gia</p>
+          <div class="form-group">
+            <input 
+              type="text" 
+              [ngModel]="maPhongNhap()" 
+              (ngModelChange)="maPhongNhap.set()"
+              placeholder="MÃ 6 CHỮ SỐ (VD: 5HMLHD)"
+              class="custom-input code-style"
+              maxlength="6"
+            />
+            <button (click)="thamGiaPhongBangMa()" class="btn-action btn-emerald-gradient">
+              <span class="material-symbols-outlined text-[18px]">login</span>
+              <span>Tham Gia</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH PHÒNG HỌP TRỰC TUYẾN (FULL SCREEN ROOM) -->
+  <div *ngIf="isDaVaoPhong()" class="meeting-room">
+    
+    <!-- TOP BAR: THÔNG TIN PHÒNG & NÚT SAO CHÉP -->
+    <header class="meeting-topbar">
+      <div class="room-identity">
+        <div class="room-title">
+          <span class="material-symbols-outlined text-emerald-400 text-[22px]">sensors</span>
+          <span class="title-text">{{ tenPhong() || 'Phòng Họp WebRTC' }}</span>
+        </div>
+        <div class="room-code-badge" (click)="saoChepMaPhong()" title="Bấm để sao chép mã phòng">
+          <span>Mã: <strong>{{ maPhongHienTai() }}</strong></span>
+          <span class="material-symbols-outlined text-[16px]">{{ daSaoChep() ? 'done' : 'content_copy' }}</span>
+        </div>
+        <span *ngIf="isHost()" class="host-pill">
+          👑 Chủ phòng
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button (click)="saoChepLinkPhong()" class="btn-topbar" title="Sao chép link mời">
+          <span class="material-symbols-outlined text-[18px]">link</span>
+          <span class="hide-mobile">Sao chép Link</span>
+        </button>
+        <button (click)="toggleDanhSach()" class="btn-topbar" [class.active]="isDanhSachMo()" title="Danh sách người tham gia">
+          <span class="material-symbols-outlined text-[18px]">group</span>
+          <span>{{ remoteUsers().length + 1 }}</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KHU VỰC TRUNG TÂM (VIDEO STAGE & SIDEBAR) -->
+    <div class="meeting-body">
+      
+      <!-- LƯỚI VIDEO (ADAPTIVE VIDEO GRID) -->
+      <main class="video-stage" [class.single-user]="remoteUsers().length === 0" [class.two-users]="remoteUsers().length === 1">
+        
+        <!-- Video của bạn (Local Video) -->
+        <div class="video-tile local-tile" [class.cam-off]="!isCamOn()">
+          <div class="video-tag">
+            <span class="material-symbols-outlined text-[14px]">person</span>
+            <span>Bạn {{ isHost() ? '(Chủ phòng)' : '' }}</span>
+          </div>
+
+          <div class="tile-status-icons">
+            <span *ngIf="!isMicOn()" class="status-icon mic-off" title="Micro đã tắt">
+              <span class="material-symbols-outlined text-[16px]">mic_off</span>
+            </span>
+            <span *ngIf="!isCamOn()" class="status-icon cam-off" title="Camera đã tắt">
+              <span class="material-symbols-outlined text-[16px]">videocam_off</span>
+            </span>
+          </div>
+
+          <div *ngIf="!isCamOn()" class="avatar-hero">
+            <div class="avatar-glow-circle">
+              {{ (xacThucStore.currentUser()?.hoTen || 'B').charAt(0).toUpperCase() }}
+            </div>
+            <p class="avatar-name">{{ xacThucStore.currentUser()?.hoTen || 'Bạn' }}</p>
+          </div>
+
+          <video [srcObject]="cuocGoiService.localStream" autoplay playsinline muted [hidden]="!isCamOn()"></video>
+        </div>
+
+        <!-- Video của người khác (Remote Videos) -->
+        <div class="video-tile remote-tile" *ngFor="let remote of remoteUsers()" [class.cam-off]="!remote.isCamOn">
+          <div class="video-tag">
+            <span class="material-symbols-outlined text-[14px]">account_circle</span>
+            <span>{{ remote.hoTen }}</span>
+          </div>
+
+          <div class="tile-status-icons">
+            <span *ngIf="!remote.isMicOn" class="status-icon mic-off" title="Micro người này tắt">
+              <span class="material-symbols-outlined text-[16px]">mic_off</span>
+            </span>
+            <span *ngIf="!remote.isCamOn" class="status-icon cam-off" title="Camera người này tắt">
+              <span class="material-symbols-outlined text-[16px]">videocam_off</span>
+            </span>
+          </div>
+
+          <div *ngIf="!remote.isCamOn" class="avatar-hero">
+            <div class="avatar-glow-circle remote-color">
+              {{ remote.hoTen.charAt(0).toUpperCase() }}
+            </div>
+            <p class="avatar-name">{{ remote.hoTen }}</p>
+          </div>
+
+          <video *ngIf="remote.stream" [srcObject]="remote.stream" autoplay playsinline [hidden]="!remote.isCamOn"></video>
+        </div>
+      </main>
+
+      <!-- DANH SÁCH THÀNH VIÊN TRƯỢT PHẢI (SIDEBAR) -->
+      <aside *ngIf="isDanhSachMo()" class="participants-sidebar">
+        <div class="sidebar-header">
+          <h3>Thành viên ({{ remoteUsers().length + 1 }})</h3>
+          <button (click)="toggleDanhSach()" class="btn-close-sidebar">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <div class="participants-scroll custom-scrollbar">
+          <!-- Bản thân -->
+          <div class="participant-item local-user">
+            <div class="user-avatar">
+              {{ (xacThucStore.currentUser()?.hoTen || 'B').charAt(0).toUpperCase() }}
+            </div>
+            <div class="user-info">
+              <span class="user-name">Bạn {{ isHost() ? '👑' : '' }}</span>
+              <span class="user-role">Đang kết nối</span>
+            </div>
+            <div class="user-media-states">
+              <span class="material-symbols-outlined text-[18px]" [class.mic-muted]="!isMicOn()" [class.mic-active]="isMicOn()">
+                {{ isMicOn() ? 'mic' : 'mic_off' }}
+              </span>
+              <span class="material-symbols-outlined text-[18px]" [class.cam-muted]="!isCamOn()" [class.cam-active]="isCamOn()">
+                {{ isCamOn() ? 'videocam' : 'videocam_off' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Các thành viên khác -->
+          <div class="participant-item" *ngFor="let u of remoteUsers()">
+            <div class="user-avatar remote-avatar">
+              {{ u.hoTen.charAt(0).toUpperCase() }}
+            </div>
+            <div class="user-info">
+              <span class="user-name">{{ u.hoTen }}</span>
+              <span class="user-role">Thành viên</span>
+            </div>
+            <div class="user-media-states">
+              <span class="material-symbols-outlined text-[18px]" [class.mic-muted]="!u.isMicOn" [class.mic-active]="u.isMicOn">
+                {{ u.isMicOn ? 'mic' : 'mic_off' }}
+              </span>
+              <span class="material-symbols-outlined text-[18px]" [class.cam-muted]="!u.isCamOn" [class.cam-active]="u.isCamOn">
+                {{ u.isCamOn ? 'videocam' : 'videocam_off' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- THANH ĐIỀU KHIỂN NỔI Ở ĐÁY (FLOATING BOTTOM CONTROL BAR) -->
+    <footer class="meeting-control-bar">
+      <div class="floating-controls">
+        
+        <!-- Nút Mic -->
+        <button 
+          (click)="toggleMic()" 
+          class="control-btn" 
+          [class.off]="!isMicOn()" 
+          [title]="isMicOn() ? 'Tắt Micro' : 'Bật Micro'"
+        >
+          <span class="material-symbols-outlined text-[24px]">
+            {{ isMicOn() ? 'mic' : 'mic_off' }}
+          </span>
+          <span class="btn-label">{{ isMicOn() ? 'Mic' : 'Tắt Mic' }}</span>
+        </button>
+
+        <!-- Nút Camera -->
+        <button 
+          (click)="toggleCam()" 
+          class="control-btn" 
+          [class.off]="!isCamOn()" 
+          [title]="isCamOn() ? 'Tắt Camera' : 'Bật Camera'"
+        >
+          <span class="material-symbols-outlined text-[24px]">
+            {{ isCamOn() ? 'videocam' : 'videocam_off' }}
+          </span>
+          <span class="btn-label">{{ isCamOn() ? 'Cam' : 'Tắt Cam' }}</span>
+        </button>
+
+        <!-- Nút Rời Phòng -->
+        <button 
+          (click)="thoatPhong()" 
+          class="control-btn leave-btn" 
+          title="Rời khỏi phòng họp"
+        >
+          <span class="material-symbols-outlined text-[24px]">call_end</span>
+          <span class="btn-label">Rời Phòng</span>
+        </button>
+
+        <!-- Nút Kết Thúc Phòng (Dành cho Chủ phòng) -->
+        <button 
+          *ngIf="isHost()" 
+          (click)="ketThucVaXoaPhong()" 
+          class="control-btn end-all-btn" 
+          title="Đóng phòng và ngắt kết nối tất cả"
+        >
+          <span class="material-symbols-outlined text-[24px]">power_settings_new</span>
+          <span class="btn-label">Đóng Phòng</span>
+        </button>
+
+        <!-- Nút Quay lại Tin nhắn -->
+        <button 
+          (click)="quayLaiTinNhan()" 
+          class="control-btn chat-btn" 
+          title="Quay lại khung chat"
+        >
+          <span class="material-symbols-outlined text-[24px]">forum</span>
+          <span class="btn-label">Tin Nhắn</span>
+        </button>
+
+      </div>
+    </footer>
+
+  </div>
+</div>

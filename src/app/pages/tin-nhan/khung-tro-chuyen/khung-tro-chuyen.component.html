@@ -1,0 +1,524 @@
+<div class="flex flex-col h-full bg-surface-container-lowest relative">
+  <!-- Header -->
+  <div class="h-16 px-6 border-b border-outline-variant flex items-center justify-between bg-white/80 backdrop-blur-md absolute top-0 left-0 right-0 z-10 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="relative flex-shrink-0">
+        <!-- Nhóm chat -->
+        <div *ngIf="conversation.loaiCuocTroChuyen === 1" class="w-10 h-10 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold shadow-sm border border-primary/30">
+          <span class="material-symbols-outlined text-[24px]">groups</span>
+        </div>
+        <!-- Chat 1-1 -->
+        <div *ngIf="conversation.loaiCuocTroChuyen !== 1">
+          <img *ngIf="conversation.anhDaiDien" [src]="conversation.anhDaiDien | duongDanAnh" [alt]="conversation.tenCuocTroChuyen" class="w-10 h-10 rounded-full object-cover shadow-sm">
+          <div *ngIf="!conversation.anhDaiDien" class="w-10 h-10 rounded-full bg-primary-container text-primary flex items-center justify-center font-semibold text-sm">
+            {{ (conversation.tenCuocTroChuyen || 'U').charAt(0).toUpperCase() }}
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h3 class="font-bold text-base text-on-surface leading-tight">{{ conversation.tenCuocTroChuyen || 'Cuộc trò chuyện' }}</h3>
+          <span *ngIf="conversation.loaiCuocTroChuyen === 1" class="px-1.5 py-0.2 bg-primary/10 text-primary text-[10px] font-bold rounded-md">Nhóm</span>
+        </div>
+        <button *ngIf="conversation.loaiCuocTroChuyen === 1" 
+                (click)="openGroupMembersModal()"
+                title="Xem danh sách và quản lý thành viên nhóm"
+                class="text-xs text-on-surface-variant hover:text-primary flex items-center gap-1 mt-0.5 px-1.5 py-0.5 -ml-1.5 rounded-md hover:bg-primary/10 transition-all cursor-pointer group">
+          <span class="material-symbols-outlined text-[14px] group-hover:scale-110 transition-transform">group</span>
+          <span class="font-medium underline-offset-2 group-hover:underline">{{ conversation.thanhVienIds?.length || 0 }} thành viên</span>
+          <span class="material-symbols-outlined text-[12px] opacity-70">chevron_right</span>
+        </button>
+        <span *ngIf="conversation.loaiCuocTroChuyen !== 1" class="text-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>
+          Đang trực tuyến
+        </span>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2">
+      <button *ngIf="conversation.loaiCuocTroChuyen === 1" 
+              (click)="openGroupMembersModal()"
+              title="Quản lý thành viên nhóm"
+              class="h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold bg-primary/10 hover:bg-primary/20 text-primary transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">group_add</span>
+        <span class="hidden sm:inline">Thành viên</span>
+      </button>
+      <button (click)="batDauCuocGoi('video')"
+              title="Bắt đầu cuộc gọi video"
+              class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer">
+        <span class="material-symbols-outlined text-[24px]">videocam</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Chat History with Scroll Listener -->
+  <div #scrollMe (scroll)="onScroll($event)" class="flex-1 overflow-y-auto px-6 pt-24 pb-20 custom-scrollbar flex flex-col gap-4">
+
+    <!-- 1. Top Spinner khi đang tải tin nhắn cũ -->
+    <div *ngIf="isLoadingOlderMessages" class="flex justify-center py-2 animate-fadeIn">
+      <div class="flex items-center gap-2 px-3.5 py-1.5 bg-surface-container text-primary text-xs rounded-full shadow-sm font-medium">
+        <span class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+        <span>Đang tải tin nhắn cũ...</span>
+      </div>
+    </div>
+
+    <!-- 2. Thông báo khi đã hiển thị toàn bộ lịch sử trò chuyện -->
+    <div *ngIf="!hasMoreOlderMessages && !isLoadingInitial && messages.length > 0" class="flex justify-center my-2 animate-fadeIn">
+      <span class="px-3.5 py-1 bg-surface-container-low text-on-surface-variant/70 text-[11px] rounded-full border border-outline-variant/30">
+        Đã hiển thị toàn bộ lịch sử trò chuyện
+      </span>
+    </div>
+
+    <!-- 3. Skeleton Loading Shimmer khi vừa mở phòng chat -->
+    <div *ngIf="isLoadingInitial" class="flex flex-col gap-4 py-4 animate-pulse">
+      <!-- Other user skeleton -->
+      <div class="flex items-end gap-2 max-w-[60%] self-start">
+        <div class="w-8 h-8 rounded-full bg-surface-container-high flex-shrink-0"></div>
+        <div class="w-48 h-10 bg-surface-container-high rounded-2xl rounded-bl-sm"></div>
+      </div>
+      <!-- My skeleton -->
+      <div class="flex flex-col max-w-[50%] self-end items-end">
+        <div class="w-40 h-10 bg-primary/20 rounded-2xl rounded-br-sm"></div>
+      </div>
+      <!-- Other user skeleton -->
+      <div class="flex items-end gap-2 max-w-[65%] self-start">
+        <div class="w-8 h-8 rounded-full bg-surface-container-high flex-shrink-0"></div>
+        <div class="w-64 h-12 bg-surface-container-high rounded-2xl rounded-bl-sm"></div>
+      </div>
+      <!-- My skeleton -->
+      <div class="flex flex-col max-w-[55%] self-end items-end">
+        <div class="w-56 h-10 bg-primary/20 rounded-2xl rounded-br-sm"></div>
+      </div>
+    </div>
+
+    <!-- Date Divider (khi có tin nhắn) -->
+    <div *ngIf="!isLoadingInitial && messages.length > 0" class="flex justify-center my-2">
+      <span class="px-3 py-1 bg-surface-container-low text-on-surface-variant text-xs rounded-full shadow-sm font-medium">Hôm nay</span>
+    </div>
+
+    <!-- Messages Stream -->
+    <div *ngIf="!isLoadingInitial">
+      <div *ngFor="let msg of messages; let i = index" 
+           class="flex flex-col max-w-[85%] sm:max-w-[75%] mb-3" 
+           [ngClass]="msg.tuyenBoCuaToi ? 'self-end items-end ml-auto' : 'self-start items-start mr-auto'">
+        
+        <!-- THẺ LỊCH SỬ CUỘC GỌI ĐÃ KẾT THÚC (Call History Log) -->
+        <div *ngIf="isCallMessage(msg.noiDung) && !msg.daThuHoi && (isRoomClosed(parseCallMessage(msg.noiDung).maPhong) || msg.noiDung.startsWith('[CALL_ENDED]:'))"
+             class="my-1.5 px-3.5 py-2 border rounded-2xl flex items-center gap-2.5 text-xs shadow-sm transition-all animate-fadeIn"
+             [ngClass]="msg.tuyenBoCuaToi 
+                        ? 'bg-primary/10 border-primary/25 rounded-br-sm text-on-surface ml-auto' 
+                        : 'bg-surface-container-low border-outline-variant/40 rounded-bl-sm text-on-surface-variant mr-auto'">
+          <div class="w-6 h-6 rounded-full bg-error/10 text-error flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[14px]">call_end</span>
+          </div>
+          <span class="font-medium text-on-surface">
+            Lịch sử: {{ parseCallMessage(msg.noiDung).loaiGoi === 'audio' ? 'Cuộc gọi thoại' : 'Cuộc gọi video' }}
+          </span>
+          <span class="text-on-surface-variant/70 text-[11px]">
+            ({{ msg.tuyenBoCuaToi ? 'Bạn tạo' : 'Chủ phòng: ' + parseCallMessage(msg.noiDung).nguoiGoi }})
+          </span>
+          <span class="px-2 py-0.5 bg-surface-container-highest text-[10px] font-semibold text-on-surface-variant rounded-full">
+            Kết thúc
+          </span>
+          <span class="text-[10px] text-on-surface-variant/60">
+            {{ msg.thoiGianGui | date:'HH:mm' }}
+          </span>
+        </div>
+
+        <!-- THẺ TIN NHẮN CUỘC GỌI ĐANG HOẠT ĐỘNG (Active Call Card) -->
+        <div *ngIf="isCallMessage(msg.noiDung) && !msg.daThuHoi && !isRoomClosed(parseCallMessage(msg.noiDung).maPhong) && !msg.noiDung.startsWith('[CALL_ENDED]:')" 
+             class="w-[300px] sm:w-[340px] my-2 p-3.5 rounded-2xl border border-primary/30 shadow-md animate-fadeIn transition-all"
+             [ngClass]="msg.tuyenBoCuaToi 
+                        ? 'bg-gradient-to-br from-primary/15 via-surface-container-low to-primary/5 rounded-br-sm ml-auto' 
+                        : 'bg-gradient-to-br from-surface-container-low via-surface-container to-primary/5 rounded-bl-sm mr-auto'">
+          
+          <div class="flex items-center gap-3 mb-2.5">
+            <!-- Icon Call/Video -->
+            <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-sm relative flex-shrink-0">
+              <span class="material-symbols-outlined text-[22px]">
+                {{ parseCallMessage(msg.noiDung).loaiGoi === 'audio' ? 'call' : 'videocam' }}
+              </span>
+              <!-- Chấm xanh nhấp nháy khi đang hoạt động -->
+              <span class="absolute -top-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full animate-ping"></span>
+              <span class="absolute -top-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+            </div>
+
+            <!-- Thông tin tiêu đề & Chủ phòng -->
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-xs sm:text-sm text-on-surface truncate">
+                {{ parseCallMessage(msg.noiDung).loaiGoi === 'audio' ? 'Cuộc gọi thoại nhóm' : 'Cuộc gọi video nhóm' }}
+              </h4>
+              <p class="text-[11px] text-on-surface-variant truncate mt-0.5">
+                {{ msg.tuyenBoCuaToi ? 'Bạn đã bắt đầu cuộc gọi' : 'Chủ phòng: ' + parseCallMessage(msg.noiDung).nguoiGoi }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/40">
+            <span class="text-[10px] font-mono bg-surface-container-high px-2 py-0.5 rounded text-on-surface-variant">
+              Mã: {{ parseCallMessage(msg.noiDung).maPhong }}
+            </span>
+
+            <!-- Nút Tham gia -->
+            <button (click)="thamGiaCuocGoi(parseCallMessage(msg.noiDung).maPhong, parseCallMessage(msg.noiDung).loaiGoi)"
+                    class="px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md flex items-center gap-1.5 cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">call</span>
+              <span>Tham gia</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- File message -->
+        <div *ngIf="msg.loaiNoiDung === 'file' && msg.fileName && !isCallMessage(msg.noiDung)" 
+             class="relative group mb-1 flex items-start gap-2"
+             [ngClass]="msg.tuyenBoCuaToi ? 'justify-end flex-row' : 'justify-start flex-row'">
+          
+          <!-- Dropdown for file message recall (Left side of bubble for my message) -->
+          <div *ngIf="msg.tuyenBoCuaToi && !msg.daThuHoi" class="opacity-0 group-hover:opacity-100 transition-opacity pt-1">
+            <div class="relative group/dropdown">
+              <button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container bg-white shadow-sm border border-outline-variant">
+                <span class="material-symbols-outlined text-[18px]">more_vert</span>
+              </button>
+              <div class="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-outline-variant py-1 hidden group-hover/dropdown:block z-20">
+                <button (click)="thuHoi(msg.id)" class="w-full text-left px-4 py-2 text-sm text-error hover:bg-surface-container transition-colors flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px]">delete</span>
+                  Thu hồi
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col" [ngClass]="msg.tuyenBoCuaToi ? 'items-end' : 'items-start'">
+            <!-- Tên người gửi trong nhóm chat -->
+            <span *ngIf="conversation.loaiCuocTroChuyen === 1 && !msg.tuyenBoCuaToi" class="text-[11px] font-bold text-primary mb-1 ml-1 block">
+              {{ getSenderDisplayName(msg) }}
+            </span>
+
+            <!-- Text kèm theo file -->
+            <div *ngIf="msg.noiDung && msg.noiDung !== 'Đã gửi tệp: ' + msg.fileName && !msg.daThuHoi" 
+                 class="mb-1 max-w-full px-4 py-2.5 rounded-2xl shadow-sm text-sm leading-relaxed whitespace-pre-wrap"
+                 [ngClass]="msg.tuyenBoCuaToi ? 'bg-[#0b57d0] text-white rounded-br-sm' : 'bg-surface-container-high text-on-surface rounded-bl-sm'">
+              {{ msg.noiDung }}
+            </div>
+
+            <!-- Image Display -->
+            <div *ngIf="isImageFile(msg.fileName)" 
+                 class="relative overflow-hidden cursor-pointer border border-outline-variant/30 shadow-sm transition-transform hover:scale-[1.02]"
+                 [ngClass]="msg.tuyenBoCuaToi ? 'rounded-2xl rounded-br-sm' : 'rounded-2xl rounded-bl-sm'"
+                 (click)="openImageModal(msg.fileUrl)">
+              <img [src]="msg.fileUrl" [alt]="msg.fileName" class="max-w-[250px] sm:max-w-[300px] object-cover max-h-[300px]" [class.opacity-50]="msg.daThuHoi" />
+            </div>
+
+            <!-- Document Display -->
+            <app-file-message *ngIf="!isImageFile(msg.fileName)"
+              [fileName]="msg.fileName"
+              [fileSize]="msg.fileSize || 0"
+              [downloadUrl]="msg.fileUrl || ''"
+              [isMine]="msg.tuyenBoCuaToi"
+              [class.opacity-50]="msg.daThuHoi">
+            </app-file-message>
+
+            <span *ngIf="msg.daThuHoi" class="text-xs italic text-on-surface-variant block mt-1">Tin nhắn đã bị thu hồi</span>
+          </div>
+        </div>
+
+        <!-- Text message from other user -->
+        <div *ngIf="msg.loaiNoiDung !== 'file' && !msg.tuyenBoCuaToi && !isCallMessage(msg.noiDung)" class="flex flex-col items-start mb-1">
+          <!-- Tên người gửi trong nhóm chat -->
+          <span *ngIf="conversation.loaiCuocTroChuyen === 1" class="text-[11px] font-bold text-primary mb-0.5 ml-1">
+            {{ getSenderDisplayName(msg) }}
+          </span>
+          <div class="bg-surface-container-high text-on-surface px-4 py-2.5 rounded-2xl rounded-bl-sm shadow-sm">
+            <p class="text-sm leading-relaxed whitespace-pre-wrap" [class.italic]="msg.daThuHoi" [class.text-on-surface-variant]="msg.daThuHoi">{{ msg.daThuHoi ? 'Tin nhắn đã bị thu hồi' : msg.noiDung }}</p>
+          </div>
+        </div>
+
+        <!-- My text message -->
+        <div *ngIf="msg.loaiNoiDung !== 'file' && msg.tuyenBoCuaToi && !isCallMessage(msg.noiDung)" class="relative group mb-1 flex justify-end items-start gap-2">
+          <!-- Actions Dropdown -->
+          <div *ngIf="!msg.daThuHoi" class="opacity-0 group-hover:opacity-100 transition-opacity pt-1">
+            <div class="relative group/dropdown">
+              <button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container bg-white shadow-sm border border-outline-variant">
+                <span class="material-symbols-outlined text-[18px]">more_vert</span>
+              </button>
+              <div class="absolute right-0 mt-1 w-32 bg-white rounded-xl shadow-lg border border-outline-variant py-1 hidden group-hover/dropdown:block z-20">
+                <button (click)="startEditing(msg)" class="w-full text-left px-4 py-2 text-sm text-on-surface hover:bg-surface-container transition-colors flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px]">edit</span>
+                  Sửa
+                </button>
+                <button (click)="thuHoi(msg.id)" class="w-full text-left px-4 py-2 text-sm text-error hover:bg-surface-container transition-colors flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px]">delete</span>
+                  Thu hồi
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Message Bubble -->
+          <div [ngClass]="msg.daThuHoi ? 'bg-surface-container-high text-on-surface-variant italic' : 'bg-[#0b57d0] text-white'" 
+               class="px-4 py-2.5 rounded-2xl rounded-br-sm shadow-sm">
+            <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ msg.daThuHoi ? 'Tin nhắn đã bị thu hồi' : msg.noiDung }}</p>
+          </div>
+        </div>
+
+        <!-- Time and Edit Status -->
+        <span *ngIf="!isCallMessage(msg.noiDung)" class="text-[11px] text-on-surface-variant mt-0.5 px-1 flex items-center gap-1" [ngClass]="msg.tuyenBoCuaToi ? 'justify-end' : 'justify-start'">
+          <span>{{ msg.thoiGianGui | date:'HH:mm' }}</span>
+          <span *ngIf="msg.daChinhSua && !msg.daThuHoi" class="italic opacity-80">(đã chỉnh sửa)</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Upload progress indicator -->
+    <div *ngIf="isUploadingFile" class="flex items-center gap-2 py-2 px-4 bg-primary/10 rounded-lg">
+      <span class="material-symbols-outlined animate-spin text-primary">progress_activity</span>
+      <div class="flex-1">
+        <p class="text-xs text-on-surface font-medium">Đang tải lên... {{ uploadProgress }}%</p>
+        <div class="w-full h-1 bg-primary/20 rounded-full mt-1 overflow-hidden">
+          <div class="h-full bg-primary transition-all duration-300" [style.width.%]="uploadProgress"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Scroll-To-Bottom Button -->
+  <button *ngIf="isScrolledUp" (click)="scrollToBottomSmooth()" 
+          class="absolute bottom-20 right-6 z-20 w-11 h-11 rounded-full bg-white text-primary shadow-xl border border-outline-variant flex items-center justify-center hover:bg-surface-container transition-all hover:scale-105 active:scale-95 animate-bounce-subtle"
+          title="Cuộn xuống tin mới nhất">
+    <span class="material-symbols-outlined text-[24px]">arrow_downward</span>
+    <!-- Badge đếm tin mới nếu có người gửi đến trong lúc đang đọc tin cũ -->
+    <span *ngIf="newUnreadWhileScrolled > 0" 
+          class="absolute -top-1 -right-1 px-1.5 py-0.5 bg-error text-white text-[10px] font-bold rounded-full border-2 border-white shadow-sm animate-pulse">
+      +{{ newUnreadWhileScrolled }}
+    </span>
+  </button>
+
+  <!-- Input Area -->
+  <div class="absolute bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-outline-variant z-10 p-2 sm:p-4">
+    <!-- Edit status indicator -->
+    <div *ngIf="editingMessageId" class="flex items-center justify-between px-4 py-2 mb-2 bg-primary/10 rounded-lg mx-2 border border-primary/20">
+      <div class="flex items-center gap-2 text-primary text-sm">
+        <span class="material-symbols-outlined text-[18px]">edit</span>
+        <span>Đang sửa tin nhắn</span>
+      </div>
+      <button (click)="cancelEditing()" class="text-on-surface-variant hover:text-error transition-colors p-1 rounded-full hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+
+    <!-- Hidden file input -->
+    <input #fileInput type="file" multiple hidden 
+           accept=".doc,.docx,.xls,.xlsx,.csv,.pdf,.jpg,.jpeg,.png,.gif,.bmp"
+           (change)="onFileSelected($event)">
+
+    <div class="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-2xl px-2 py-1.5 shadow-sm transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+      <button (click)="triggerFileInput()" [disabled]="isUploadingFile"
+              class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors flex-shrink-0 disabled:opacity-50">
+        <span class="material-symbols-outlined text-[22px]">attach_file</span>
+      </button>
+      <button class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors flex-shrink-0">
+        <span class="material-symbols-outlined text-[22px]">sentiment_satisfied</span>
+      </button>
+      
+      <input type="text" [(ngModel)]="newMessage" (keyup.enter)="guiTinNhan()" 
+             [disabled]="isSending || isUploadingFile"
+             placeholder="Nhập tin nhắn..." 
+             class="flex-1 bg-transparent border-none py-2 px-2 text-sm focus:outline-none text-on-surface placeholder:text-on-surface-variant/70 disabled:opacity-50">
+      
+      <button (click)="guiTinNhan()" [disabled]="!newMessage.trim() || isSending || isUploadingFile" 
+              class="w-10 h-10 flex items-center justify-center rounded-full flex-shrink-0 transition-colors"
+              [ngClass]="(newMessage.trim() && !isSending && !isUploadingFile) ? 'bg-primary text-on-primary hover:opacity-90 shadow-sm' : 'bg-surface-container text-on-surface-variant/50'">
+        <span class="material-symbols-outlined text-[20px] ml-1">send</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div *ngIf="showImageModal" class="fixed inset-0 bg-black/90 z-[999] flex items-center justify-center flex-col animate-fadeIn">
+    <!-- Top bar -->
+    <div class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center bg-gradient-to-b from-black/60 to-transparent">
+      <button (click)="closeImageModal()" class="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-colors">
+        <span class="material-symbols-outlined text-[24px]">close</span>
+      </button>
+      <a [href]="currentImageUrl" target="_blank" download class="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition-colors" title="Tải xuống">
+        <span class="material-symbols-outlined text-[24px]">download</span>
+      </a>
+    </div>
+    
+    <!-- Image -->
+    <div class="w-full h-full p-12 flex items-center justify-center" (click)="closeImageModal()">
+      <img [src]="currentImageUrl" class="max-w-full max-h-full object-contain shadow-2xl rounded-sm" (click)="$event.stopPropagation()" />
+    </div>
+  </div>
+
+  <!-- Modal Quản Lý Thành Viên Nhóm -->
+  <div *ngIf="showGroupMembersModal" 
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+    <div class="bg-surface border border-outline-variant rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col max-h-[85vh] animate-scaleUp">
+      
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+        <div class="flex items-center gap-2">
+          <button *ngIf="isAddingMembersView" (click)="isAddingMembersView = false" class="p-1 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-full transition-colors mr-1">
+            <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+          </button>
+          <div class="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold">
+            <span class="material-symbols-outlined text-[20px]">{{ isAddingMembersView ? 'person_add' : 'groups' }}</span>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-on-surface leading-tight">
+              {{ isAddingMembersView ? 'Thêm thành viên mới' : 'Thành viên nhóm' }}
+            </h3>
+            <p class="text-[11px] text-on-surface-variant">{{ conversation.tenCuocTroChuyen }}</p>
+          </div>
+        </div>
+        <button (click)="closeGroupMembersModal()" class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-full transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- VIEW 1: Danh sách thành viên hiện tại -->
+      <div *ngIf="!isAddingMembersView" class="p-4 flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-3">
+        <!-- Top Actions: Search + Button Add -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">search</span>
+            <input type="text" [(ngModel)]="searchMemberQuery"
+                   appDebounceInput [debounceTime]="300" (debounceChange)="onSearchMemberDebounced($event)"
+                   placeholder="Tìm thành viên trong nhóm..."
+                   class="w-full bg-surface-container-highest border border-outline-variant rounded-xl py-1.5 pl-8 pr-3 text-xs focus:outline-none focus:border-primary transition-all">
+          </div>
+          <button (click)="isAddingMembersView = true"
+                  class="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl flex items-center gap-1 transition-all flex-shrink-0 cursor-pointer shadow-xs">
+            <span class="material-symbols-outlined text-[16px]">add</span>
+            <span>Thêm</span>
+          </button>
+        </div>
+
+        <!-- Member Count Header -->
+        <div class="flex items-center justify-between text-xs text-on-surface-variant px-1 font-semibold">
+          <span>Danh sách thành viên ({{ currentGroupMembers.length }})</span>
+        </div>
+
+        <!-- Member List -->
+        <div class="border border-outline-variant/60 rounded-xl divide-y divide-outline-variant/30 overflow-hidden bg-surface-container-lowest">
+          <div *ngFor="let member of currentGroupMembers" 
+               class="flex items-center justify-between p-2.5 hover:bg-surface-container/50 transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
+                {{ (member.hoTen || member.email || 'U').charAt(0).toUpperCase() }}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="text-xs font-bold text-on-surface truncate">{{ member.hoTen || member.email }}</p>
+                  <span *ngIf="isGroupOwner(member)" 
+                        class="px-1.5 py-0.5 bg-amber-500/15 text-amber-600 border border-amber-500/30 text-[9px] font-extrabold rounded-md flex items-center gap-0.5 shadow-xs">
+                    <span>👑 Trưởng nhóm</span>
+                  </span>
+                  <span *ngIf="(member.taiKhoanId || member.id)?.toLowerCase() === currentUserId()?.toLowerCase()" 
+                        class="px-1.5 py-0.5 bg-primary/10 text-primary text-[9px] font-bold rounded-md">Bạn</span>
+                </div>
+                <p class="text-[11px] text-on-surface-variant truncate">{{ member.email }} • {{ member.chucVu || 'Thành viên' }}</p>
+              </div>
+            </div>
+
+            <!-- Action Button (Xóa thành viên - Chỉ chủ phòng mới nhìn thấy nút này trên người khác) -->
+            <button *ngIf="canKickMember(member)" 
+                    (click)="removeMember(member)" 
+                    title="Xóa thành viên này khỏi nhóm"
+                    class="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/30 rounded-lg transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">person_remove</span>
+            </button>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="currentGroupMembers.length === 0" class="p-6 text-center text-xs text-on-surface-variant">
+            Không tìm thấy thành viên nào.
+          </div>
+        </div>
+
+        <!-- Footer Actions: Nút Tự rời khỏi nhóm chat -->
+        <div class="pt-2 border-t border-outline-variant/40 flex items-center justify-between">
+          <button (click)="roiNhomChat()" 
+                  class="px-3 py-1.5 text-error hover:bg-error-container/30 border border-error/20 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs">
+            <span class="material-symbols-outlined text-[16px]">logout</span>
+            <span>Rời khỏi nhóm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Thêm thành viên mới vào nhóm -->
+      <div *ngIf="isAddingMembersView" class="p-4 flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-3">
+        <!-- Search Input -->
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">search</span>
+          <input type="text" [(ngModel)]="searchAvailableQuery"
+                 appDebounceInput [debounceTime]="300" (debounceChange)="onSearchAvailableDebounced($event)"
+                 placeholder="Tìm theo tên hoặc email để thêm..."
+                 class="w-full bg-surface-container-highest border border-outline-variant rounded-xl py-1.5 pl-8 pr-7 text-xs focus:outline-none focus:border-primary transition-all">
+          <button *ngIf="searchAvailableQuery" (click)="searchAvailableQuery = ''; debouncedSearchAvailableQuery = ''" class="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-[14px]">close</span>
+          </button>
+        </div>
+
+        <!-- Selected Members Chips -->
+        <div *ngIf="selectedNewMemberIds.size > 0">
+          <label class="block text-[11px] font-bold text-on-surface mb-1">
+            Đã chọn thêm ({{ selectedNewMemberIds.size }}):
+          </label>
+          <div class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto p-2 bg-surface-container-lowest rounded-xl border border-outline-variant/60">
+            <div *ngFor="let m of getSelectedNewMembersList()" 
+                 class="flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary text-xs rounded-full font-medium shadow-xs">
+              <span class="truncate max-w-[110px]">{{ m.hoTen || m.email }}</span>
+              <button (click)="removeSelectedNewMember(m.taiKhoanId || m.id)" class="hover:text-error flex items-center">
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Available List -->
+        <label class="block text-[11px] font-bold text-on-surface">Chọn nhân viên vào nhóm:</label>
+        <div class="border border-outline-variant/60 rounded-xl divide-y divide-outline-variant/30 max-h-48 overflow-y-auto custom-scrollbar bg-surface-container-lowest">
+          <div *ngFor="let emp of availableEmployeesToAdd" 
+               (click)="toggleNewMemberSelection(emp)"
+               class="flex items-center gap-2.5 p-2.5 hover:bg-surface-container cursor-pointer transition-colors">
+            <input type="checkbox" [checked]="isNewMemberSelected(emp)" class="w-4 h-4 rounded text-primary focus:ring-primary pointer-events-none">
+            <div class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
+              {{ (emp.hoTen || emp.email || 'U').charAt(0).toUpperCase() }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-on-surface truncate">{{ emp.hoTen || emp.email }}</p>
+              <p class="text-[11px] text-on-surface-variant truncate">{{ emp.email }} • {{ emp.chucVu || 'Nhân viên' }}</p>
+            </div>
+          </div>
+
+          <div *ngIf="availableEmployeesToAdd.length === 0" class="p-6 text-center text-xs text-on-surface-variant">
+            <span class="material-symbols-outlined text-[28px] opacity-40 block mb-1">people</span>
+            <p>Tất cả nhân viên đã có trong nhóm hoặc không tìm thấy kết quả.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-3.5 border-t border-outline-variant bg-surface-container-low flex items-center justify-end gap-2">
+        <button *ngIf="!isAddingMembersView" (click)="closeGroupMembersModal()" 
+                class="px-4 py-1.5 text-xs font-bold bg-surface-container text-on-surface hover:bg-surface-container-high rounded-xl transition-colors cursor-pointer">
+          Đóng
+        </button>
+
+        <button *ngIf="isAddingMembersView" (click)="isAddingMembersView = false" 
+                class="px-4 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container rounded-xl transition-colors cursor-pointer">
+          Hủy
+        </button>
+        <button *ngIf="isAddingMembersView" (click)="submitAddMembers()" 
+                [disabled]="selectedNewMemberIds.size === 0 || isUpdatingMembers"
+                class="px-4 py-1.5 text-xs font-bold bg-primary text-on-primary rounded-xl hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-1.5 shadow-sm cursor-pointer">
+          <span *ngIf="isUpdatingMembers" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span>{{ isUpdatingMembers ? 'Đang thêm...' : 'Xác nhận thêm (' + selectedNewMemberIds.size + ')' }}</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

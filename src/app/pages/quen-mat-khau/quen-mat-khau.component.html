@@ -1,0 +1,124 @@
+<div class="flex w-full min-h-screen bg-surface-container-lowest">
+  <!-- Left Side: Visual/Imagery (Hidden on mobile) -->
+  <div class="hidden lg:flex lg:w-1/2 relative items-center justify-center overflow-hidden">
+    <!-- Image Background -->
+    <div class="absolute inset-0 z-0">
+      <div class="w-full h-full bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBUo6lFA_qaChEGcsyK0t9Mw9VmkHD7rXmLJpjDXNanOf8mYeS94k5TcBl0VF_SEPy4f78Vqo2TBIwJfnTC459y4Jz50lXGCpI88FKq6buMRpk2Hh7a9ev8g1pGZR52eb6xt81VJYBhkoDX0uO-aWb4-XbcYnKXdBoRb85wO2Q4KW1VOUs9mVBAgdDHUa79-16xIKg9hQIWowBpoa2c1vGEkffA-YTjlKyVcVjNK76PJQDQEV_e9lwm3A')"></div>
+    </div>
+    <!-- Gradient Overlay -->
+    <div class="absolute inset-0 z-0 bg-gradient-to-t from-primary/95 via-primary/50 to-transparent"></div>
+  
+    <!-- Branding Text on Left -->
+    <div class="relative z-10 px-xl text-white">
+      <div class="mb-lg">
+        <span class="material-symbols-outlined text-[64px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+      </div>
+      <h1 class="font-display-lg text-display-lg mb-md leading-tight text-white drop-shadow-md">HRCore Pro</h1>
+      <p class="font-body-lg text-body-lg max-w-md text-white/90 drop-shadow">Giải pháp quản trị nhân sự toàn diện cho doanh nghiệp hiện đại. Tối ưu hóa quy trình, nâng cao hiệu suất.</p>
+    </div>
+  </div>
+  <!-- Right Side: Reset Password Form -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-lg relative">
+    <div class="w-full max-w-[440px] space-y-xl">
+      <!-- Header Section -->
+      <div class="text-center lg:text-left">
+        <div class="hidden lg:flex items-center gap-sm mb-xl">
+          <span class="material-symbols-outlined text-primary text-[32px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+          <span class="font-headline-md text-headline-md font-bold text-primary">HRCore Pro</span>
+        </div>
+        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Quên mật khẩu</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant">Lấy lại quyền truy cập vào tài khoản của bạn.</p>
+      </div>
+
+      <!-- Hiển thị lỗi API -->
+      <div *ngIf="errorMessage()" class="p-4 mb-4 text-sm text-on-error-container rounded-lg bg-error-container flex items-start gap-2">
+        <span class="material-symbols-outlined">error</span>
+        <span class="flex-1">{{ errorMessage() }}</span>
+      </div>
+      
+      <!-- Hiển thị thành công -->
+      <div *ngIf="successMessage() && step() !== 3" class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-100 flex items-start gap-2">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span class="flex-1">{{ successMessage() }}</span>
+      </div>
+
+      <!-- Step 1: Nhập Email -->
+      <form *ngIf="step() === 1" class="space-y-lg" [formGroup]="emailForm" (ngSubmit)="onSubmitEmail()">
+        <div class="space-y-sm">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="email">Địa chỉ Email</label>
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none text-outline group-focus-within:text-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px]">mail</span>
+            </div>
+            <input formControlName="email" class="w-full pl-xl pr-md py-md bg-white border border-gray-300 rounded-lg font-body-md text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-gray-400" id="email" placeholder="name@company.com" required="" type="email"/>
+          </div>
+          <div *ngIf="emailForm.get('email')?.invalid && emailForm.get('email')?.touched" class="text-error text-sm mt-1">
+            Vui lòng nhập một địa chỉ email hợp lệ.
+          </div>
+        </div>
+        <button [disabled]="isLoading()" class="w-full py-md bg-primary text-on-primary font-headline-sm text-headline-sm rounded-lg hover:opacity-90 focus:ring-4 focus:ring-primary/20 transition-all shadow-sm active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+            <span *ngIf="isLoading()" class="material-symbols-outlined animate-spin">refresh</span>
+            {{ isLoading() ? 'Đang gửi...' : 'Gửi mã xác nhận' }}
+        </button>
+      </form>
+
+      <!-- Step 2: Nhập OTP & Mật khẩu mới -->
+      <form *ngIf="step() === 2" class="space-y-lg" [formGroup]="resetForm" (ngSubmit)="onSubmitReset()">
+        <div class="space-y-sm">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="otp">Mã xác nhận (OTP)</label>
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none text-outline group-focus-within:text-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px]">pin</span>
+            </div>
+            <input formControlName="otp" class="w-full pl-xl pr-md py-md bg-white border border-gray-300 rounded-lg font-body-md text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-gray-400" id="otp" placeholder="Nhập mã 6 chữ số" required="" type="text"/>
+          </div>
+          <div *ngIf="resetForm.get('otp')?.invalid && resetForm.get('otp')?.touched" class="text-error text-sm mt-1">
+            Vui lòng nhập mã OTP.
+          </div>
+        </div>
+        
+        <div class="space-y-sm">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="matKhauMoi">Mật khẩu mới</label>
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none text-outline group-focus-within:text-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px]">lock_reset</span>
+            </div>
+            <input formControlName="matKhauMoi" class="w-full pl-xl pr-[48px] py-md bg-white border border-gray-300 rounded-lg font-body-md text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-gray-400" id="matKhauMoi" placeholder="••••••••" required="" [type]="hidePassword() ? 'password' : 'text'"/>
+            <button class="absolute inset-y-0 right-0 pr-md flex items-center text-outline hover:text-on-surface transition-colors" (click)="togglePassword()" type="button">
+              <span class="material-symbols-outlined text-[20px]">{{ hidePassword() ? 'visibility' : 'visibility_off' }}</span>
+            </button>
+          </div>
+          <div *ngIf="resetForm.get('matKhauMoi')?.invalid && resetForm.get('matKhauMoi')?.touched" class="text-error text-sm mt-1">
+            Mật khẩu mới phải dài ít nhất 8 ký tự, có 1 chữ hoa, 1 chữ thường, 1 số và 1 ký tự đặc biệt.
+          </div>
+        </div>
+
+        <button [disabled]="isLoading()" class="w-full py-md bg-primary text-on-primary font-headline-sm text-headline-sm rounded-lg hover:opacity-90 focus:ring-4 focus:ring-primary/20 transition-all shadow-sm active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+            <span *ngIf="isLoading()" class="material-symbols-outlined animate-spin">refresh</span>
+            {{ isLoading() ? 'Đang xử lý...' : 'Đặt lại mật khẩu' }}
+        </button>
+      </form>
+
+      <!-- Step 3: Thành công -->
+      <div *ngIf="step() === 3" class="space-y-lg text-center">
+        <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <span class="material-symbols-outlined text-[32px]">check_circle</span>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Thành công!</h3>
+        <p class="text-gray-600 mb-6">{{ successMessage() }}</p>
+        <button (click)="quayLaiDangNhap()" class="w-full py-md bg-primary text-on-primary font-headline-sm text-headline-sm rounded-lg hover:opacity-90 focus:ring-4 focus:ring-primary/20 transition-all shadow-sm active:scale-[0.98]">
+            Trở về Đăng nhập
+        </button>
+      </div>
+
+      <!-- Footer Links -->
+      <div class="text-center" *ngIf="step() !== 3">
+        <a routerLink="/dang-nhap" class="text-primary hover:underline text-sm flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+          Quay lại đăng nhập
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>

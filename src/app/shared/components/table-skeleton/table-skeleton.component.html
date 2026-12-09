@@ -1,0 +1,11 @@
+<div class="w-full relative z-0">
+  <table class="w-full text-left border-collapse">
+    <tbody class="divide-y divide-outline-variant">
+      <tr *ngFor="let row of rowArray" class="border-b border-outline-variant transition-colors duration-200">
+        <td *ngFor="let col of colArray" class="px-6 py-4">
+          <div class="skeleton h-5 w-full rounded"></div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

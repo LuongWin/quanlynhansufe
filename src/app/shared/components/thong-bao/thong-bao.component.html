@@ -1,0 +1,34 @@
+<div class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none">
+  <div *ngFor="let toast of thongBaoService.toasts()" 
+       class="pointer-events-auto min-w-[300px] max-w-sm rounded-lg p-4 shadow-lg flex gap-3 transform transition-all duration-300 animate-slide-in-right"
+       [ngClass]="{
+         'bg-error-container text-on-error-container border border-error/20': toast.type === 'error',
+         'bg-[#d8f5e6] text-[#0d733c] border border-[#0d733c]/20': toast.type === 'success',
+         'bg-[#fff3cd] text-[#856404] border border-[#856404]/20': toast.type === 'warning',
+         'bg-surface-container-high text-on-surface border border-outline-variant': toast.type === 'info'
+       }">
+    
+    <span class="material-symbols-outlined flex-shrink-0"
+          [ngClass]="{
+            'text-error': toast.type === 'error',
+            'text-[#0d733c]': toast.type === 'success',
+            'text-[#856404]': toast.type === 'warning',
+            'text-primary': toast.type === 'info'
+          }">
+      {{ 
+        toast.type === 'error' ? 'error' : 
+        toast.type === 'success' ? 'check_circle' : 
+        toast.type === 'warning' ? 'warning' : 'info'
+      }}
+    </span>
+    
+    <div class="flex-grow">
+      <h4 class="font-bold text-sm mb-1">{{ toast.title }}</h4>
+      <p class="text-sm opacity-90">{{ toast.message }}</p>
+    </div>
+    
+    <button class="flex-shrink-0 opacity-70 hover:opacity-100 transition-opacity" (click)="thongBaoService.remove(toast.id)">
+      <span class="material-symbols-outlined text-[18px]">close</span>
+    </button>
+  </div>
+</div>

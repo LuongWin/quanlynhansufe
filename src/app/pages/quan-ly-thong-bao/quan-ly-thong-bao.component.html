@@ -1,0 +1,263 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+  
+  <!-- Banner Header với sắc màu thương hiệu TECAPRO (Emerald Green & Terracotta Copper) -->
+  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white p-6 sm:p-8 shadow-xl border border-emerald-600/30 mb-8">
+    <!-- Họa tiết bóng quả cầu trang trí nền -->
+    <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+    <div class="absolute right-20 -top-12 w-48 h-48 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
+    
+    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-200 border border-white/20 text-xs font-bold tracking-widest uppercase mb-3 shadow-sm">
+          <span class="material-symbols-outlined text-[16px] text-amber-300">star</span>
+          HRM CORE • NOTIFICATION HUB
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+          Trung Tâm Thông Báo Tập Trung
+        </h1>
+        <p class="text-emerald-100/90 text-sm mt-1.5 font-medium max-w-2xl leading-relaxed">
+          Hệ thống điều hướng và phát bản tin truyền thông nội bộ đa kênh dành cho Doanh nghiệp.
+        </p>
+      </div>
+
+      <div class="hidden md:flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/15">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center font-bold">
+          <span class="material-symbols-outlined text-[24px]">campaign</span>
+        </div>
+        <div>
+          <p class="text-xs text-emerald-100 font-medium">Trạng thái phát tin</p>
+          <p class="text-sm font-bold text-white flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Sẵn sàng kết nối
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- Left Column: Form Soạn Thông Báo (Tối ưu giao diện TECAPRO) -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-3xl shadow-lg border border-slate-100 overflow-hidden">
+        
+        <!-- Header Thanh tác vụ -->
+        <div class="px-7 py-4.5 bg-gradient-to-r from-emerald-50/90 via-slate-50 to-amber-50/50 border-b border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#009a44] text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
+              <span class="material-symbols-outlined text-[20px]">edit_note</span>
+            </div>
+            <div>
+              <h2 class="font-bold text-slate-800 text-base">Soạn văn bản thông báo</h2>
+              <p class="text-xs text-slate-500 font-medium">Nhập thông tin chi tiết và chọn kênh phát tin tương ứng</p>
+            </div>
+          </div>
+        </div>
+        
+        <form [formGroup]="form" (ngSubmit)="guiThongBao()" class="p-7 space-y-6">
+          
+          <!-- Audience Selection (Thẻ bấm chọn với phong cách TECAPRO Green & Copper Accent) -->
+          <div>
+            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-3.5 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-[#009a44]">track_changes</span>
+              1. Chọn Phạm vi phát thông báo <span class="text-red-500">*</span>
+            </label>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              
+              <!-- Option 1: Toàn công ty -->
+              <label class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
+                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.ToanCongTy" class="sr-only">
+                <div class="flex items-start gap-3.5 w-full">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
+                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
+                    <span class="material-symbols-outlined text-[22px]">corporate_fare</span>
+                  </div>
+                  <div>
+                    <span class="block text-sm font-bold text-slate-800">Toàn công ty</span>
+                    <span class="mt-0.5 block text-xs text-slate-500">Tất cả nhân sự</span>
+                  </div>
+                </div>
+                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy">
+                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
+                </div>
+              </label>
+
+              <!-- Option 2: Phòng ban -->
+              <label class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
+                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.PhongBan" class="sr-only">
+                <div class="flex items-start gap-3.5 w-full">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
+                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
+                    <span class="material-symbols-outlined text-[22px]">domain</span>
+                  </div>
+                  <div>
+                    <span class="block text-sm font-bold text-slate-800">Phòng ban</span>
+                    <span class="mt-0.5 block text-xs text-slate-500">Chọn khối phòng</span>
+                  </div>
+                </div>
+                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan">
+                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
+                </div>
+              </label>
+
+              <!-- Option 3: Dự án -->
+              <label class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
+                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.DuAn" class="sr-only">
+                <div class="flex items-start gap-3.5 w-full">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
+                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
+                    <span class="material-symbols-outlined text-[22px]">rocket_launch</span>
+                  </div>
+                  <div>
+                    <span class="block text-sm font-bold text-slate-800">Dự án</span>
+                    <span class="mt-0.5 block text-xs text-slate-500">Nhóm thành viên</span>
+                  </div>
+                </div>
+                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn">
+                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
+                </div>
+              </label>
+
+            </div>
+          </div>
+
+          <!-- Multi-select Dropdown (Condition based) -->
+          <div class="animate-fade-in" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan">
+            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-[#a04020]">format_list_bulleted</span>
+              Danh sách phòng ban áp dụng <span class="text-red-500">*</span>
+            </label>
+            <select multiple formControlName="doiTuongIds" class="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-inner" style="min-height: 130px;">
+              <option *ngFor="let pb of danhSachPhongBan" [value]="pb.id" class="p-2.5 hover:bg-emerald-100/60 rounded-lg cursor-pointer text-sm font-semibold text-slate-700 my-0.5 transition-colors">
+                🏢 {{ pb.tenPhongBan }}
+              </option>
+            </select>
+            <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5 font-medium">
+              <span class="material-symbols-outlined text-[15px] text-[#009a44]">info</span>
+              Mẹo: Giữ phím <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Ctrl</kbd> hoặc <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Cmd</kbd> để chọn cùng lúc nhiều phòng ban.
+            </p>
+          </div>
+
+          <div class="animate-fade-in" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn">
+            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-[#a04020]">format_list_bulleted</span>
+              Danh sách dự án áp dụng <span class="text-red-500">*</span>
+            </label>
+            <select multiple formControlName="doiTuongIds" class="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-inner" style="min-height: 130px;">
+              <option *ngFor="let da of danhSachDuAn" [value]="da.id" class="p-2.5 hover:bg-emerald-100/60 rounded-lg cursor-pointer text-sm font-semibold text-slate-700 my-0.5 transition-colors">
+                🚀 {{ da.tenDuAn }}
+              </option>
+            </select>
+            <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5 font-medium">
+              <span class="material-symbols-outlined text-[15px] text-[#009a44]">info</span>
+              Mẹo: Giữ phím <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Ctrl</kbd> hoặc <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Cmd</kbd> để chọn cùng lúc nhiều dự án.
+            </p>
+          </div>
+
+          <!-- Message Content Inputs -->
+          <div>
+            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-[#009a44]">title</span>
+              2. Tiêu đề thông báo <span class="text-red-500">*</span>
+            </label>
+            <input type="text" formControlName="tieuDe" class="w-full px-4 py-3 bg-slate-50/40 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-sm" placeholder="Ví dụ: Thông báo v/v Kế hoạch triển khai dự án quý III...">
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-[#009a44]">article</span>
+              3. Nội dung chi tiết <span class="text-red-500">*</span>
+            </label>
+            <textarea formControlName="noiDung" rows="5" class="w-full px-4 py-3 bg-slate-50/40 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-sm resize-none" placeholder="Soạn nội dung thông báo đầy đủ gửi tới nhân viên..."></textarea>
+          </div>
+
+          <!-- Action Button -->
+          <div class="flex justify-end pt-4 border-t border-slate-100">
+            <button type="submit" [disabled]="form.invalid || dangGui"
+              class="px-8 py-3.5 bg-gradient-to-r from-[#009a44] via-emerald-600 to-[#007a36] hover:from-[#00873b] hover:to-[#00692e] text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/40 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              <span *ngIf="!dangGui" class="material-symbols-outlined text-[20px]">send</span>
+              <span *ngIf="dangGui" class="material-symbols-outlined animate-spin text-[20px]">refresh</span>
+              <span>{{ dangGui ? 'Đang truyền bản tin...' : 'Gửi thông báo ngay' }}</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: History List (Phong cách TECAPRO Terracotta Accent) -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-3xl shadow-lg border border-slate-100 h-full flex flex-col overflow-hidden">
+        
+        <!-- History Header -->
+        <div class="px-6 py-4.5 bg-gradient-to-r from-slate-50 via-amber-50/40 to-slate-50 border-b border-slate-100 flex justify-between items-center">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 text-[#a04020] flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">history</span>
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-800 text-base leading-tight">Lịch sử phát tin</h3>
+              <p class="text-[11px] text-slate-500 font-medium">Bản tin vừa phát gần đây</p>
+            </div>
+          </div>
+          
+          <button type="button" (click)="layLichSuGui()" [title]="'Cập nhật danh sách'" class="p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]" [class.animate-spin]="dangTaiLichSu">refresh</span>
+          </button>
+        </div>
+
+        <!-- History List Content -->
+        <div class="p-5 flex-1 overflow-y-auto max-h-[640px] space-y-3.5 custom-scrollbar">
+          
+          <!-- Loading State -->
+          <div *ngIf="dangTaiLichSu && lichSuGui.length === 0" class="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
+            <span class="material-symbols-outlined animate-spin text-[#009a44] text-[36px]">refresh</span>
+            <span class="text-xs font-semibold text-slate-500">Đang truy vấn lịch sử gửi...</span>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!dangTaiLichSu && lichSuGui.length === 0" class="text-center py-16 px-4">
+            <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+              <span class="material-symbols-outlined text-[32px]">notifications_off</span>
+            </div>
+            <p class="text-sm font-semibold text-slate-600">Chưa có thông báo nào được gửi.</p>
+            <p class="text-xs text-slate-400 mt-1">Các bản tin đã gửi sẽ xuất hiện tại đây.</p>
+          </div>
+
+          <!-- List Items -->
+          <div *ngIf="lichSuGui.length > 0" class="space-y-3">
+            <div *ngFor="let tb of lichSuGui" class="group bg-slate-50/60 hover:bg-white rounded-2xl p-4 border border-slate-100 hover:border-emerald-500/40 hover:shadow-md transition-all duration-200 cursor-pointer border-l-4 border-l-[#009a44]">
+              
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="text-sm font-bold text-slate-800 group-hover:text-[#009a44] transition-colors line-clamp-1 flex-1">
+                  {{ tb.tieuDe }}
+                </h4>
+              </div>
+              
+              <p class="mt-1.5 text-xs text-slate-600 line-clamp-2 leading-relaxed font-normal">
+                {{ tb.noiDung }}
+              </p>
+              
+              <div class="mt-3.5 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
+                <span class="inline-flex items-center gap-1.5 text-[#007a36] bg-emerald-100/80 px-2.5 py-1 rounded-full font-bold text-[11px] border border-emerald-200/80">
+                  <span class="material-symbols-outlined text-[14px]">group</span>
+                  {{ tb.soNguoiNhan }} người nhận
+                </span>
+                
+                <span class="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px]">schedule</span>
+                  {{ tb.thoiGianGui | date:'dd/MM/yyyy HH:mm' }}
+                </span>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

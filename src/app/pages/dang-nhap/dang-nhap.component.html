@@ -1,0 +1,116 @@
+<div class="flex w-full min-h-screen bg-surface-container-lowest">
+  <!-- Left Side: Visual/Imagery (Hidden on mobile) -->
+  <div class="hidden lg:flex lg:w-1/2 relative items-center justify-center overflow-hidden">
+    <!-- Image Background -->
+    <div class="absolute inset-0 z-0">
+      <div class="w-full h-full bg-cover bg-center" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBUo6lFA_qaChEGcsyK0t9Mw9VmkHD7rXmLJpjDXNanOf8mYeS94k5TcBl0VF_SEPy4f78Vqo2TBIwJfnTC459y4Jz50lXGCpI88FKq6buMRpk2Hh7a9ev8g1pGZR52eb6xt81VJYBhkoDX0uO-aWb4-XbcYnKXdBoRb85wO2Q4KW1VOUs9mVBAgdDHUa79-16xIKg9hQIWowBpoa2c1vGEkffA-YTjlKyVcVjNK76PJQDQEV_e9lwm3A')"></div>
+    </div>
+    <!-- Gradient Overlay -->
+    <div class="absolute inset-0 z-0 bg-gradient-to-t from-primary/95 via-primary/50 to-transparent"></div>
+  
+    <!-- Branding Text on Left -->
+    <div class="relative z-10 px-xl text-white">
+      <div class="mb-lg">
+        <span class="material-symbols-outlined text-[64px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+      </div>
+      <h1 class="font-display-lg text-display-lg mb-md leading-tight text-white drop-shadow-md">HRCore Pro</h1>
+      <p class="font-body-lg text-body-lg max-w-md text-white/90 drop-shadow">Giải pháp quản trị nhân sự toàn diện cho doanh nghiệp hiện đại. Tối ưu hóa quy trình, nâng cao hiệu suất.</p>
+    </div>
+    <!-- Floating Decorative Glass Card -->
+    <div class="absolute bottom-12 right-12 bg-white/10 backdrop-blur-md p-lg rounded-xl border border-white/20 shadow-[0_8px_30px_rgb(0,0,0,0.12)] hidden xl:block animate-pulse">
+      <div class="flex items-center gap-md">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white">
+          <span class="material-symbols-outlined">trending_up</span>
+        </div>
+        <div>
+          <p class="font-label-md text-label-md text-white/80 uppercase tracking-wider">Tăng trưởng nhân sự</p>
+          <p class="font-headline-sm text-headline-sm text-white font-bold">+24% Quý này</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Right Side: Login Form -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-lg relative">
+    <!-- Mobile Logo (Shown only on small screens) -->
+    <div class="absolute top-8 left-8 lg:hidden flex items-center gap-sm">
+      <span class="material-symbols-outlined text-primary text-headline-md" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+      <span class="font-headline-sm text-headline-sm font-bold text-primary">HRCore Pro</span>
+    </div>
+    <div class="w-full max-w-[440px] space-y-xl">
+      <!-- Header Section -->
+      <div class="text-center lg:text-left">
+        <div class="hidden lg:flex items-center gap-sm mb-xl">
+          <span class="material-symbols-outlined text-primary text-[32px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+          <span class="font-headline-md text-headline-md font-bold text-primary">HRCore Pro</span>
+        </div>
+        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Chào mừng trở lại</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant">Vui lòng nhập thông tin để truy cập hệ thống quản trị.</p>
+      </div>
+
+      <!-- Hiển thị lỗi API -->
+      <div *ngIf="errorMessage()" class="p-4 mb-4 text-sm text-on-error-container rounded-lg bg-error-container flex items-start gap-2">
+        <span class="material-symbols-outlined">error</span>
+        <span class="flex-1">{{ errorMessage() }}</span>
+      </div>
+
+      <!-- Login Form -->
+      <form class="space-y-lg" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <!-- Email Field (Tên đăng nhập) -->
+        <div class="space-y-sm">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="tenDangNhap">Tên đăng nhập / Email</label>
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none text-outline group-focus-within:text-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px]">person</span>
+            </div>
+            <input formControlName="tenDangNhap" class="w-full pl-xl pr-md py-md bg-white border border-gray-300 rounded-lg font-body-md text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-gray-400" id="tenDangNhap" placeholder="admin hoặc name@company.com" required="" type="text"/>
+          </div>
+          <div *ngIf="loginForm.get('tenDangNhap')?.invalid && loginForm.get('tenDangNhap')?.touched" class="text-error text-sm mt-1">
+            Vui lòng nhập tên đăng nhập.
+          </div>
+        </div>
+        <!-- Password Field -->
+        <div class="space-y-sm">
+          <label class="font-label-md text-label-md text-on-surface-variant" for="matKhau">Mật khẩu</label>
+          <div class="relative group">
+            <div class="absolute inset-y-0 left-0 pl-md flex items-center pointer-events-none text-outline group-focus-within:text-primary transition-colors">
+              <span class="material-symbols-outlined text-[20px]">lock</span>
+            </div>
+            <input formControlName="matKhau" class="w-full pl-xl pr-[48px] py-md bg-white border border-gray-300 rounded-lg font-body-md text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-gray-400" id="matKhau" placeholder="••••••••" required="" [type]="hidePassword() ? 'password' : 'text'"/>
+            <button class="absolute inset-y-0 right-0 pr-md flex items-center text-outline hover:text-on-surface transition-colors" (click)="togglePassword()" type="button">
+              <span class="material-symbols-outlined text-[20px]">{{ hidePassword() ? 'visibility' : 'visibility_off' }}</span>
+            </button>
+          </div>
+          <div *ngIf="loginForm.get('matKhau')?.invalid && loginForm.get('matKhau')?.touched" class="text-error text-sm mt-1">
+            Vui lòng nhập mật khẩu.
+          </div>
+        </div>
+        <!-- Utilities -->
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-sm cursor-pointer group">
+            <input formControlName="ghiNhoDangNhap" class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+            <span class="font-body-md text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors">Ghi nhớ tôi</span>
+          </label>
+          <a class="font-medium text-sm text-primary hover:text-[#0A9E52] hover:underline transition-all" routerLink="/quen-mat-khau">Quên mật khẩu?</a>
+        </div>
+        <!-- Sign In Button -->
+        <button [disabled]="isLoading()" class="w-full py-md bg-primary text-on-primary font-headline-sm text-headline-sm rounded-lg hover:opacity-90 focus:ring-4 focus:ring-primary/20 transition-all shadow-sm active:scale-[0.98] flex items-center justify-center gap-2" type="submit">
+            <span *ngIf="isLoading()" class="material-symbols-outlined animate-spin">refresh</span>
+            {{ isLoading() ? 'Đang xác thực...' : 'Đăng nhập' }}
+        </button>
+      </form>
+      <!-- Divider -->
+      <div *ngIf="choPhepDangNhapGoogle" class="relative">
+        <div class="absolute inset-0 flex items-center">
+          <div class="w-full border-t border-outline-variant"></div>
+        </div>
+        <div class="relative flex justify-center text-label-md font-label-md uppercase">
+          <span class="bg-surface-container-lowest px-md text-on-surface-variant">Hoặc đăng nhập với</span>
+        </div>
+      </div>
+      <!-- Social Logins -->
+      <div *ngIf="choPhepDangNhapGoogle" class="flex justify-center w-full">
+        <asl-google-signin-button type="standard" size="large" [width]="384"></asl-google-signin-button>
+      </div>
+</div>
+    </div>
+  </div>

@@ -1,0 +1,450 @@
+<div class="w-full">
+  <!-- Header Section -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-lg">
+    <div>
+      <h2 class="text-headline-md font-headline-md text-on-surface mb-1">Giao việc & Quản lý Task Dự án</h2>
+      <p class="text-body-md text-on-surface-variant">Phân công công việc, theo dõi tiến độ và đánh giá kết quả thực hiện của các thành viên.</p>
+    </div>
+    <button class="btn-primary btn-md flex items-center gap-2 whitespace-nowrap" (click)="openFormGiaoTask()" *ngIf="isProjectMember && !showFormGiaoTask">
+      <span class="material-symbols-outlined text-[20px]">add_task</span>
+      {{ isProjectManager ? 'Giao Task Mới' : 'Tạo Task Cá Nhân' }}
+    </button>
+  </div>
+
+  <!-- Form Giao Task -->
+  <div *ngIf="isProjectMember && showFormGiaoTask" class="bg-surface p-lg rounded-2xl border border-outline-variant/60 shadow-md mb-lg animate-fade-in">
+    <div class="flex items-center gap-2 pb-md mb-md border-b border-outline-variant/50">
+      <span class="material-symbols-outlined text-primary text-[24px]">assignment_add</span>
+      <h3 class="text-title-lg font-bold text-on-surface">{{ isProjectManager ? 'Giao Task Mới' : 'Tạo Task Cá Nhân' }}</h3>
+    </div>
+    
+    <form class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="space-y-1">
+          <label class="block font-label-md text-on-surface-variant">Người nhận task <span class="text-error">*</span></label>
+          <select *ngIf="isProjectManager" class="form-input" [(ngModel)]="formData.nguoiNhanViecId" name="nguoiNhan">
+            <option value="">-- Chọn người nhận --</option>
+            <option *ngFor="let tv of thanhVienDuAn" [value]="tv.nhanVienId">
+              {{ tv.hoTen || tv.tenNhanVien }} - {{ getVaiTroLabel(tv.vaiTro ?? tv.vaiTroDuAn) }}
+            </option>
+          </select>
+          <div *ngIf="!isProjectManager" class="form-input bg-slate-100/80 text-slate-700 font-semibold flex items-center gap-2 cursor-not-allowed">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600">account_circle</span>
+            {{ xacThucStore.currentUser()?.hoTen || 'Bản thân' }} (Tự thực hiện)
+          </div>
+        </div>
+        
+        <div class="space-y-1">
+          <label class="block font-label-md text-on-surface-variant">Mức độ ưu tiên</label>
+          <select class="form-input" [(ngModel)]="formData.mucDoUuTien" name="mucDoUu">
+            <option value="0">Thấp</option>
+            <option value="1">Trung bình</option>
+            <option value="2">Cao</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block font-label-md text-on-surface-variant">Tiêu đề công việc <span class="text-error">*</span></label>
+        <input type="text" class="form-input" [(ngModel)]="formData.tieuDe" name="tieuDe" placeholder="Ví dụ: Thiết kế giao diện Dashboard, Viết API đăng nhập...">
+      </div>
+
+      <div class="space-y-1">
+        <label class="block font-label-md text-on-surface-variant">Mô tả chi tiết</label>
+        <textarea class="form-input min-h-[100px]" [(ngModel)]="formData.moTa" name="moTa" rows="3" placeholder="Nhập mô tả các bước thực hiện, yêu cầu kỹ thuật và kết quả mong muốn..."></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="space-y-1">
+          <label class="block font-label-md text-on-surface-variant">Ngày bắt đầu</label>
+          <input type="date" class="form-input" [(ngModel)]="formData.ngayBatDau" name="ngayBatDau">
+        </div>
+        
+        <div class="space-y-1">
+          <label class="block font-label-md text-on-surface-variant">Hạn chót hoàn thành</label>
+          <input type="date" class="form-input" [(ngModel)]="formData.ngayHanChot" name="ngayHanChot">
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-md border-t border-outline-variant/50">
+        <button type="button" class="btn-ghost btn-md flex items-center gap-2" (click)="closeFormGiaoTask()">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+          Hủy bỏ
+        </button>
+        <button type="button" class="btn-primary btn-md flex items-center gap-2" (click)="submitGiaoTask()">
+          <span class="material-symbols-outlined text-[18px]">check</span>
+          {{ isProjectManager ? 'Giao công việc' : 'Tạo task' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Danh sách Task -->
+  <div *ngIf="danhSachTask.length > 0" class="bg-white rounded-2xl shadow-sm border border-outline-variant/60 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-surface-container-low border-b border-outline-variant/30">
+          <tr>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Tiêu đề & Mô tả</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Người nhận</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Thời hạn</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Trạng thái</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Ưu tiên</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Đánh giá</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/20">
+          <tr *ngFor="let task of danhSachTask" class="hover:bg-surface-container-low transition-colors duration-150">
+            <td class="px-6 py-4 max-w-xs md:max-w-md">
+              <div class="text-sm font-semibold text-on-surface truncate" [title]="task.tieuDe">{{ task.tieuDe }}</div>
+              <div class="text-xs text-on-surface-variant line-clamp-2 mt-0.5" [title]="task.moTa">{{ task.moTa || 'Không có mô tả chi tiết' }}</div>
+            </td>
+            <td class="px-6 py-4 text-sm text-on-surface font-medium">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant">account_circle</span>
+                {{ task.tenNguoiNhanViec }}
+              </div>
+            </td>
+            <td class="px-6 py-4 text-xs text-on-surface-variant">
+              <div class="flex flex-col gap-0.5">
+                <span>Bắt đầu: {{ task.ngayBatDau | date:'dd/MM/yyyy' }}</span>
+                <span class="font-medium text-error">Hạn chót: {{ task.ngayHanChot | date:'dd/MM/yyyy' }}</span>
+              </div>
+            </td>
+            <td class="px-6 py-4">
+              <span class="badge" [ngClass]="{
+                'badge-warning': task.trangThaiViec === 'ChuaNhan',
+                'badge-info': task.trangThaiViec === 'DangLam',
+                'bg-indigo-50 text-indigo-700 border border-indigo-200': task.trangThaiViec === 'DanhGia',
+                'badge-success': task.trangThaiViec === 'HoanThanh',
+                'badge-neutral': task.trangThaiViec === 'DaDong'
+              }">
+                {{ getTenTrangThai(task.trangThaiViec) }}
+              </span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="badge" [ngClass]="{
+                'badge-neutral': task.mucDoUuTien === 'Thap',
+                'badge-warning': task.mucDoUuTien === 'TrungBinh',
+                'badge-error': task.mucDoUuTien === 'Cao'
+              }">
+                {{ task.mucDoUuTien === 'Thap' ? 'Thấp' : (task.mucDoUuTien === 'TrungBinh' ? 'Trung bình' : 'Cao') }}
+              </span>
+            </td>
+            <td class="px-6 py-4">
+              <span *ngIf="task.diemDanhGia" class="badge badge-info flex items-center gap-0.5 w-fit">
+                <span class="material-symbols-outlined text-[12px] text-primary">star</span>
+                {{ task.diemDanhGia }}/5
+              </span>
+              <span *ngIf="!task.diemDanhGia" class="text-xs text-on-surface-variant italic">Chưa đánh giá</span>
+            </td>
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-1.5 flex-wrap">
+                <!-- Nút Nhận việc: Khi task ở trạng thái Chưa nhận -->
+                <button *ngIf="task.trangThaiViec === 'ChuaNhan' && (isAssignee(task) || isProjectManager)"
+                        class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer"
+                        (click)="nhanViec(task)"
+                        title="Xác nhận nhận nhiệm vụ này">
+                  <span class="material-symbols-outlined text-[16px]">play_arrow</span>
+                  Nhận việc
+                </button>
+
+                <!-- Nút Gửi duyệt / Báo cáo: Khi task đang làm -->
+                <button *ngIf="task.trangThaiViec === 'DangLam' && (isAssignee(task) || isProjectManager)"
+                        class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer"
+                        (click)="openModalNopBaoCao(task)"
+                        title="Báo cáo hoàn thành và gửi duyệt tới Leader">
+                  <span class="material-symbols-outlined text-[16px]">send</span>
+                  Nộp báo cáo
+                </button>
+
+                <!-- Nút Duyệt task: DÀNH RIÊNG CHO PM/TEAMLEAD khi task ở trạng thái Đánh giá -->
+                <button *ngIf="(task.trangThaiViec === 'DanhGia' || task.trangThaiViec === 'HoanThanh') && isProjectManager"
+                        class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer"
+                        (click)="openModalDuyet(task)"
+                        title="Đánh giá chất lượng và duyệt đóng task">
+                  <span class="material-symbols-outlined text-[16px]">verified</span>
+                  Duyệt task
+                </button>
+
+                <!-- Hiển thị Trạng thái 'Chờ PM duyệt' cho Nhân viên thông thường (KHÔNG PHẢI PM) -->
+                <span *ngIf="(task.trangThaiViec === 'DanhGia' || task.trangThaiViec === 'HoanThanh') && !isProjectManager"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold"
+                      title="Nhiệm vụ đã nộp báo cáo, đang chờ Project Manager duyệt">
+                  <span class="material-symbols-outlined text-[14px] text-amber-600 animate-spin">hourglass_top</span>
+                  Chờ PM duyệt
+                </span>
+
+                <!-- Nút Chi tiết -->
+                <button class="btn-ghost btn-sm inline-flex items-center gap-1 cursor-pointer"
+                        (click)="openModalChiTiet(task)"
+                        title="Xem chi tiết công việc">
+                  <span class="material-symbols-outlined text-[16px]">visibility</span>
+                  Chi tiết
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="danhSachTask.length === 0" class="flex flex-col items-center justify-center p-xl bg-white border border-dashed border-outline-variant rounded-2xl text-center shadow-sm">
+    <span class="material-symbols-outlined text-outline text-[48px] mb-sm">task</span>
+    <h3 class="text-title-md font-bold text-on-surface mb-1">Chưa có task nào</h3>
+    <p class="text-sm text-on-surface-variant max-w-sm" [ngClass]="{'mb-lg': isProjectMember}">Dự án này hiện chưa có nhiệm vụ nào được giao.</p>
+    <button *ngIf="isProjectMember" class="btn-primary btn-md flex items-center gap-2" (click)="openFormGiaoTask()">
+      <span class="material-symbols-outlined text-[20px]">add_task</span>
+      {{ isProjectManager ? 'Giao Task Mới' : 'Tạo Task Cá Nhân' }}
+    </button>
+  </div>
+
+  <!-- MODAL NỘP BÁO CÁO KẾT QUẢ CÔNG VIỆC -->
+  <div *ngIf="showModalNopBaoCao && taskDangNopBaoCao" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-scale-up">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-teal-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[24px]">assignment_turned_in</span>
+          <h3 class="text-lg font-bold">Nộp Báo Cáo Hoàn Thành</h3>
+        </div>
+        <button (click)="closeModalNopBaoCao()" class="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1 transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-4">
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500 font-medium">Nhiệm vụ hoàn thành:</p>
+          <h4 class="text-base font-bold text-slate-800">{{ taskDangNopBaoCao.tieuDe }}</h4>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">
+            Báo cáo kết quả & Chi tiết thực hiện <span class="text-slate-400 font-normal text-xs">(Được nén tối ưu khi lưu CSDL)</span>
+          </label>
+          <textarea class="form-input w-full min-h-[140px] text-sm p-3 border border-slate-300 rounded-xl"
+                    [(ngModel)]="noiDungBaoCao"
+                    placeholder="Mô tả các kết quả đã làm được, đường dẫn đính kèm, tài liệu bàn giao hoặc ghi chú cho PM kiểm tra..."></textarea>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+        <button (click)="closeModalNopBaoCao()" class="btn-ghost btn-md">Hủy bỏ</button>
+        <button (click)="xacNhanNopBaoCao()" class="btn-primary btn-md bg-blue-600 hover:bg-blue-700 border-blue-600 flex items-center gap-2 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">send</span>
+          Gửi Báo Cáo & Chờ Duyệt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DUYỆT TASK -->
+  <div *ngIf="showModalDuyet && taskDangDuyet" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-scale-up">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-linear-to-r from-purple-600 to-indigo-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[24px]">verified</span>
+          <h3 class="text-lg font-bold">Duyệt & Đóng Nhiệm Vụ</h3>
+        </div>
+        <button (click)="closeModalDuyet()" class="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1 transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-4">
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500 font-medium">Nhiệm vụ cần duyệt:</p>
+          <h4 class="text-base font-bold text-slate-800">{{ taskDangDuyet.tieuDe }}</h4>
+          <p class="text-xs text-slate-600 mt-1">Người thực hiện: <span class="font-bold text-slate-800">{{ taskDangDuyet.tenNguoiNhanViec }}</span></p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Đánh giá chất lượng hoàn thành (Sao) <span class="text-red-500">*</span></label>
+          <div class="flex items-center gap-3">
+            <select class="form-input text-sm font-bold text-slate-800" [(ngModel)]="diemDanhGia">
+              <option [ngValue]="5">⭐⭐⭐⭐⭐ (5/5 - Xuất sắc / Hoàn hảo)</option>
+              <option [ngValue]="4">⭐⭐⭐⭐ (4/5 - Rất tốt / Đúng tiến độ)</option>
+              <option [ngValue]="3">⭐⭐⭐ (3/5 - Đạt yêu cầu)</option>
+              <option [ngValue]="2">⭐⭐ (2/5 - Cần cải thiện)</option>
+              <option [ngValue]="1">⭐ (1/5 - Không đạt)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Nhận xét của Trưởng nhóm / PM</label>
+          <textarea class="form-input w-full min-h-[90px] text-sm"
+                    [(ngModel)]="nhanXetPM"
+                    placeholder="Nhập nhận xét, đánh giá kết quả và đóng góp của thành viên..."></textarea>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+        <button (click)="closeModalDuyet()" class="btn-ghost btn-md">Hủy bỏ</button>
+        <button (click)="xacNhanDuyetTask()" class="btn-primary btn-md bg-purple-600 hover:bg-purple-700 border-purple-600 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px]">check_circle</span>
+          Xác nhận Duyệt & Đóng Task
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHI TIẾT TASK -->
+  <div *ngIf="showModalChiTiet && taskDangXem" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-scale-up">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[#009a44] text-[24px]">assignment</span>
+          <h3 class="text-lg font-bold">Chi Tiết Nhiệm Vụ</h3>
+        </div>
+        <button (click)="closeModalChiTiet()" class="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1 transition-colors">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div class="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Trạng thái:</span>
+            <div class="mt-0.5">
+              <span class="badge" [ngClass]="{
+                'badge-warning': taskDangXem.trangThaiViec === 'ChuaNhan',
+                'badge-info': taskDangXem.trangThaiViec === 'DangLam',
+                'bg-indigo-50 text-indigo-700 border border-indigo-200': taskDangXem.trangThaiViec === 'DanhGia',
+                'badge-success': taskDangXem.trangThaiViec === 'HoanThanh',
+                'badge-neutral': taskDangXem.trangThaiViec === 'DaDong'
+              }">
+                {{ getTenTrangThai(taskDangXem.trangThaiViec) }}
+              </span>
+            </div>
+          </div>
+          <div>
+            <span class="text-xs text-slate-500 font-medium">Mức độ ưu tiên:</span>
+            <div class="mt-0.5">
+              <span class="badge" [ngClass]="{
+                'badge-neutral': taskDangXem.mucDoUuTien === 'Thap',
+                'badge-warning': taskDangXem.mucDoUuTien === 'TrungBinh',
+                'badge-error': taskDangXem.mucDoUuTien === 'Cao'
+              }">
+                {{ taskDangXem.mucDoUuTien === 'Thap' ? 'Thấp' : (taskDangXem.mucDoUuTien === 'TrungBinh' ? 'Trung bình' : 'Cao') }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-lg font-bold text-slate-900">{{ taskDangXem.tieuDe }}</h4>
+          <p class="text-xs text-slate-500 mt-0.5">Dự án: <span class="font-semibold text-slate-700">{{ taskDangXem.tenDuAn }}</span></p>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Mô tả công việc</p>
+          <p class="text-sm text-slate-700 whitespace-pre-line">{{ taskDangXem.moTa || 'Không có mô tả chi tiết.' }}</p>
+        </div>
+
+        <!-- KHU VỰC BÁO CÁO KẾT QUẢ CỦA NHÂN VIÊN (ĐƯỢC GIẢI NÉN ON-DEMAND) -->
+        <div class="bg-emerald-50/80 p-4 rounded-xl border border-emerald-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-[#009a44]">assignment_turned_in</span>
+              Báo cáo kết quả thực hiện của nhân viên
+            </span>
+            <span *ngIf="isLoadingChiTietTask" class="text-xs text-emerald-700 flex items-center gap-1">
+              <span class="material-symbols-outlined animate-spin text-[14px]">sync</span>
+              Đang giải nén...
+            </span>
+          </div>
+          <div *ngIf="!isLoadingChiTietTask">
+            <p *ngIf="taskDangXem.baoCaoKetQua" class="text-xs text-slate-800 bg-white/90 p-3 rounded-lg border border-emerald-200 whitespace-pre-wrap leading-relaxed">
+              {{ taskDangXem.baoCaoKetQua }}
+            </p>
+            <p *ngIf="!taskDangXem.baoCaoKetQua" class="text-xs text-slate-400 italic">
+              Chưa có nội dung báo cáo kết quả.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500">Người giao việc:</span>
+            <p class="text-sm font-bold text-slate-800 mt-0.5">{{ taskDangXem.tenNguoiGiaoViec }}</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500">Người thực hiện:</span>
+            <p class="text-sm font-bold text-slate-800 mt-0.5">{{ taskDangXem.tenNguoiNhanViec }}</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500">Ngày bắt đầu:</span>
+            <p class="text-sm font-bold text-slate-800 mt-0.5">{{ taskDangXem.ngayBatDau | date:'dd/MM/yyyy' }}</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl">
+            <span class="text-slate-500">Hạn chót hoàn thành:</span>
+            <p class="text-sm font-bold text-red-600 mt-0.5">{{ taskDangXem.ngayHanChot | date:'dd/MM/yyyy' }}</p>
+          </div>
+        </div>
+
+        <!-- Kết quả đánh giá nếu đã duyệt -->
+        <div *ngIf="taskDangXem.trangThaiViec === 'DaDong' || taskDangXem.diemDanhGia" class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Kết quả đánh giá từ Leader/PM</span>
+            <span class="text-sm font-bold text-amber-600 flex items-center gap-0.5">
+              <span class="material-symbols-outlined text-[16px]">star</span>
+              {{ taskDangXem.diemDanhGia }}/5 sao
+            </span>
+          </div>
+          <p class="text-xs text-emerald-900 mt-1.5 italic">"{{ taskDangXem.nhanXetPM || 'Đã hoàn thành tốt.' }}"</p>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <!-- Nút Nhận việc bên trong Modal -->
+          <button *ngIf="taskDangXem.trangThaiViec === 'ChuaNhan' && (isAssignee(taskDangXem) || isProjectManager)"
+                  class="btn-primary btn-md bg-emerald-600 hover:bg-emerald-700 border-emerald-600 flex items-center gap-1.5 cursor-pointer"
+                  (click)="nhanViec(taskDangXem)">
+            <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+            Nhận việc ngay
+          </button>
+
+          <!-- Nút Gửi duyệt bên trong Modal -->
+          <button *ngIf="taskDangXem.trangThaiViec === 'DangLam' && (isAssignee(taskDangXem) || isProjectManager)"
+                  class="btn-primary btn-md bg-blue-600 hover:bg-blue-700 border-blue-600 flex items-center gap-1.5 cursor-pointer"
+                  (click)="openModalNopBaoCao(taskDangXem)">
+            <span class="material-symbols-outlined text-[18px]">send</span>
+            Nộp báo cáo hoàn thành
+          </button>
+
+          <!-- Nút Mở modal duyệt bên trong Modal: CHỈ PM MỚI THẤY -->
+          <button *ngIf="(taskDangXem.trangThaiViec === 'DanhGia' || taskDangXem.trangThaiViec === 'HoanThanh') && isProjectManager"
+                  class="btn-primary btn-md bg-purple-600 hover:bg-purple-700 border-purple-600 flex items-center gap-1.5 cursor-pointer"
+                  (click)="openModalDuyet(taskDangXem)">
+            <span class="material-symbols-outlined text-[18px]">verified</span>
+            Duyệt & Đóng Task
+          </button>
+
+          <!-- Nhãn thông báo cho Nhân viên khi task đang chờ PM duyệt -->
+          <span *ngIf="(taskDangXem.trangThaiViec === 'DanhGia' || taskDangXem.trangThaiViec === 'HoanThanh') && !isProjectManager"
+                class="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold">
+            <span class="material-symbols-outlined text-[16px] text-amber-600 animate-spin">hourglass_top</span>
+            Đang chờ Quản lý dự án (PM) duyệt
+          </span>
+        </div>
+
+        <button (click)="closeModalChiTiet()" class="btn-ghost btn-md cursor-pointer">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+

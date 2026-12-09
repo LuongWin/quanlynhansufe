@@ -1,0 +1,26 @@
+# Quản lý nhân sự — Frontend
+
+Giao diện Angular 17 kế thừa base HRM cho dự án mới của nhóm. Repo BE đi cùng là `quanlynhansube`. FE hiện gọi API nền; việc chuyển qua Gateway sẽ thực hiện khi tách 4 service.
+
+## Chạy trên máy thành viên
+
+Cài Git và Node.js tương thích Angular 17 (bản nền dùng Node 20.11.x). Dùng `package-lock.json` để cài đúng bộ thư viện.
+
+```powershell
+npm ci
+npm start
+```
+
+Mở `http://localhost:4200`. Cấu hình và chạy BE theo README repo BE trước. API mặc định `http://localhost:5214/api`, khai báo trong `src/environments/environment.ts` và `environment.development.ts`. Google OAuth chưa cấu hình cho dự án mới nên nút Google được ẩn; dùng tài khoản/mật khẩu của BE. Khi bổ sung OAuth riêng, điền `maUngDungGoogle` trong hai file môi trường và cấu hình backend tương ứng.
+
+Kiểm tra biên dịch:
+
+```powershell
+npm run build -- --configuration development
+```
+
+## Làm việc qua Git
+
+Mỗi người dùng danh tính Git của mình, cập nhật `main`, tạo nhánh theo công việc, commit và mở Pull Request. Không commit `node_modules/`, `dist/`, `.angular/cache/` hay cấu hình cá nhân. Có thể clone BE/FE vào hai thư mục cạnh nhau trên bất kỳ ổ đĩa nào.
+
+Đây là bản nền chưa xác nhận kiểm thử tích hợp toàn hệ thống. Các chức năng ngoài phạm vi 4 service sẽ được rà soát sau.

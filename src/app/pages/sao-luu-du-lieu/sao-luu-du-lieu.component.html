@@ -1,0 +1,288 @@
+<div class="space-y-6 animate-fade-in p-2 sm:p-4">
+  <!-- Page Header & Breadcrumb -->
+  <div class="flex flex-col gap-2">
+    <app-breadcrumb [items]="breadcrumbs"></app-breadcrumb>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface flex items-center gap-3">
+          <span class="p-2.5 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined text-[28px]">database</span>
+          </span>
+          Sao lưu & Phục hồi CSDL
+        </h1>
+        <p class="text-sm text-on-surface-variant mt-1">
+          Bảo vệ dữ liệu doanh nghiệp an toàn tuyệt đối với cơ chế sao lưu thủ công tức thì và tự động định kỳ hàng tuần.
+        </p>
+      </div>
+
+      <!-- Action Refresh -->
+      <button type="button" (click)="loadDanhSach()" [disabled]="isLoading()"
+              class="px-4 py-2 bg-surface-container border border-outline-variant hover:bg-surface-container-high rounded-xl text-xs font-semibold text-on-surface flex items-center gap-2 transition-all self-start md:self-auto cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]" [class.animate-spin]="isLoading()">sync</span>
+        Làm mới danh sách
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts Message -->
+  <div *ngIf="successMessage()" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 animate-fade-in shadow-sm">
+    <span class="material-symbols-outlined text-emerald-600 text-[24px]">check_circle</span>
+    <span class="text-sm font-medium">{{ successMessage() }}</span>
+  </div>
+
+  <div *ngIf="errorMessage()" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-3 animate-fade-in shadow-sm">
+    <span class="material-symbols-outlined text-rose-600 text-[24px]">error</span>
+    <span class="text-sm font-medium">{{ errorMessage() }}</span>
+  </div>
+
+  <!-- Main Hero Card: On-Demand Trigger + Automated Schedule Info -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Cột trái (2 phần): Nút sao lưu thủ công -->
+    <div class="lg:col-span-2 bg-gradient-to-br from-primary/5 via-white to-surface-container/30 border border-primary/20 rounded-3xl p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+          <span class="material-symbols-outlined text-[18px]">flash_on</span>
+          Sao lưu tức thì (On-Demand)
+        </div>
+        <h2 class="text-xl font-bold text-on-surface">Tạo bản sao lưu CSDL ngay bây giờ</h2>
+        <p class="text-xs sm:text-sm text-on-surface-variant max-w-xl">
+          Hệ thống sẽ thực hiện Full Backup toàn bộ cấu trúc bảng, nhân viên, tài khoản, tin nhắn, và lịch sử chấm công ra file định dạng chuẩn <code>.bak</code> độc lập.
+        </p>
+
+        <!-- Input Ghi chú tùy chọn -->
+        <div class="pt-2">
+          <input type="text" [(ngModel)]="ghiChuMoi" placeholder="Nhập ghi chú cho bản sao lưu này (Tùy chọn, ví dụ: Trước khi cập nhật nhân sự quý 3)..."
+                 class="w-full max-w-xl bg-white border border-outline-variant/80 rounded-xl px-3.5 py-2 text-xs text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"/>
+        </div>
+      </div>
+
+      <!-- Nút vật lý Sao lưu ngay -->
+      <div class="pt-5 flex items-center gap-4 flex-wrap">
+        <button type="button" (click)="taoBanSaoLuuNgay()" [disabled]="isBackingUp()"
+                class="px-6 py-3.5 bg-gradient-to-r from-primary to-indigo-600 hover:from-primary/90 hover:to-indigo-700 text-white rounded-2xl text-sm font-bold flex items-center gap-2.5 shadow-lg shadow-primary/25 hover:shadow-primary/40 active:scale-95 transition-all cursor-pointer">
+          <span *ngIf="!isBackingUp()" class="material-symbols-outlined text-[22px]">cloud_upload</span>
+          <span *ngIf="isBackingUp()" class="material-symbols-outlined animate-spin text-[22px]">progress_activity</span>
+          <span>{{ isBackingUp() ? 'Đang tạo bản sao lưu...' : 'Tạo bản sao lưu ngay' }}</span>
+        </button>
+
+        <span *ngIf="isBackingUp()" class="text-xs text-primary font-medium animate-pulse">
+          Vui lòng đợi vài giây để SQL Server tạo file .bak an toàn...
+        </span>
+      </div>
+    </div>
+
+    <!-- Cột phải (1 phần): Trạng thái Sao lưu Tự động hàng tuần -->
+    <div class="bg-white border border-outline-variant/70 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600">schedule</span>
+            Tự động theo tuần
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span>
+            Đang bật
+          </span>
+        </div>
+
+        <h3 class="text-base font-bold text-on-surface">Lịch trình tự động</h3>
+        
+        <div class="space-y-2.5 text-xs text-on-surface-variant pt-1">
+          <div class="flex items-center justify-between p-2 rounded-xl bg-surface-container/50">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-primary">calendar_month</span>
+              Chu kỳ:
+            </span>
+            <span class="font-bold text-on-surface">Chủ nhật hàng tuần</span>
+          </div>
+          <div class="flex items-center justify-between p-2 rounded-xl bg-surface-container/50">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-primary">alarm</span>
+              Thời gian chạy:
+            </span>
+            <span class="font-bold text-on-surface">01:00 sáng</span>
+          </div>
+          <div class="flex items-center justify-between p-2 rounded-xl bg-surface-container/50">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-primary">auto_delete</span>
+              Lưu giữ tối đa:
+            </span>
+            <span class="font-bold text-on-surface">4 tuần (Tự dọn dẹp cũ)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-outline-variant/40 mt-3 flex items-center gap-2 text-[11px] text-on-surface-variant/80">
+        <span class="material-symbols-outlined text-[16px] text-emerald-600">verified_user</span>
+        <span>Dịch vụ chạy ngầm độc lập qua .NET HostedService</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Metric Statistics Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white border border-outline-variant/60 rounded-2xl p-4.5 flex items-center gap-4 shadow-xs">
+      <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-[24px]">inventory_2</span>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-on-surface-variant">Tổng số bản sao lưu</p>
+        <p class="text-xl font-bold text-on-surface">{{ tongSoBanSaoLuu() }} file</p>
+      </div>
+    </div>
+
+    <div class="bg-white border border-outline-variant/60 rounded-2xl p-4.5 flex items-center gap-4 shadow-xs">
+      <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-[24px]">hard_drive</span>
+      </div>
+      <div>
+        <p class="text-xs font-medium text-on-surface-variant">Tổng dung lượng chiếm dụng</p>
+        <p class="text-xl font-bold text-on-surface">{{ tongDungLuong() }}</p>
+      </div>
+    </div>
+
+    <div class="bg-white border border-outline-variant/60 rounded-2xl p-4.5 flex items-center gap-4 shadow-xs">
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined text-[24px]">history</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-on-surface-variant">Bản sao lưu gần nhất</p>
+        <p class="text-sm font-bold text-on-surface truncate" [title]="banSaoLuuMoiNhat()?.tenFile || 'Chưa có'">
+          {{ banSaoLuuMoiNhat() ? (banSaoLuuMoiNhat()?.ngayTao | date:'dd/MM/yyyy HH:mm') : 'Chưa có bản sao lưu nào' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Table: Danh sách các bản sao lưu -->
+  <div class="bg-white rounded-3xl border border-outline-variant/70 shadow-sm overflow-hidden flex flex-col">
+    <div class="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between bg-surface-container-low/40">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">folder_zip</span>
+        <h3 class="text-sm font-bold text-on-surface uppercase tracking-wider">Danh sách file sao lưu CSDL (.bak)</h3>
+      </div>
+      <span class="text-xs text-on-surface-variant font-medium">{{ danhSachSaoLuu().length }} bản ghi</span>
+    </div>
+
+    <div class="overflow-x-auto custom-scrollbar">
+      <!-- Loading Skeleton -->
+      <app-table-skeleton *ngIf="isLoading()" [columns]="5" [rows]="4"></app-table-skeleton>
+
+      <!-- Error State -->
+      <app-error-state *ngIf="!isLoading() && hasError()" (retry)="loadDanhSach()"></app-error-state>
+
+      <!-- Empty State -->
+      <app-empty-state *ngIf="!isLoading() && !hasError() && danhSachSaoLuu().length === 0"
+                       icon="cloud_off"
+                       title="Chưa có bản sao lưu nào"
+                       description="Hệ thống chưa tạo file sao lưu CSDL nào. Bạn hãy bấm nút 'Tạo bản sao lưu ngay' ở trên để tạo bản đầu tiên.">
+      </app-empty-state>
+
+      <!-- Table Content -->
+      <table *ngIf="!isLoading() && !hasError() && danhSachSaoLuu().length > 0" class="w-full text-left border-collapse">
+        <thead class="bg-surface-container-low border-b border-outline-variant/30 text-on-surface-variant text-xs font-semibold uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-3.5">Tên file sao lưu</th>
+            <th class="px-6 py-3.5">Phương thức</th>
+            <th class="px-6 py-3.5">Dung lượng</th>
+            <th class="px-6 py-3.5">Thời gian tạo</th>
+            <th class="px-6 py-3.5">Mô tả / Ghi chú</th>
+            <th class="px-6 py-3.5 text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/30 text-sm">
+          <tr *ngFor="let item of danhSachSaoLuu()" class="hover:bg-surface-container-low/60 transition-colors">
+            <!-- Tên file -->
+            <td class="px-6 py-4 font-semibold text-on-surface flex items-center gap-2">
+              <span class="p-1.5 rounded-lg bg-primary/10 text-primary">
+                <span class="material-symbols-outlined text-[18px]">storage</span>
+              </span>
+              <span class="font-mono text-xs">{{ item.tenFile }}</span>
+            </td>
+
+            <!-- Phương thức -->
+            <td class="px-6 py-4">
+              <span *ngIf="item.loaiSaoLuu === 'TuDongHangTuan'" 
+                    class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 w-fit">
+                <span class="material-symbols-outlined text-[14px]">autorenew</span>
+                Tự động tuần
+              </span>
+              <span *ngIf="item.loaiSaoLuu !== 'TuDongHangTuan'" 
+                    class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 flex items-center gap-1 w-fit">
+                <span class="material-symbols-outlined text-[14px]">touch_app</span>
+                Thủ công
+              </span>
+            </td>
+
+            <!-- Dung lượng -->
+            <td class="px-6 py-4 font-mono text-xs font-bold text-on-surface">
+              {{ item.dungLuongHienThi }}
+            </td>
+
+            <!-- Ngày tạo -->
+            <td class="px-6 py-4 text-xs text-on-surface-variant">
+              {{ item.ngayTao | date:'dd/MM/yyyy HH:mm:ss' }}
+            </td>
+
+            <!-- Ghi chú -->
+            <td class="px-6 py-4 text-xs text-on-surface-variant max-w-xs truncate" [title]="item.moTa">
+              {{ item.moTa || '---' }}
+            </td>
+
+            <!-- Actions -->
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <!-- Nút Tải về -->
+                <button type="button" (click)="taiFile(item)" [disabled]="isDownloading() === item.tenFile"
+                        class="px-3 py-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                        title="Tải file .bak về máy tính">
+                  <span *ngIf="isDownloading() !== item.tenFile" class="material-symbols-outlined text-[16px]">download</span>
+                  <span *ngIf="isDownloading() === item.tenFile" class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                  <span>{{ isDownloading() === item.tenFile ? 'Đang tải...' : 'Tải về' }}</span>
+                </button>
+
+                <!-- Nút Xóa -->
+                <button type="button" (click)="moModalXoa(item)"
+                        class="p-1.5 rounded-xl text-on-surface-variant hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+                        title="Xóa bản sao lưu">
+                  <span class="material-symbols-outlined text-[18px]">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal xác nhận Xóa bản sao lưu -->
+<div *ngIf="isDeleteModalOpen()" class="fixed inset-0 z-[120] flex items-center justify-center p-4">
+  <div class="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity" (click)="dongModalXoa()"></div>
+  <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl z-10 relative space-y-4 animate-scale-up">
+    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+      <span class="material-symbols-outlined text-[28px]">warning</span>
+    </div>
+
+    <div class="text-center space-y-1">
+      <h3 class="text-lg font-bold text-on-surface">Xác nhận xóa bản sao lưu?</h3>
+      <p class="text-xs text-on-surface-variant">
+        Hành động này sẽ xóa vĩnh viễn file sao lưu <strong>{{ selectedBackup()?.tenFile }}</strong> khỏi máy chủ. Không thể hoàn tác.
+      </p>
+    </div>
+
+    <div class="flex items-center justify-end gap-3 pt-2">
+      <button type="button" (click)="dongModalXoa()" [disabled]="isDeleting()"
+              class="px-4 py-2 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+        Hủy bỏ
+      </button>
+      <button type="button" (click)="xacNhanXoa()" [disabled]="isDeleting()"
+              class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm">
+        <span *ngIf="isDeleting()" class="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+        <span>{{ isDeleting() ? 'Đang xóa...' : 'Xác nhận xóa' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

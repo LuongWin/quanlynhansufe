@@ -1,0 +1,176 @@
+<div class="flex-grow max-w-container-max mx-auto w-full px-lg py-xl">
+  <app-breadcrumb [items]="breadcrumbs"></app-breadcrumb>
+  <app-page-header title="Chức vụ" description="Quản lý và định nghĩa các chức danh, quyền hạn trong hệ thống.">
+    <button class="btn-primary btn-md whitespace-nowrap" (click)="toggleDrawer(true)">
+      <span class="material-symbols-outlined text-[20px]">add</span>
+      Thêm Chức Vụ Mới
+    </button>
+  </app-page-header>
+
+  <!-- Roles Table -->
+  <div class="bg-white rounded-2xl shadow-card relative min-h-[200px]">
+    
+    <app-table-toolbar>
+      <div left class="relative w-full md:w-96">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+        <input class="form-input pl-10" placeholder="Tìm kiếm theo mã hoặc tên chức vụ..." type="text"/>
+      </div>
+    </app-table-toolbar>
+    <div class="relative min-h-[200px] pb-24">
+      <app-table-skeleton *ngIf="showSkeleton()" [columns]="5" [rows]="5"></app-table-skeleton>
+      
+      <app-error-state *ngIf="!isLoading() && hasError()" (retry)="loadData()"></app-error-state>
+      
+      <app-empty-state *ngIf="!isLoading() && !hasError() && danhSachChucVu().length === 0" icon="badge" title="Chưa có chức vụ" description="Hãy thêm chức vụ đầu tiên cho hệ thống.">
+        <button class="btn-primary btn-md mt-2" (click)="toggleDrawer(true)">
+          <span class="material-symbols-outlined text-[20px]">add</span>
+          Thêm Chức Vụ Mới
+        </button>
+      </app-empty-state>
+
+      <table *ngIf="!isLoading() && !hasError() && danhSachChucVu().length > 0" class="w-full text-left border-collapse animate-fade-in">
+        <thead>
+          <tr class="bg-surface-container-low border-b border-outline-variant/30">
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Mã Chức Vụ</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Tên Chức Vụ</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Mô tả ngắn</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Vai trò</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant text-center">Số lượng Nhân sự</th>
+            <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant">
+          <tr *ngFor="let item of danhSachChucVu()" class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors duration-200">
+            <td class="px-6 py-4">
+              <span class="bg-primary-container text-primary px-3 py-1 rounded font-bold text-xs tracking-wide">{{ item.maChucVu }}</span>
+            </td>
+            <td class="px-6 py-4 font-bold text-on-surface text-sm">{{ item.tenChucVu }}</td>
+            <td class="px-6 py-4 text-on-surface-variant text-sm truncate max-w-xs">{{ item.moTa || 'Không có mô tả' }}</td>
+            <td class="px-6 py-4 text-sm">
+              <span class="bg-secondary-container text-on-secondary-container px-2 py-1 rounded text-xs" *ngIf="item.tenVaiTro">{{ item.tenVaiTro }}</span>
+              <span class="text-outline text-xs italic" *ngIf="!item.tenVaiTro">Chưa gán</span>
+            </td>
+            <td class="px-6 py-4 text-center">
+              <span class="font-bold text-primary">{{ (item.soLuongNhanVien || 0) < 10 ? '0' + (item.soLuongNhanVien || 0) : item.soLuongNhanVien }}</span>
+            </td>
+            <td class="px-6 py-4 text-right whitespace-nowrap">
+              <div class="relative inline-block">
+                <button class="btn-icon mx-1" title="Tùy chọn" (click)="openMenu($event, item.id)">
+                  <span class="material-symbols-outlined text-[20px]">more_vert</span>
+                </button>
+                <div *ngIf="openMenuId() === item.id" class="absolute right-0 mt-1 w-48 bg-surface border border-outline-variant rounded-lg shadow-lg z-50 py-1">
+                  <button class="w-full px-lg py-2 text-left text-on-surface hover:bg-surface-container flex items-center gap-md text-body-md transition-colors" (click)="editChucVu(item)">
+                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                    Chỉnh sửa
+                  </button>
+                  <div class="border-t border-outline-variant my-1"></div>
+                  <button class="w-full px-lg py-2 text-left text-error hover:bg-error-container flex items-center gap-md text-body-md transition-colors" (click)="openDeleteDialog(item)">
+                    <span class="material-symbols-outlined text-[18px]">delete</span>
+                    Xóa
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+          
+          <tr *ngIf="!isLoading() && danhSachChucVu().length === 0">
+            <td colspan="5" class="px-lg py-12 text-center text-on-surface-variant">
+              Chưa có dữ liệu chức vụ nào.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Pagination -->
+    <div class="px-lg py-4 flex flex-col md:flex-row justify-between items-center gap-md bg-surface-container-lowest border-t border-outline-variant" *ngIf="!isLoading()">
+      <p class="text-body-md text-on-surface-variant">Hiển thị 1-{{ danhSachChucVu().length }} trong tổng số {{ danhSachChucVu().length }} chức vụ</p>
+      <div class="flex items-center gap-xs">
+        <button class="p-1 rounded text-outline hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+        </button>
+        <button class="w-8 h-8 rounded bg-primary text-white font-bold text-sm mx-1">1</button>
+        <button class="w-8 h-8 rounded text-on-surface hover:bg-surface-variant font-bold text-sm mx-1 transition-colors">2</button>
+        <button class="w-8 h-8 rounded text-on-surface hover:bg-surface-variant font-bold text-sm mx-1 transition-colors">3</button>
+        <button class="p-1 rounded text-on-surface hover:bg-surface-variant transition-colors">
+          <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide-over Drawer: Add New Role -->
+<div class="fixed inset-0 z-50 transition-all duration-300 pointer-events-none invisible" [class.invisible]="!isDrawerOpen()">
+  <div class="drawer-overlay pointer-events-auto opacity-0" 
+       [class.opacity-0]="!isDrawerOpen()" 
+       [class.opacity-100]="isDrawerOpen()" 
+       (click)="toggleDrawer(false)"></div>
+       
+  <div class="drawer-container pointer-events-auto translate-x-full" 
+       [class.translate-x-full]="!isDrawerOpen()"
+       [class.translate-x-0]="isDrawerOpen()">
+    <div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-white">
+      <h3 class="text-title-lg font-bold text-on-surface">Thêm Chức Vụ Mới</h3>
+      <button class="btn-icon" (click)="toggleDrawer(false)">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="flex-grow overflow-y-auto p-6">
+      <div class="form-group">
+        <label class="form-label">Mã Chức Vụ <span class="text-error">*</span></label>
+        <input class="form-input" placeholder="Ví dụ: DEV, MGR..." type="text" [(ngModel)]="chucVuForm.maChucVu" />
+      </div>
+      <div class="form-group mt-4">
+        <label class="form-label">Tên Chức Vụ <span class="text-error">*</span></label>
+        <input class="form-input" placeholder="Ví dụ: Lập trình viên, Trưởng phòng..." type="text" [(ngModel)]="chucVuForm.tenChucVu" />
+      </div>
+      <div class="form-group mt-4">
+        <label class="form-label">Gán Vai Trò (Tùy chọn)</label>
+        <select class="form-input" [(ngModel)]="chucVuForm.vaiTroId">
+          <option value="">-- Không gán vai trò --</option>
+          <option *ngFor="let vt of danhSachVaiTro()" [value]="vt.id">{{ vt.tenVaiTro }} ({{ vt.moTa }})</option>
+        </select>
+        <p class="text-xs text-on-surface-variant mt-1">Khi nhân viên được gán chức vụ này, hệ thống sẽ tự động cấp quyền theo vai trò được chọn.</p>
+      </div>
+      <div class="form-group mt-4">
+        <label class="form-label">Mô tả</label>
+        <textarea class="form-input resize-none" placeholder="Mô tả ngắn gọn về vai trò và trách nhiệm của chức vụ này..." rows="4" [(ngModel)]="chucVuForm.moTa"></textarea>
+      </div>
+    </div>
+    <div class="p-6 border-t border-outline-variant flex items-center justify-end gap-3 bg-surface-container-low">
+      <button class="btn-ghost btn-md" (click)="toggleDrawer(false)" [disabled]="isSubmitting()">Hủy</button>
+      <button class="btn-primary btn-md" (click)="saveChucVu()" [disabled]="isSubmitting()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation Dialog -->
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-4 transition-all duration-300 pointer-events-none invisible" [class.invisible]="!isDeleteDialogOpen()">
+  <div class="modal-overlay pointer-events-auto opacity-0" 
+       [class.opacity-0]="!isDeleteDialogOpen()" 
+       [class.opacity-100]="isDeleteDialogOpen()"
+       (click)="closeDeleteDialog()"></div>
+       
+  <div class="modal-container pointer-events-auto relative scale-95"
+       [class.scale-95]="!isDeleteDialogOpen()"
+       [class.scale-100]="isDeleteDialogOpen()">
+    <div class="p-6 text-center">
+      <div class="w-12 h-12 bg-error-container text-error rounded-full flex items-center justify-center mx-auto mb-4">
+        <span class="material-symbols-outlined">warning</span>
+      </div>
+      <h3 class="text-title-lg font-bold text-on-surface mb-2">Xóa Chức Vụ?</h3>
+      <p class="text-sm text-on-surface-variant">Bạn không thể xóa chức vụ này nếu vẫn đang có nhân viên được gán với vai trò này. Vui lòng chuyển đổi chức vụ cho nhân viên trước khi xóa.</p>
+    </div>
+    <div class="p-6 bg-surface-container-low border-t border-outline-variant flex flex-col sm:flex-row gap-3">
+      <button class="btn-ghost btn-md w-full" (click)="closeDeleteDialog()">Hủy</button>
+      <button class="btn-danger btn-md w-full" (click)="confirmDelete()" [disabled]="isSubmitting()">
+        @if (isSubmitting()) {
+          Đang xóa...
+        } @else {
+          Xóa
+        }
+      </button>
+    </div>
+  </div>
+</div>

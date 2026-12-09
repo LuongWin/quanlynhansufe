@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRM Core - Design System & UI Guidelines</title>
+    <!-- Tailwind CSS (CDN for preview) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#16a34a',
+                        'primary-container': '#dcfce7',
+                        'on-primary': '#ffffff',
+                        surface: '#f8fafc',
+                        'surface-container-low': '#f1f5f9',
+                        'surface-container-lowest': '#ffffff',
+                        'on-surface': '#0f172a',
+                        'on-surface-variant': '#64748b',
+                        'outline': '#cbd5e1',
+                        'outline-variant': '#e2e8f0',
+                        error: '#dc2626',
+                        'error-container': '#fee2e2'
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        modal: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+        .section-title { border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; margin-bottom: 1.5rem; margin-top: 3rem; }
+        
+        /* Simulated Custom Utilities */
+        .btn-primary { background-color: #16a34a; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; transition: background-color 0.2s; }
+        .btn-primary:hover { background-color: #15803d; }
+        .btn-ghost { background-color: transparent; color: #64748b; padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 600; transition: background-color 0.2s; }
+        .btn-ghost:hover { background-color: #f1f5f9; color: #0f172a; }
+        .btn-danger { background-color: #dc2626; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 600; transition: background-color 0.2s; }
+        .btn-danger:hover { background-color: #b91c1c; }
+        .form-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.375rem; padding: 0.5rem 0.75rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-input:focus { border-color: #16a34a; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2); }
+        .form-label { display: block; font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.25rem; }
+    </style>
+</head>
+<body class="p-8">
+
+    <div class="max-w-5xl mx-auto bg-white p-10 rounded-2xl shadow-card">
+        
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-bold text-on-surface">HRM Core - UI/UX Style Guide</h1>
+            <p class="text-on-surface-variant mt-2">Tài liệu quy chuẩn thiết kế, màu sắc, font chữ và bố cục dành cho Frontend Developer.</p>
+            <p class="text-sm text-outline mt-1">Cập nhật lần cuối: Tháng 08/2026</p>
+        </div>
+
+        <!-- 1. NGUYÊN TẮC CỐT LÕI -->
+        <h2 class="text-2xl font-bold text-primary section-title">1. Nguyên tắc cốt lõi (Core Principles)</h2>
+        <ul class="list-disc pl-6 space-y-2 text-on-surface-variant">
+            <li><strong>Nghệ thuật tiết chế:</strong> Giao diện sử dụng nhiều không gian trắng (Whitespace). Chỉ sử dụng màu Primary (Xanh lục) cho những hành động chính yếu nhất.</li>
+            <li><strong>Màu sắc có phân cấp:</strong> Sử dụng màu Xám (Gray/Slate) làm nền, viền và chữ phụ. Không dùng màu đen tuyền (#000) gây chói mắt.</li>
+            <li><strong>Atomic Design:</strong> Sử dụng tái sử dụng các components nhỏ như (Nút bấm, Input, Nhãn) thay vì viết lại CSS cho từng trang.</li>
+        </ul>
+
+        <!-- 2. BẢNG MÀU THƯƠNG HIỆU DOANH NGHIỆP -->
+        <h2 class="text-2xl font-bold text-primary section-title">2. Bảng màu thương hiệu Doanh nghiệp (Brand Color System)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Primary Emerald Green -->
+            <div class="space-y-3">
+                <h3 class="font-bold text-on-surface">Emerald Green (Chủ đạo)</h3>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 bg-emerald-600 rounded shadow-sm"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Emerald Green</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>bg-emerald-600</code> | Hex: #059669</p>
+                        <p class="text-xs text-outline">Nguồn: Tông màu biểu tượng doanh nghiệp.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 bg-emerald-100 rounded shadow-sm"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Green Light Container</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>bg-emerald-50</code> | Hex: #ecfdf5</p>
+                        <p class="text-xs text-outline">Dùng cho: Background active, Pill badge.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accent Copper Terracotta -->
+            <div class="space-y-3">
+                <h3 class="font-bold text-on-surface">Copper Red / Terracotta (Điểm nhấn)</h3>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 rounded shadow-sm" style="background-color: #a04020;"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Terracotta Red</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>text-[#a04020]</code> | Hex: #a04020</p>
+                        <p class="text-xs text-outline">Nguồn: Tông màu ấm điểm nhấn.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 bg-amber-100 rounded shadow-sm"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Warm Copper Light</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>bg-amber-50</code> | Hex: #fffbe6</p>
+                        <p class="text-xs text-outline">Dùng cho: Tag phân loại, Banner Accent.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Neutrals & Surfaces -->
+            <div class="space-y-3">
+                <h3 class="font-bold text-on-surface">Neutral & Surfaces (Màu nền)</h3>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 bg-slate-900 rounded shadow-sm"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Deep Slate Text</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>text-slate-900</code> | Hex: #0f172a</p>
+                        <p class="text-xs text-outline">Dùng cho: Tiêu đề chính, Text nổi bật.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 bg-surface-container-lowest p-3 border border-outline-variant rounded-lg">
+                    <div class="w-12 h-12 bg-slate-100 rounded shadow-sm"></div>
+                    <div>
+                        <p class="font-semibold text-on-surface">Subtle Glass Surface</p>
+                        <p class="text-sm text-on-surface-variant">Class: <code>bg-slate-50/50</code> | Hex: #f8fafc</p>
+                        <p class="text-xs text-outline">Dùng cho: Card shadow, Header dải mờ.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TYPOGRAPHY -->
+        <h2 class="text-2xl font-bold text-primary section-title">3. Kiểu chữ (Typography)</h2>
+        <div class="bg-surface-container-low p-6 rounded-xl border border-outline-variant">
+            <p class="mb-4 text-on-surface-variant">Hệ thống sử dụng Font <strong>Inter</strong> để đạt sự hiện đại, rõ ràng.</p>
+            <div class="space-y-4">
+                <div class="flex items-baseline gap-6">
+                    <span class="w-24 text-sm text-outline font-mono">Page Title</span>
+                    <h1 class="text-2xl font-bold text-on-surface">Quản lý Nhân sự (Bold - 24px)</h1>
+                </div>
+                <div class="flex items-baseline gap-6">
+                    <span class="w-24 text-sm text-outline font-mono">Section</span>
+                    <h2 class="text-xl font-semibold text-on-surface">Thông tin cơ bản (SemiBold - 20px)</h2>
+                </div>
+                <div class="flex items-baseline gap-6">
+                    <span class="w-24 text-sm text-outline font-mono">Body</span>
+                    <p class="text-base font-normal text-on-surface">Văn bản bình thường hiển thị dữ liệu. (Regular - 16px)</p>
+                </div>
+                <div class="flex items-baseline gap-6">
+                    <span class="w-24 text-sm text-outline font-mono">Form Label</span>
+                    <label class="form-label mb-0">HỌ VÀ TÊN (Bold - 12px - Uppercase)</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. COMPONENTS CHUẨN -->
+        <h2 class="text-2xl font-bold text-primary section-title">4. UI Components</h2>
+        
+        <!-- Buttons -->
+        <div class="mb-8">
+            <h3 class="font-bold text-on-surface mb-4">Nút bấm (Buttons)</h3>
+            <div class="flex gap-4">
+                <button class="btn-primary">
+                    <span class="material-symbols-outlined">add</span> Thêm mới
+                </button>
+                <button class="btn-ghost">
+                    Hủy bỏ
+                </button>
+                <button class="btn-danger">
+                    <span class="material-symbols-outlined">delete</span> Xóa
+                </button>
+            </div>
+            <p class="text-sm text-on-surface-variant mt-2 mt-4 font-mono bg-surface-container-low p-2 rounded">Classes: .btn-primary, .btn-ghost, .btn-danger, .btn-icon</p>
+        </div>
+
+        <!-- Inputs -->
+        <div class="mb-8">
+            <h3 class="font-bold text-on-surface mb-4">Nhập liệu (Forms)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-lg">
+                <div>
+                    <label class="form-label">Mã chức vụ <span class="text-error">*</span></label>
+                    <input class="form-input" placeholder="Ví dụ: DEV, MGR..." type="text"/>
+                </div>
+                <div>
+                    <label class="form-label">Tên chức vụ <span class="text-error">*</span></label>
+                    <input class="form-input" placeholder="Ví dụ: Lập trình viên..." type="text"/>
+                </div>
+            </div>
+            <p class="text-sm text-on-surface-variant mt-4 font-mono bg-surface-container-low p-2 rounded">
+                Focus Ring Style: Khi click vào Input, viền sẽ chuyển sang màu Primary kèm đổ bóng nhẹ (Ring).
+            </p>
+        </div>
+
+        <!-- 5. KỸ THUẬT ANIMATION & LAYER (Z-INDEX) -->
+        <h2 class="text-2xl font-bold text-primary section-title">5. Xử lý Trục Z (Stacking Context) & Animations</h2>
+        <div class="space-y-4 text-on-surface-variant leading-relaxed">
+            <p><strong>Z-Index Chuẩn:</strong></p>
+            <ul class="list-disc pl-6 space-y-1">
+                <li><code>z-10</code>: Dropdowns, Tooltips nhỏ.</li>
+                <li><code>z-40</code>: Header dính (Sticky Header).</li>
+                <li><code>z-50</code>: Drawer (Thanh trượt ngang) & Lớp mờ (Overlay) của Drawer.</li>
+                <li><code>z-[60] / z-[70]</code>: Modal xác nhận xóa, Alert box (Đảm bảo luôn đè lên Drawer).</li>
+            </ul>
+
+            <p class="mt-4"><strong>Sửa lỗi "Chớp hình" (Flashing) của Modal/Drawer khi load trang:</strong></p>
+            <div class="bg-red-50 text-red-800 p-4 rounded-lg border border-red-200">
+                <p class="font-bold mb-2">QUY TẮC BẮT BUỘC KHI LÀM DRAWER/MODAL TRONG ANGULAR:</p>
+                <p>Mặc định (khi Angular chưa kịp render), HTML tĩnh phải có các class <strong>ẨN</strong> để không bị chớp màn hình. Hãy thêm các class sau vào thuộc tính <code>class="..."</code> tĩnh:</p>
+                <ul class="list-disc pl-6 mt-2">
+                    <li>Wrapper tổng: Thêm <code>invisible pointer-events-none</code></li>
+                    <li>Overlay (Lớp mờ): Thêm <code>opacity-0</code></li>
+                    <li>Container (Drawer): Thêm <code>translate-x-full</code></li>
+                    <li>Container (Modal popup): Thêm <code>scale-90</code></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 6. ĐẶC ĐIỂM RIÊNG CỦA DỰ ÁN -->
+        <h2 class="text-2xl font-bold text-primary section-title">6. Component Đặc Trưng</h2>
+        
+        <div class="space-y-6 text-on-surface-variant">
+            <!-- Glassmorphism -->
+            <div>
+                <h3 class="font-bold text-on-surface mb-2">Hiệu ứng Kính mờ (Glassmorphism)</h3>
+                <p>Sử dụng trên màn hình Đăng nhập (Login Card). Tổ hợp class chuẩn: <br/>
+                    <code class="bg-surface-container-low px-2 py-1 rounded">bg-white/10 backdrop-blur-md border border-white/20</code>
+                </p>
+            </div>
+
+            <!-- Loading Bar -->
+            <div>
+                <h3 class="font-bold text-on-surface mb-2">Top Progress Bar (Thanh Loading trên cùng)</h3>
+                <p>Giống như YouTube, mọi tác vụ điều hướng hoặc gọi API (HTTP Request) đều tự động kích hoạt thanh trượt ngang trên đầu trang màu Xanh lục. Thư viện xử lý: <code>ngx-progressbar</code>.</p>
+                <p>Cấu hình tại <code>app.config.ts</code>: <br/>
+                   <code class="bg-surface-container-low px-2 py-1 rounded">color: '#16a34a', minDuration: 50, thick: true</code>
+                </p>
+            </div>
+
+            <!-- Empty State -->
+            <div>
+                <h3 class="font-bold text-on-surface mb-2">Trạng thái rỗng (Empty / Error State)</h3>
+                <p>Mọi Table đều phải có trạng thái Skeleton loading (Khung xương xám), Trạng thái Lỗi API (Nút tải lại), và Trạng thái Rỗng (Chưa có dữ liệu).</p>
+            </div>
+        </div>
+
+        <!-- 7. BỘ KHUÔN MẪU CHUẨN (CANONICAL TEMPLATES) -->
+        <h2 class="text-2xl font-bold text-primary section-title">7. Bộ khuôn mẫu chuẩn (Canonical Utility Classes)</h2>
+        <p class="text-on-surface-variant mb-6 leading-relaxed">
+            Để tạo ra các màn hình mới (ví dụ: Nhân Sự, Đơn Từ, Báo Cáo) mà <strong>không cần phải copy-paste code CSS hay viết lại từ đầu</strong>, chỉ cần áp dụng các class chuẩn được định nghĩa sẵn trong <code>styles.css</code>:
+        </p>
+
+        <div class="space-y-6">
+            <!-- Banner Pattern -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant">
+                <h3 class="font-bold text-on-surface text-base mb-2">1. Banner Đầu Trang (Hero Banner Gradient)</h3>
+                <p class="text-xs text-on-surface-variant mb-3">Class: <code>.tecapro-hero-banner</code> & <code>.tecapro-btn-white</code></p>
+                <pre class="bg-slate-900 text-emerald-300 p-4 rounded-lg text-xs font-mono overflow-x-auto"><code>&lt;div class="tecapro-hero-banner"&gt;
+  &lt;div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 24px 24px;"&gt;&lt;/div&gt;
+  &lt;div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6"&gt;
+    &lt;div&gt;
+      &lt;div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold uppercase mb-2.5"&gt;
+        &lt;span class="material-symbols-outlined text-[15px] text-amber-300"&gt;star&lt;/span&gt;
+        HRM CORE • TEN MODUL
+      &lt;/div&gt;
+      &lt;h1 class="text-2xl sm:text-3xl font-extrabold text-white"&gt;Tiêu Đề Trang&lt;/h1&gt;
+      &lt;p class="text-emerald-100/90 text-sm mt-1.5"&gt;Mô tả chi tiết nhiệm vụ trang...&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;button class="tecapro-btn-white" (click)="openDrawer()"&gt;
+      &lt;span class="material-symbols-outlined text-[20px] text-emerald-600"&gt;add_circle&lt;/span&gt;
+      &lt;span&gt;Nút Hành Động Trắng&lt;/span&gt;
+    &lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+
+            <!-- Terracotta Card Widget -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant">
+                <h3 class="font-bold text-on-surface text-base mb-2">2. Thẻ Thống Kê Điểm Nhấn (Terracotta Copper Card)</h3>
+                <p class="text-xs text-on-surface-variant mb-3">Class: <code>.tecapro-card-terracotta</code> (#a04020 Gradient)</p>
+                <pre class="bg-slate-900 text-amber-200 p-4 rounded-lg text-xs font-mono overflow-x-auto"><code>&lt;div class="tecapro-card-terracotta"&gt;
+  &lt;span class="material-symbols-outlined absolute -right-6 -bottom-6 text-[140px] text-white opacity-10 pointer-events-none"&gt;groups&lt;/span&gt;
+  &lt;div&gt;
+    &lt;div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-amber-200 text-xs font-bold uppercase mb-4"&gt;NHÃN WIDGET&lt;/div&gt;
+    &lt;h3 class="font-bold text-lg text-white"&gt;Tiêu đề widget&lt;/h3&gt;
+    &lt;div class="text-5xl font-extrabold text-amber-300 mt-3"&gt;128&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+
+            <!-- Drawer Container -->
+            <div class="bg-surface-container-low p-5 rounded-xl border border-outline-variant">
+                <h3 class="font-bold text-on-surface text-base mb-2">3. Khung Trượt Mới (Drawer Header & Sticky Footer)</h3>
+                <p class="text-xs text-on-surface-variant mb-3">Class: <code>.tecapro-drawer-header</code>, <code>.tecapro-drawer-footer</code>, <code>.tecapro-btn-submit</code></p>
+                <pre class="bg-slate-900 text-teal-300 p-4 rounded-lg text-xs font-mono overflow-x-auto"><code>&lt;!-- Đặt ngoài container animate-fade-in --&gt;
+&lt;div *ngIf="isDrawerOpen()" class="fixed inset-0 z-[999] flex justify-end"&gt;
+  &lt;div class="drawer-overlay" (click)="closeDrawer()"&gt;&lt;/div&gt;
+  &lt;div class="drawer-container w-full max-w-md bg-white h-screen shadow-2xl flex flex-col relative z-50"&gt;
+    &lt;div class="tecapro-drawer-header"&gt;...&lt;/div&gt;
+    &lt;div class="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar"&gt;...&lt;/div&gt;
+    &lt;div class="tecapro-drawer-footer"&gt;
+      &lt;button class="px-5 py-2.5 rounded-xl text-slate-600" (click)="closeDrawer()"&gt;Hủy bỏ&lt;/button&gt;
+      &lt;button class="tecapro-btn-submit" (click)="onSubmit()"&gt;Lưu thông tin&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+            </div>
+        </div>
+
+        <div class="mt-12 pt-6 border-t border-outline-variant text-center text-sm text-outline">
+            Tài liệu quy chuẩn thiết kế thương hiệu TECAPRO được cập nhật tự động cho hệ thống HRM Client.
+        </div>
+
+    </div>
+</body>
+</html>
+
