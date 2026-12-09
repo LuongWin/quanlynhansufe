@@ -4,7 +4,7 @@ Giao diện Angular 17 kế thừa base HRM cho dự án mới của nhóm. Repo
 
 ## Chạy trên máy thành viên
 
-Cài Git và Node.js tương thích Angular 17 (bản nền dùng Node 20.11.x). Dùng `package-lock.json` để cài đúng bộ thư viện.
+Cài Git và Node.js tương thích Angular 17. Dùng `package-lock.json` để cài đúng bộ thư viện. Lần kiểm chứng clone sạch trên máy phát triển dùng Node `24.0.2`, npm `11.3.0`; đây là phiên bản đã thử thực tế trên máy này.
 
 ```powershell
 npm ci
