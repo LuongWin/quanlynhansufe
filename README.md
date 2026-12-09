@@ -23,4 +23,4 @@ npm run build -- --configuration development
 
 Mỗi người dùng danh tính Git của mình, cập nhật `main`, tạo nhánh theo công việc, commit và mở Pull Request. Không commit `node_modules/`, `dist/`, `.angular/cache/` hay cấu hình cá nhân. Có thể clone BE/FE vào hai thư mục cạnh nhau trên bất kỳ ổ đĩa nào.
 
-Đây là bản nền chưa xác nhận kiểm thử tích hợp toàn hệ thống. Các chức năng ngoài phạm vi 4 service sẽ được rà soát sau.
+Trên máy phát triển đã xác nhận đăng nhập tài khoản demo và tải danh sách phòng ban tại `http://localhost:4200`, gọi API BE cổng `5214` thành công. Kiểm tra luồng API và quyền cơ bản được ghi trong README của repo BE và báo cáo bản nền. Đây vẫn là giao diện cho backend HRM nguyên khối; khi tách service sẽ đổi cấu hình gọi qua Gateway.
