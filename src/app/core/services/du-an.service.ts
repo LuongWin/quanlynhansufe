@@ -34,7 +34,7 @@ export class DuAnService {
   }
 
   capNhatDuAn(id: string, request: CapNhatDuAnRequest, phienBan?: string): Observable<DuAn> {
-    return this.http.put<DuAn>(`${this.apiUrl}/${id}`, request, { headers: phienBan ? { 'If-Match': phienBan } : {} });
+    return this.http.put<DuAn>(`${this.apiUrl}/${id}`, request, { headers: phienBan ? { 'If-Match': '"' + phienBan + '"' } : {} });
   }
 
   xoaDuAn(id: string): Observable<void> {
@@ -66,4 +66,3 @@ export class DuAnService {
     return this.http.get<PhanTrangResponse<NhanVienCoTheThem>>(`${this.apiUrl}/${id}/nhan-vien-co-the-them?${params.toString()}`);
   }
 }
-

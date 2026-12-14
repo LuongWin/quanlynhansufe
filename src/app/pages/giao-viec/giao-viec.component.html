@@ -71,7 +71,7 @@
           <span class="material-symbols-outlined text-[18px]">close</span>
           Hủy bỏ
         </button>
-        <button type="button" class="btn-primary btn-md flex items-center gap-2" (click)="submitGiaoTask()">
+        <button type="button" class="btn-primary btn-md flex items-center gap-2" [disabled]="dangGuiCongViec" (click)="submitGiaoTask()">
           <span class="material-symbols-outlined text-[18px]">check</span>
           {{ isProjectManager ? 'Giao công việc' : 'Tạo task' }}
         </button>
@@ -160,7 +160,7 @@
                 </button>
 
                 <!-- Nút Duyệt task: DÀNH RIÊNG CHO PM/TEAMLEAD khi task ở trạng thái Đánh giá -->
-                <button *ngIf="(task.trangThaiViec === 'DanhGia' || task.trangThaiViec === 'HoanThanh') && isProjectManager"
+                <button *ngIf="task.trangThaiViec === 'DanhGia' && isProjectManager && !isAssignee(task)"
                         class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer"
                         (click)="openModalDuyet(task)"
                         title="Đánh giá chất lượng và duyệt đóng task">
@@ -169,7 +169,7 @@
                 </button>
 
                 <!-- Hiển thị Trạng thái 'Chờ PM duyệt' cho Nhân viên thông thường (KHÔNG PHẢI PM) -->
-                <span *ngIf="(task.trangThaiViec === 'DanhGia' || task.trangThaiViec === 'HoanThanh') && !isProjectManager"
+                <span *ngIf="(task.trangThaiViec === 'DanhGia' || task.trangThaiViec === 'HoanThanh') && (!isProjectManager || isAssignee(task))"
                       class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold"
                       title="Nhiệm vụ đã nộp báo cáo, đang chờ Project Manager duyệt">
                   <span class="material-symbols-outlined text-[14px] text-amber-600 animate-spin">hourglass_top</span>
@@ -427,7 +427,7 @@
           </button>
 
           <!-- Nút Mở modal duyệt bên trong Modal: CHỈ PM MỚI THẤY -->
-          <button *ngIf="(taskDangXem.trangThaiViec === 'DanhGia' || taskDangXem.trangThaiViec === 'HoanThanh') && isProjectManager"
+          <button *ngIf="taskDangXem.trangThaiViec === 'DanhGia' && isProjectManager && !isAssignee(taskDangXem)"
                   class="btn-primary btn-md bg-purple-600 hover:bg-purple-700 border-purple-600 flex items-center gap-1.5 cursor-pointer"
                   (click)="openModalDuyet(taskDangXem)">
             <span class="material-symbols-outlined text-[18px]">verified</span>
@@ -435,7 +435,7 @@
           </button>
 
           <!-- Nhãn thông báo cho Nhân viên khi task đang chờ PM duyệt -->
-          <span *ngIf="(taskDangXem.trangThaiViec === 'DanhGia' || taskDangXem.trangThaiViec === 'HoanThanh') && !isProjectManager"
+          <span *ngIf="(taskDangXem.trangThaiViec === 'DanhGia' || taskDangXem.trangThaiViec === 'HoanThanh') && (!isProjectManager || isAssignee(taskDangXem))"
                 class="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold">
             <span class="material-symbols-outlined text-[16px] text-amber-600 animate-spin">hourglass_top</span>
             Đang chờ Quản lý dự án (PM) duyệt
@@ -447,4 +447,3 @@
     </div>
   </div>
 </div>
-

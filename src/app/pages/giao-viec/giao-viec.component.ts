@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, inject } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { GiaoViecService, GiaoViecResponse } from '../../services/giao-viec.service';
@@ -17,11 +17,15 @@ export class GiaoViecComponent implements OnInit {
   @Input() duAnId: string = '';
   @Input() isProjectManager: boolean = false;
   @Input() isProjectMember: boolean = true;
+  @Output() daThayDoi = new EventEmitter<void>();
   danhSachTask: GiaoViecResponse[] = [];
   thanhVienDuAn: any[] = [];
   
   // Form giao task
   showFormGiaoTask = false;
+  dangGuiCongViec = false;
+  private maYeuCauTao = '';
+  private noiDungTao = '';
   formData = {
     nguoiNhanViecId: '',
     tieuDe: '',
@@ -111,13 +115,22 @@ export class GiaoViecComponent implements OnInit {
       return;
     }
 
-    this.giaoViecService.taoGiaoViec(this.duAnId, this.formData).subscribe({
+    if (this.dangGuiCongViec) return;
+    const noiDung = JSON.stringify(this.formData);
+    if (!this.maYeuCauTao || this.noiDungTao !== noiDung) {
+      this.maYeuCauTao = crypto.randomUUID(); this.noiDungTao = noiDung;
+    }
+    this.dangGuiCongViec = true;
+    this.giaoViecService.taoGiaoViec(this.duAnId, this.formData, this.maYeuCauTao).subscribe({
       next: () => {
+        this.dangGuiCongViec = false;
         this.thongBaoService.success('Thành công', 'Đã giao task mới thành công!');
+        this.daThayDoi.emit();
         this.layDanhSachTask();
         this.closeFormGiaoTask();
       },
       error: (err) => {
+        this.dangGuiCongViec = false;
         console.error('Lỗi khi giao task:', err);
         this.thongBaoService.error('Lỗi', err.error?.detail || err.error?.message || 'Không thể giao task.');
       }
@@ -146,12 +159,13 @@ export class GiaoViecComponent implements OnInit {
   }
 
   nhanViec(task: GiaoViecResponse): void {
-    this.giaoViecService.capNhatTrangThai(task.id, { trangThaiMoi: 'DangLam' }).subscribe({
-      next: () => {
+    this.giaoViecService.capNhatTrangThai(task.id, { trangThaiMoi: 'DangLam' }, task.phienBan).subscribe({
+      next: (ketQua) => {
         this.thongBaoService.success('Đã nhận việc', `Bạn đã nhận nhiệm vụ '${task.tieuDe}'. Trạng thái chuyển sang Đang làm.`);
+        this.daThayDoi.emit();
         this.layDanhSachTask();
         if (this.showModalChiTiet && this.taskDangXem?.id === task.id) {
-          this.taskDangXem.trangThaiViec = 'DangLam';
+          this.taskDangXem = ketQua;
         }
       },
       error: (err) => {
@@ -179,16 +193,13 @@ export class GiaoViecComponent implements OnInit {
     this.giaoViecService.capNhatTrangThai(this.taskDangNopBaoCao.id, {
       trangThaiMoi: 'DanhGia',
       baoCaoKetQua: this.noiDungBaoCao
-    }).subscribe({
-      next: () => {
+    }, this.taskDangNopBaoCao.phienBan).subscribe({
+      next: (ketQua) => {
         this.thongBaoService.success('Đã nộp báo cáo', `Nhiệm vụ '${this.taskDangNopBaoCao?.tieuDe}' đã được nộp báo cáo kết quả và gửi yêu cầu duyệt tới Leader/PM.`);
+        this.daThayDoi.emit();
         this.layDanhSachTask();
+        if (this.showModalChiTiet && this.taskDangXem?.id === ketQua.id) this.taskDangXem = ketQua;
         this.closeModalNopBaoCao();
-        if (this.showModalChiTiet && this.taskDangXem?.id === this.taskDangNopBaoCao?.id) {
-          this.taskDangXem.trangThaiViec = 'DanhGia';
-          this.taskDangXem.baoCaoKetQua = this.noiDungBaoCao;
-          this.taskDangXem.coBaoCao = true;
-        }
       },
       error: (err) => {
         console.error('Lỗi khi nộp báo cáo:', err);
@@ -219,12 +230,13 @@ export class GiaoViecComponent implements OnInit {
     this.giaoViecService.duyetVaDongTask(this.taskDangDuyet.id, {
       diemDanhGia: Number(this.diemDanhGia),
       nhanXet: this.nhanXetPM
-    }).subscribe({
-      next: () => {
+    }, this.taskDangDuyet.phienBan).subscribe({
+      next: (ketQua) => {
         this.thongBaoService.success('Đã duyệt thành công', `Nhiệm vụ '${this.taskDangDuyet?.tieuDe}' đã được duyệt và đóng thành công.`);
+        this.daThayDoi.emit();
         this.layDanhSachTask();
         this.closeModalDuyet();
-        if (this.showModalChiTiet && this.taskDangXem?.id === this.taskDangDuyet?.id) {
+        if (this.showModalChiTiet && this.taskDangXem?.id === ketQua.id) {
           this.closeModalChiTiet();
         }
       },
@@ -259,6 +271,8 @@ export class GiaoViecComponent implements OnInit {
   }
 
   resetForm(): void {
+    this.maYeuCauTao = '';
+    this.noiDungTao = '';
     this.formData = {
       nguoiNhanViecId: '',
       tieuDe: '',

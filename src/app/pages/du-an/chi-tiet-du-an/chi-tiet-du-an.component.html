@@ -124,7 +124,7 @@
 
     <!-- TAB: GIAO TASK -->
     <div *ngIf="activeTab() === 'giao-viec'" class="animate-fade-in">
-      <app-giao-viec [duAnId]="duAnId()!" [isProjectManager]="isProjectManager" [isProjectMember]="isProjectMember"></app-giao-viec>
+      <app-giao-viec [duAnId]="duAnId()!" [isProjectManager]="isProjectManager" [isProjectMember]="isProjectMember" (daThayDoi)="loadDanhSachTask()"></app-giao-viec>
     </div>
 
     <!-- TAB 1: TỔNG QUAN -->

@@ -23,6 +23,7 @@ export interface CapNhatTrangThaiRequest {
 }
 
 export interface GiaoViecResponse {
+  phienBan?: string;
   id: string;
   nguoiGiaoViecId: string;
   tenNguoiGiaoViec: string;
@@ -53,8 +54,8 @@ export class GiaoViecService {
 
   constructor(private http: HttpClient) { }
 
-  taoGiaoViec(duAnId: string, request: GiaoViecRequest): Observable<GiaoViecResponse> {
-    return this.http.post<GiaoViecResponse>(`${this.baseUrl}/tao-giao-viec/${duAnId}`, request);
+  taoGiaoViec(duAnId: string, request: GiaoViecRequest, maYeuCau?: string): Observable<GiaoViecResponse> {
+    return this.http.post<GiaoViecResponse>(`${this.baseUrl}/tao-giao-viec/${duAnId}`, request, { headers: maYeuCau ? { 'Idempotency-Key': maYeuCau } : {} });
   }
 
   layDanhSachCuaToi(trang: number = 1, soLuong: number = 10): Observable<GiaoViecResponse[]> {
@@ -69,11 +70,11 @@ export class GiaoViecService {
     return this.http.get<GiaoViecResponse>(`${this.baseUrl}/${giaoViecId}/chi-tiet`);
   }
 
-  capNhatTrangThai(giaoViecId: string, request: CapNhatTrangThaiRequest): Observable<GiaoViecResponse> {
-    return this.http.put<GiaoViecResponse>(`${this.baseUrl}/cap-nhat-trang-thai/${giaoViecId}`, request);
+  capNhatTrangThai(giaoViecId: string, request: CapNhatTrangThaiRequest, phienBan?: string): Observable<GiaoViecResponse> {
+    return this.http.put<GiaoViecResponse>(`${this.baseUrl}/cap-nhat-trang-thai/${giaoViecId}`, request, { headers: phienBan ? { 'If-Match': '"' + phienBan + '"' } : {} });
   }
 
-  duyetVaDongTask(giaoViecId: string, request: DuyetVaDongTaskRequest): Observable<GiaoViecResponse> {
-    return this.http.post<GiaoViecResponse>(`${this.baseUrl}/duyet-va-dong-task/${giaoViecId}`, request);
+  duyetVaDongTask(giaoViecId: string, request: DuyetVaDongTaskRequest, phienBan?: string): Observable<GiaoViecResponse> {
+    return this.http.post<GiaoViecResponse>(`${this.baseUrl}/duyet-va-dong-task/${giaoViecId}`, request, { headers: phienBan ? { 'If-Match': '"' + phienBan + '"' } : {} });
   }
 }
