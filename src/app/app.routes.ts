@@ -26,10 +26,9 @@ export const routes: Routes = [
       { path: 'don-tu', loadComponent: environment.chiNhanSu && !environment.moNghiPhep ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/don-tu/don-tu.component').then(m => m.DonTuComponent) },
       { path: 'tin-nhan', loadComponent: environment.chiNhanSu ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/tin-nhan/tin-nhan.component').then(m => m.TinNhanComponent) },
       { path: 'cuoc-goi', loadComponent: environment.chiNhanSu ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/cuoc-goi/cuoc-goi.component').then(m => m.CuocGoiComponent) },
-      { path: 'thong-bao', loadComponent: environment.chiNhanSu ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/quan-ly-thong-bao/quan-ly-thong-bao.component').then(m => m.QuanLyThongBaoComponent) },
+      { path: 'thong-bao', loadComponent: environment.chiNhanSu && !environment.moThongBao ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/quan-ly-thong-bao/quan-ly-thong-bao.component').then(m => m.QuanLyThongBaoComponent) },
       { path: 'sao-luu-du-lieu', loadComponent: environment.chiNhanSu ? () => import('./pages/chua-san-sang/chua-san-sang.component').then(m => m.ChuaSanSangComponent) : () => import('./pages/sao-luu-du-lieu/sao-luu-du-lieu.component').then(m => m.SaoLuuDuLieuComponent), canActivate: [vaiTroGuard] }
     ]
   },
   { path: '**', redirectTo: '/dang-nhap' }
 ];
-

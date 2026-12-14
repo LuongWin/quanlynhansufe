@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
+import { XacThucStore } from '../../store/xac-thuc.store';
 import { environment } from '../../../environments/environment';
 
 export interface GuiThongBaoRequest {
@@ -54,8 +55,16 @@ export class QuanLyThongBaoService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/thong-bao`;
 
+  private xacThuc = inject(XacThucStore);
+  private khoaDangGui = new Map<string, string>();
+
+  /// <summary>Giữ khóa khi gửi thất bại; gửi thành công hoặc đổi nội dung tạo khóa mới.</summary>
   guiThongBao(request: GuiThongBaoRequest): Observable<any> {
-    return this.http.post(`${this.apiUrl}/gui-tin`, request);
+    const dauVanTay = JSON.stringify({ nguoiGui: this.xacThuc.currentUser()?.nhanVienId,
+      ...request, doiTuongIds: [...request.doiTuongIds].sort() });
+    const khoa = this.khoaDangGui.get(dauVanTay) || crypto.randomUUID();
+    this.khoaDangGui.set(dauVanTay, khoa);
+    return this.http.post(`${this.apiUrl}/gui-tin`, request, { headers: { 'Idempotency-Key': khoa } }).pipe(tap(() => this.khoaDangGui.delete(dauVanTay)));
   }
 
   layDanhSachTheoBoLoc(duAnId?: string, phongBanId?: string, trang: number = 1, soLuong: number = 10): Observable<PhanTrangResponse<ThongBaoCaNhanDto>> {

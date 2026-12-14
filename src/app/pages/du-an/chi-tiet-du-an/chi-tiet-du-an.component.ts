@@ -34,7 +34,7 @@ export class ChiTietDuAnComponent implements OnInit {
 
   @ViewChild(BangThongBaoComponent) bangThongBaoCmp!: BangThongBaoComponent;
 
-  readonly moThongBao = !environment.chiNhanSu;
+  readonly moThongBao = environment.moThongBao || !environment.chiNhanSu;
   duAnId = signal<string | null>(null);
   duAn = signal<DuAn | null>(null);
   isLoading = signal<boolean>(true);
@@ -575,4 +575,3 @@ export class ChiTietDuAnComponent implements OnInit {
     }
   }
 }
-

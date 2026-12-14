@@ -1,6 +1,6 @@
 # Quản lý nhân sự — Frontend
 
-> Cập nhật 14/12/2026: FE gọi Gateway 5214, đang mở Nhân sự, Nghỉ phép, Dự án và công việc. `chiNhanSu: true` giữ chế độ chuyển từng phần, `moNghiPhep: true` mở Đơn từ, `moDuAn: true` mở Dự án. Chưa gọi dashboard/SignalR của các nghiệp vụ chưa chuyển. Hướng dẫn BE: `TaiLieu-Doc/HuongDanBonService.md`. Cổng FE vẫn là 4200.
+> Cập nhật 14/12/2026: FE gọi Gateway 5214, đã mở cả bốn phân hệ Nhân sự, Nghỉ phép, Dự án/công việc và Thông báo. `moNghiPhep`, `moDuAn`, `moThongBao` bật các phân hệ tương ứng. `chiNhanSu: true` vẫn giữ dashboard tổng hợp/chat/cuộc gọi chưa chuyển ở trạng thái chờ. Cổng FE mặc định 4200. Hướng dẫn BE: `TaiLieu-Doc/HuongDanBonService.md`.
 
 Nộp đơn mới gửi `Idempotency-Key`: thử gửi lại cùng nội dung giữ nguyên khóa, sửa nội dung hoặc mở form mới sinh khóa mới. Duyệt/hủy gửi phiên bản `If-Match` để phát hiện đơn đã đổi. Backend quyết định quyền và trạng thái; lỗi được hiển thị trên form/trang.
 
@@ -29,6 +29,8 @@ Lệnh này dùng cấu hình development có sẵn trong Angular; không cần 
 
 Mỗi người dùng danh tính Git của mình, cập nhật `main`, tạo nhánh theo công việc, commit và mở Pull Request. Không commit `node_modules/`, `dist/`, `.angular/cache/` hay cấu hình cá nhân. Có thể clone BE/FE vào hai thư mục cạnh nhau trên bất kỳ ổ đĩa nào.
 
-Trên máy phát triển đã xác nhận đăng nhập tài khoản demo và tải danh sách phòng ban tại `http://localhost:4200`, gọi API BE cổng `5214` thành công. Kiểm tra luồng API và quyền cơ bản được ghi trong README của repo BE và báo cáo bản nền. Ba phân hệ Nhân sự, Nghỉ phép và Dự án/công việc đã chạy qua Gateway; Thông báo vẫn chờ tách.
+Trên máy phát triển đã xác nhận đăng nhập tài khoản demo và tải danh sách phòng ban tại `http://localhost:4200`, gọi API BE cổng `5214` thành công. Kiểm tra luồng API và quyền cơ bản được ghi trong README của repo BE và báo cáo bản nền. Cả bốn phân hệ đã chạy qua Gateway.
 
-Dự án/công việc: tạo dự án và tạo việc gửi khóa retry; cập nhật dự án, nhận việc, nộp báo cáo và duyệt đóng gửi phiên bản dữ liệu. PM/Team Lead giao việc cho thành viên; thành viên thường được tự tạo việc. Luồng chuẩn: Chưa nhận → Đang làm → Đánh giá → Đã đóng (điểm 1–5). Quản lý khác đánh giá, không tự duyệt việc của mình. Dự án riêng chỉ mở cho thành viên và quản trị; dự án công khai có chế độ Viewer. Dòng thời gian Thông báo được ẩn ở mốc này vì service Thông báo chưa chuyển.
+Dự án/công việc: tạo dự án và tạo việc gửi khóa retry; cập nhật dự án, nhận việc, nộp báo cáo và duyệt đóng gửi phiên bản dữ liệu. PM/Team Lead giao việc cho thành viên; thành viên thường được tự tạo việc. Luồng chuẩn: Chưa nhận → Đang làm → Đánh giá → Đã đóng (điểm 1–5). Quản lý khác đánh giá, không tự duyệt việc của mình. Dự án riêng chỉ mở cho thành viên và quản trị; dự án công khai có chế độ Viewer. Dòng thời gian Thông báo đã mở và chỉ hiển thị tin người dùng đã nhận/tự gửi.
+
+Thông báo: `/thong-bao` có hộp thư cá nhân phân trang, đánh dấu đọc/đọc tất cả, gửi tin và lịch sử gửi. Gửi tin giữ khóa retry khi mạng lỗi, đổi nội dung hoặc gửi thành công rồi gửi tiếp sẽ tạo khóa mới. Backend quyết định quyền gửi theo công ty/phòng ban/dự án; FE chỉ gợi ý phạm vi theo vai trò. Chuông và hộp thư tải số đếm từ DB khi nhận SignalR hoặc kết nối lại, không tăng đếm theo số lần nhận sự kiện. Kết nối chỉ bắt đầu sau đăng nhập và được đổi/ngắt khi đổi người dùng hoặc đăng xuất. Cấu hình SMTP/email nằm ngoài mốc này.
