@@ -1,4 +1,5 @@
 export interface DuAn {
+  phienBan?: string;
   id: string;
   tenDuAn: string;
   moTa: string;
@@ -98,3 +99,4 @@ export interface PhanTrangResponse<T> {
   tongSoTrang: number;
   danhSach: T[];
 }
+

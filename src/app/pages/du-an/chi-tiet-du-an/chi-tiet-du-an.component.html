@@ -106,7 +106,7 @@
       </button>
       
       <button 
-        (click)="switchTab('thong-bao')"
+        *ngIf="moThongBao" (click)="switchTab('thong-bao')"
         [ngClass]="activeTab() === 'thong-bao' ? 'border-[#009a44] text-[#009a44] font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'"
         class="pb-3.5 px-1 border-b-2 text-sm whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer">
         <span class="material-symbols-outlined text-[20px]">campaign</span>
@@ -818,3 +818,4 @@
     </div>
   </div>
 </div>
+

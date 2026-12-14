@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Component, OnInit, inject, signal, computed, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -33,6 +34,7 @@ export class ChiTietDuAnComponent implements OnInit {
 
   @ViewChild(BangThongBaoComponent) bangThongBaoCmp!: BangThongBaoComponent;
 
+  readonly moThongBao = !environment.chiNhanSu;
   duAnId = signal<string | null>(null);
   duAn = signal<DuAn | null>(null);
   isLoading = signal<boolean>(true);
@@ -239,7 +241,7 @@ export class ChiTietDuAnComponent implements OnInit {
     this.activeTab.set(tab);
     
     // Lazy load thông báo timeline
-    if (tab === 'thong-bao' && !this.hasLoadedThongBao()) {
+    if (tab === 'thong-bao' && this.moThongBao && !this.hasLoadedThongBao()) {
       this.loadThongBao();
     }
   }
@@ -336,7 +338,13 @@ export class ChiTietDuAnComponent implements OnInit {
       nhanVienIds: [],
       vaiTroDuAn: 0
     });
-    this.searchSubject.next(''); // Trigger initial load
+    this.searchKeyword.set('');
+    this.currentPage.set(1);
+    this.isLoadingAvailableEmployees.set(true);
+    this.duAnService.layDanhSachNhanVienCoTheThem(this.duAnId()!, '', 1, this.pageSize()).subscribe({
+      next: res => { this.availableEmployees.set(res.danhSach); this.totalEmployees.set(res.tongSoDong); this.isLoadingAvailableEmployees.set(false); },
+      error: err => { this.isLoadingAvailableEmployees.set(false); this.thongBaoService.error('Lỗi', err.error?.message || 'Không thể tải nhân viên.'); }
+    });
   }
 
   openEditModal() {
@@ -381,7 +389,7 @@ export class ChiTietDuAnComponent implements OnInit {
       loaiDuAn: Number(formVal.loaiDuAn ?? 0)
     };
 
-    this.duAnService.capNhatDuAn(id, req).subscribe({
+    this.duAnService.capNhatDuAn(id, req, this.duAn()?.phienBan).subscribe({
       next: (res) => {
         this.thongBaoService.success('Thành công', 'Đã cập nhật thông tin dự án!');
         this.duAn.set(res);
@@ -491,7 +499,7 @@ export class ChiTietDuAnComponent implements OnInit {
       },
       error: (err) => {
         console.error(err);
-        this.thongBaoService.error('Lỗi', 'Không thể gỡ thành viên.');
+        this.thongBaoService.error('Lỗi', err.error?.message || 'Không thể gỡ thành viên.');
       }
     });
   }
@@ -567,3 +575,4 @@ export class ChiTietDuAnComponent implements OnInit {
     }
   }
 }
+

@@ -29,12 +29,12 @@ export class DuAnService {
     return this.http.get<DuAn>(`${this.apiUrl}/${id}`);
   }
 
-  taoDuAn(request: TaoDuAnRequest): Observable<DuAn> {
-    return this.http.post<DuAn>(this.apiUrl, request);
+  taoDuAn(request: TaoDuAnRequest, maYeuCau?: string): Observable<DuAn> {
+    return this.http.post<DuAn>(this.apiUrl, request, { headers: maYeuCau ? { 'Idempotency-Key': maYeuCau } : {} });
   }
 
-  capNhatDuAn(id: string, request: CapNhatDuAnRequest): Observable<DuAn> {
-    return this.http.put<DuAn>(`${this.apiUrl}/${id}`, request);
+  capNhatDuAn(id: string, request: CapNhatDuAnRequest, phienBan?: string): Observable<DuAn> {
+    return this.http.put<DuAn>(`${this.apiUrl}/${id}`, request, { headers: phienBan ? { 'If-Match': phienBan } : {} });
   }
 
   xoaDuAn(id: string): Observable<void> {
@@ -66,3 +66,4 @@ export class DuAnService {
     return this.http.get<PhanTrangResponse<NhanVienCoTheThem>>(`${this.apiUrl}/${id}/nhan-vien-co-the-them?${params.toString()}`);
   }
 }
+

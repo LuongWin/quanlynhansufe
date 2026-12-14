@@ -24,6 +24,8 @@ export class DanhSachDuAnComponent implements OnInit {
 
   isDrawerOpen = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
+  private maYeuCauTao = '';
+  private noiDungTao = '';
 
   taoDuAnForm = new FormGroup({
     tenDuAn: new FormControl('', Validators.required),
@@ -139,6 +141,8 @@ export class DanhSachDuAnComponent implements OnInit {
   }
 
   openDrawer() {
+    this.maYeuCauTao = '';
+    this.noiDungTao = '';
     this.isDrawerOpen.set(true);
     this.taoDuAnForm.reset({
       tenDuAn: '',
@@ -172,7 +176,12 @@ export class DanhSachDuAnComponent implements OnInit {
       loaiDuAn: Number(formValue.loaiDuAn ?? 0)
     };
 
-    this.duAnService.taoDuAn(req).subscribe({
+    const noiDung = JSON.stringify(req);
+    if (!this.maYeuCauTao || noiDung !== this.noiDungTao) {
+      this.maYeuCauTao = crypto.randomUUID();
+      this.noiDungTao = noiDung;
+    }
+    this.duAnService.taoDuAn(req, this.maYeuCauTao).subscribe({
       next: () => {
         this.thongBaoService.success('Thành công', 'Tạo dự án thành công');
         this.closeDrawer();
@@ -204,3 +213,4 @@ export class DanhSachDuAnComponent implements OnInit {
     });
   }
 }
+
