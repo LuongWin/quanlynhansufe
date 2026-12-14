@@ -13,6 +13,7 @@ import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { ThongKeService, ThongKeTongQuan, LichBieuSuKienResponse, CongViecLichDto, DuAnLichDto, NhanVienNghiPhepDto, SinhNhatKyNiemDto, SuKienCongTyDto, GhiChuCaNhanDto } from '../../core/services/thong-ke.service';
 import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -26,6 +27,7 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   readonly chiNhanSu = environment.chiNhanSu;
   readonly moNghiPhep = environment.moNghiPhep;
   readonly moDuAn = environment.moDuAn;
+  readonly moThongBao = environment.moThongBao;
   private http = inject(HttpClient);
   private authService = inject(XacThucService);
   private authStore = inject(XacThucStore);
@@ -140,7 +142,15 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   showNotificationDropdown = signal(false);
   loadingNotifications = signal(false);
 
+  constructor() {
+    this.thongBaoService.thongBaoMoi$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.loadUnreadCount();
+      if (this.showNotificationDropdown()) this.loadNotifications();
+    });
+  }
+
   ngOnInit() {
+    if (this.moThongBao) this.loadUnreadCount();
     if (this.chiNhanSu) {
       if (this.router.url === '/tong-quan' || this.router.url === '/') {
         this.router.navigate(['/nhan-vien']);
@@ -622,34 +632,26 @@ export class TongQuanComponent implements OnInit, OnDestroy {
     });
   }
 
+  /// <summary>Chỉ đổi giao diện khi backend xác nhận đã đọc, tránh mất số đếm khi mạng lỗi.</summary>
   danhDauDaDoc(item: ThongBaoCaNhanDto) {
     if (item.daDoc) return;
-    
-    item.daDoc = true;
-    this.unreadCount.update(c => Math.max(0, c - 1));
-    this.danhSachThongBao.update(list => [...list]);
-
     this.quanLyThongBaoService.danhDauDaDoc(item.id).subscribe({
-      error: (err) => {
-        console.error('Lỗi đánh dấu đã đọc:', err);
-      }
+      next: () => {
+        this.danhSachThongBao.update(list => list.map(t => t.id === item.id ? { ...t, daDoc: true } : t));
+        this.loadUnreadCount();
+      },
+      error: () => this.thongBaoService.error('Lỗi', 'Chưa đánh dấu được thông báo đã đọc.')
     });
   }
 
+  /// <summary>Đọc tất cả rồi tải lại trạng thái từ server.</summary>
   danhDauDaDocTatCa(event?: MouseEvent) {
-    if (event) {
-      event.stopPropagation();
-    }
-    this.unreadCount.set(0);
-    this.danhSachThongBao.update(list => list.map(x => ({ ...x, daDoc: true })));
-
+    event?.stopPropagation();
     this.quanLyThongBaoService.danhDauDaDocTatCa().subscribe({
-      error: (err) => {
-        console.error('Lỗi đánh dấu tất cả đã đọc:', err);
-      }
+      next: () => { this.loadNotifications(); this.loadUnreadCount(); },
+      error: () => this.thongBaoService.error('Lỗi', 'Chưa đánh dấu được hộp thư đã đọc.')
     });
   }
-
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
     if (this.showNotificationDropdown()) {
@@ -817,4 +819,3 @@ export class TongQuanComponent implements OnInit, OnDestroy {
     });
   }
 }
-

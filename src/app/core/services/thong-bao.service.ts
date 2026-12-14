@@ -1,7 +1,8 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { Injectable, signal, inject, effect } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../../environments/environment';
 import { Subject } from 'rxjs';
+import { XacThucStore } from '../../store/xac-thuc.store';
 
 export interface ToastMessage {
   id: number;
@@ -37,10 +38,20 @@ export class ThongBaoService {
   private donTuMoiSource = new Subject<DonTuMoiEvent>();
   public donTuMoi$ = this.donTuMoiSource.asObservable();
 
-  constructor() {
-    if (!environment.chiNhanSu) this.initializeSignalR();
-  }
+  private xacThuc = inject(XacThucStore);
+  private thongBaoMoiSource = new Subject<{ thongBaoId?: string }>();
+  readonly thongBaoMoi$ = this.thongBaoMoiSource.asObservable();
+  readonly daKetNoi = signal(false);
+  private nguoiDangKetNoi = '';
+  private hangChoKetNoi: Promise<void> = Promise.resolve();
+  private thuLai: ReturnType<typeof setTimeout> | null = null;
 
+  constructor() {
+    effect(() => {
+      const id = this.xacThuc.currentUser()?.nhanVienId || '';
+      this.CapNhatKetNoi(id);
+    }, { allowSignalWrites: true });
+  }
   success(title: string, message: string) {
     this.show('success', title, message);
   }
@@ -86,71 +97,57 @@ export class ThongBaoService {
     this.toasts.update(t => t.filter(toast => toast.id !== id));
   }
 
-  // ✅ NEW: Initialize SignalR connection
-  private initializeSignalR() {
-    if (this.hubConnection?.state === signalR.HubConnectionState.Connected) {
-      return;
-    }
+  /// <summary>Báo cho chuông và hộp thư đồng bộ sau thao tác đọc thành công.</summary>
+  public ThongBaoTrangThaiDaDoc(): void {
+    this.thongBaoMoiSource.next({});
+  }
 
-    this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl(this.hubUrl, {
-        withCredentials: true  // ✅ Gửi cookies (AccessToken) tự động
-      })
-      .withAutomaticReconnect()
-      .build();
-
-    // Đăng ký sự kiện
-    this.registerSignalREvents();
-
-    // Bắt đầu kết nối
-    this.hubConnection
-      .start()
-      .then(() => {
-        console.log('✅ [ThongBaoService] Connected to SignalR hub: /thongbaohub');
-      })
-      .catch(err => {
-        console.error('❌ [ThongBaoService] Error connecting to SignalR:', err);
+  /// <summary>Tuần tự đổi kết nối theo người đăng nhập, tránh giữ nhóm cá nhân của phiên cũ.</summary>
+  private CapNhatKetNoi(id: string): void {
+    this.hangChoKetNoi = this.hangChoKetNoi.catch(() => {}).then(async () => {
+      if (id && id === this.nguoiDangKetNoi && this.hubConnection?.state !== signalR.HubConnectionState.Disconnected) return;
+      if (this.thuLai) { clearTimeout(this.thuLai); this.thuLai = null; }
+      const cu = this.hubConnection;
+      this.hubConnection = null; this.nguoiDangKetNoi = ''; this.daKetNoi.set(false);
+      if (cu) await cu.stop();
+      if (!id || (!environment.moThongBao && environment.chiNhanSu)) return;
+      const hub = new signalR.HubConnectionBuilder()
+        .withUrl(this.hubUrl, { withCredentials: true })
+        .withAutomaticReconnect([0, 2000, 10000, 30000]).build();
+      this.hubConnection = hub; this.nguoiDangKetNoi = id;
+      hub.on('ThongBaoMoi', (tin: { thongBaoId: string }) => {
+        if (this.xacThuc.currentUser()?.nhanVienId === id) this.thongBaoMoiSource.next(tin);
       });
-  }
-
-  private registerSignalREvents() {
-    if (!this.hubConnection) return;
-
-    // ✅ CRITICAL: Lắng nghe sự kiện "NhanDonTuMoi" từ Backend
-    this.hubConnection.on('NhanDonTuMoi', (data: DonTuMoiEvent) => {
-      console.log('🔔 [ThongBaoService] Nhận sự kiện NhanDonTuMoi:', data);
-      
-      // Broadcast sự kiện để các component lắng nghe
-      this.donTuMoiSource.next(data);
-      
-      // Hiển thị toast thông báo
-      this.info(
-        'Đơn từ mới',
-        `${data.tenNhanVien} đã gửi đơn ${data.loaiDon.toLowerCase()}`
-      );
-    });
-
-    // Xử lý khi mất kết nối
-    this.hubConnection.onreconnecting((error) => {
-      console.warn('⚠️ [ThongBaoService] Mất kết nối SignalR, đang thử kết nối lại...', error);
-    });
-
-    // Xử lý khi kết nối lại thành công
-    this.hubConnection.onreconnected((connectionId) => {
-      console.log('✅ [ThongBaoService] Đã kết nối lại SignalR thành công!', connectionId);
-    });
-
-    // Xử lý khi kết nối đóng hoàn toàn
-    this.hubConnection.onclose((error) => {
-      console.error('❌ [ThongBaoService] Kết nối SignalR đã đóng:', error);
+      hub.onreconnecting(() => this.daKetNoi.set(false));
+      hub.onreconnected(() => {
+        this.daKetNoi.set(true);
+        this.thongBaoMoiSource.next({});
+      });
+      hub.onclose(() => {
+        this.daKetNoi.set(false);
+        if (this.hubConnection === hub && this.xacThuc.currentUser()?.nhanVienId === id) this.HenKetNoiLai(id);
+      });
+      try {
+        await hub.start();
+        this.daKetNoi.set(true);
+        this.thongBaoMoiSource.next({});
+      } catch {
+        this.daKetNoi.set(false);
+        this.HenKetNoiLai(id);
+      }
     });
   }
 
-  // ✅ Cleanup khi destroy
-  public disconnect() {
-    if (this.hubConnection) {
-      this.hubConnection.stop();
-      this.hubConnection = null;
-    }
+  /// <summary>Kết nối lại sau lỗi khởi tạo; chỉ retry khi vẫn là cùng người dùng.</summary>
+  private HenKetNoiLai(id: string): void {
+    if (this.thuLai) clearTimeout(this.thuLai);
+    this.thuLai = setTimeout(() => {
+      if (this.xacThuc.currentUser()?.nhanVienId === id) this.CapNhatKetNoi(id);
+    }, 5000);
+  }
+
+  /// <summary>Ngắt kết nối hiện tại khi rời phiên đăng nhập.</summary>
+  public disconnect(): void {
+    this.CapNhatKetNoi('');
   }
 }

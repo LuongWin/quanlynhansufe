@@ -230,7 +230,7 @@
       <div class="flex items-center gap-md">
         <!-- Notifications Bell & Dropdown Container -->
         <div class="relative notification-dropdown-container">
-          <button *ngIf="!chiNhanSu" (click)="toggleNotificationDropdown($event)" title="Thông báo nhận được"
+          <button *ngIf="moThongBao || !chiNhanSu" (click)="toggleNotificationDropdown($event)" title="Thông báo nhận được"
             class="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-colors relative cursor-pointer flex items-center justify-center">
             <span class="material-symbols-outlined text-[24px]"
               [class.animate-ring]="unreadCount() > 0">notifications</span>
@@ -374,7 +374,7 @@
 
     <!-- Nội dung có thể cuộn-->
     <div class="flex-1 overflow-y-auto w-full pb-8">
-      <div *ngIf="chiNhanSu" class="px-6 py-3 text-sm bg-primary-container text-primary">Đang mở: Nhân viên · Phòng ban · Chức vụ{{ moNghiPhep ? ' · Nghỉ phép' : '' }}{{ moDuAn ? ' · Dự án và công việc' : '' }}. Các chức năng khác sẽ được bổ sung sau.</div>
+      <div *ngIf="chiNhanSu" class="px-6 py-3 text-sm bg-primary-container text-primary">Đang mở: Nhân viên · Phòng ban · Chức vụ{{ moNghiPhep ? ' · Nghỉ phép' : '' }}{{ moDuAn ? ' · Dự án và công việc' : '' }}{{ moThongBao ? ' · Thông báo' : '' }}. Các chức năng khác sẽ được bổ sung sau.</div>
       <router-outlet></router-outlet>
 
       <!-- Nội dung mặc định của Dashboard -->
@@ -1439,4 +1439,3 @@
 
   </div>
 </div>
-
