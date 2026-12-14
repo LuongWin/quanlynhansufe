@@ -13,6 +13,7 @@ import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { ThongKeService, ThongKeTongQuan, LichBieuSuKienResponse, CongViecLichDto, DuAnLichDto, NhanVienNghiPhepDto, SinhNhatKyNiemDto, SuKienCongTyDto, GhiChuCaNhanDto } from '../../core/services/thong-ke.service';
 import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-tong-quan',
@@ -22,6 +23,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
   styleUrl: './tong-quan.component.css'
 })
 export class TongQuanComponent implements OnInit, OnDestroy {
+  readonly chiNhanSu = environment.chiNhanSu;
   private http = inject(HttpClient);
   private authService = inject(XacThucService);
   private authStore = inject(XacThucStore);
@@ -137,6 +139,12 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   loadingNotifications = signal(false);
 
   ngOnInit() {
+    if (this.chiNhanSu) {
+      if (this.router.url === '/tong-quan' || this.router.url === '/') {
+        this.router.navigate(['/nhan-vien']);
+      }
+      return;
+    }
     this.loadUnreadCount();
     this.loadThongKeTongQuan();
     this.loadLichBieu();

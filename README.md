@@ -1,5 +1,7 @@
 # Quản lý nhân sự — Frontend
 
+> Cập nhật 14/12/2026: FE gọi Gateway cổng 5214, đang mở nghiệp vụ Nhân sự. `chiNhanSu: true` trong hai file môi trường tắt gọi thống kê/SignalR chưa chuyển và hiển thị trang trạng thái cho chức năng sắp mở. Hướng dẫn BE hiện hành: `TaiLieu-Doc/HuongDanBonService.md` trong repo BE. Cổng FE vẫn là 4200.
+
 Giao diện Angular 17 kế thừa base HRM cho dự án mới của nhóm. Repo BE đi cùng là `quanlynhansube`. FE hiện gọi API nền; việc chuyển qua Gateway sẽ thực hiện khi tách 4 service.
 
 ## Chạy trên máy thành viên

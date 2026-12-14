@@ -38,7 +38,7 @@ export class ThongBaoService {
   public donTuMoi$ = this.donTuMoiSource.asObservable();
 
   constructor() {
-    this.initializeSignalR();
+    if (!environment.chiNhanSu) this.initializeSignalR();
   }
 
   success(title: string, message: string) {
