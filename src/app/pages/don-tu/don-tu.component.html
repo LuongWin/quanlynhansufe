@@ -73,6 +73,7 @@
                   <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'" (click)="huyDon(item.id)" class="btn-danger btn-sm">
                     Hủy đơn
                   </button>
+                  <button (click)="moTienTrinh(item)" class="btn-ghost btn-sm">Tiến trình thông báo</button>
                 </td>
               </tr>
             </tbody>
@@ -179,6 +180,7 @@
                   <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'" (click)="openDuyetDrawer(item)" class="btn-primary btn-sm">
                     Xử lý
                   </button>
+                  <button (click)="moTienTrinh(item)" class="btn-ghost btn-sm">Tiến trình thông báo</button>
                 </td>
               </tr>
             </tbody>
@@ -190,6 +192,30 @@
 </div>
 
 <!-- Modal Tạo đơn -->
+<div *ngIf="donXemTienTrinh()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="modal-overlay" (click)="dongTienTrinh()"></div>
+  <section class="modal-container max-w-lg" role="dialog" aria-modal="true" aria-label="Tiến trình thông báo">
+    <div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center">
+      <h3 class="text-title-lg font-bold">Tiến trình thông báo</h3>
+      <button (click)="dongTienTrinh()" class="btn-ghost btn-sm" aria-label="Đóng tiến trình">Đóng</button>
+    </div>
+    <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+      <p class="text-sm text-on-surface-variant">Trạng thái gửi thông báo độc lập với kết quả xét duyệt đơn. Khi chưa nhận được xác nhận, hệ thống giữ trạng thái chờ và tự gửi tiếp khi kết nối phục hồi.</p>
+      <button (click)="taiTienTrinh()" [disabled]="dangTaiTienTrinh() || dangThuLai()" class="btn-ghost btn-sm">Cập nhật trạng thái</button>
+      <p *ngIf="dangTaiTienTrinh()" role="status">Đang tải tiến trình…</p>
+      <p *ngIf="loiTienTrinh()" role="alert" class="text-error">{{ loiTienTrinh() }}</p>
+      <p *ngIf="!dangTaiTienTrinh() && !loiTienTrinh() && !tienTrinhThongBao().length">Đơn cũ chưa có dữ liệu tiến trình thông báo.</p>
+      <article *ngFor="let t of tienTrinhThongBao()" class="p-4 border border-outline-variant rounded-xl space-y-2">
+        <strong>{{ tenBuocThongBao(t.hanhDong) }}</strong>
+        <p [class.text-primary]="t.trangThai === 'COMPLETED'">{{ t.trangThai === 'COMPLETED' ? 'Đã xác nhận lưu thông báo' : 'Chờ xác nhận thông báo' }}</p>
+        <p class="text-sm">{{ t.ngayTao | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+        <p *ngIf="t.ngayHoanTat" class="text-sm">Hoàn tất: {{ t.ngayHoanTat | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+        <button *ngIf="t.trangThai === 'PENDING'" (click)="thuLaiTienTrinh(t)" [disabled]="dangThuLai() || dangTaiTienTrinh()" class="btn-primary btn-sm">Thử gửi lại thông báo</button>
+      </article>
+    </div>
+  </section>
+</div>
+
 <div *ngIf="isDrawerOpen()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="modal-overlay" (click)="closeDrawer()"></div>
   <div class="modal-container max-w-lg animate-slideUp">

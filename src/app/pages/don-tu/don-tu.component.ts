@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest } from '../../core/services/don-tu.service';
+import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest, TienTrinhThongBaoResponse } from '../../core/services/don-tu.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { Subscription } from 'rxjs';
@@ -62,6 +62,67 @@ export class DonTuComponent implements OnInit, OnDestroy {
   isDuyetDrawerOpen = signal(false);
   
   donTuSelected = signal<DonTuResponse | null>(null);
+  donXemTienTrinh = signal<DonTuResponse | null>(null);
+  tienTrinhThongBao = signal<TienTrinhThongBaoResponse[]>([]);
+  dangTaiTienTrinh = signal(false);
+  dangThuLai = signal(false);
+  loiTienTrinh = signal('');
+  private tienTrinhSubscription: Subscription | null = null;
+
+  /** Mở trạng thái gửi thông báo của đúng đơn được chọn. */
+  moTienTrinh(don: DonTuResponse): void {
+    this.dongTienTrinh();
+    this.donXemTienTrinh.set(don);
+    this.taiTienTrinh();
+  }
+
+  /** Đóng và hủy yêu cầu đang đọc để dữ liệu cũ không xuất hiện ở đơn khác. */
+  dongTienTrinh(): void {
+    this.tienTrinhSubscription?.unsubscribe();
+    this.donXemTienTrinh.set(null);
+    this.tienTrinhThongBao.set([]);
+    this.dangThuLai.set(false);
+    this.loiTienTrinh.set('');
+  }
+
+  /** Cập nhật kết quả xác nhận, hiển thị lỗi riêng thay vì coi lỗi tải là đã gửi. */
+  taiTienTrinh(): void {
+    const don = this.donXemTienTrinh();
+    if (!don) return;
+    this.tienTrinhSubscription?.unsubscribe();
+    this.dangTaiTienTrinh.set(true);
+    this.loiTienTrinh.set('');
+    this.tienTrinhSubscription = this.donTuService.layTienTrinhThongBao(don.id).subscribe({
+      next: ds => { this.tienTrinhThongBao.set(ds); this.dangTaiTienTrinh.set(false); },
+      error: err => {
+        this.loiTienTrinh.set(err.error?.message || 'Chưa tải được trạng thái thông báo. Vui lòng cập nhật lại.');
+        this.dangTaiTienTrinh.set(false);
+      }
+    });
+  }
+
+  /** Yêu cầu phục hồi bước đang chờ; 202 chỉ xác nhận tiếp nhận, không có nghĩa người duyệt đã nhận tin. */
+  thuLaiTienTrinh(t: TienTrinhThongBaoResponse): void {
+    if (this.dangThuLai()) return;
+    this.dangThuLai.set(true);
+    this.donTuService.thuLaiThongBao(t.donTuId, t.maSuKien).subscribe({
+      next: () => {
+        if (this.donXemTienTrinh()?.id !== t.donTuId) return;
+        this.dangThuLai.set(false);
+        this.taiTienTrinh();
+      },
+      error: err => {
+        if (this.donXemTienTrinh()?.id !== t.donTuId) return;
+        this.dangThuLai.set(false);
+        this.loiTienTrinh.set(err.error?.message || 'Chưa tiếp nhận được yêu cầu thử lại.');
+      }
+    });
+  }
+
+  /** Tên thay đổi đơn hiển thị cho người dùng trong tiến trình. */
+  tenBuocThongBao(hanhDong: string): string {
+    return ({ Tao: 'Nộp đơn', Duyet: 'Duyệt đơn', TuChoi: 'Từ chối đơn', Huy: 'Hủy đơn' } as Record<string, string>)[hanhDong] || hanhDong;
+  }
 
   donTuForm: FormGroup = this.fb.group({
     loaiDon: [0, Validators.required],
@@ -95,6 +156,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     // ✅ NEW: Cleanup subscription
     this.donTuMoiSubscription?.unsubscribe();
+    this.dongTienTrinh();
   }
 
   loadData() {
@@ -165,7 +227,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
     }
     this.donTuService.taoDonTu(req, this.maYeuCau).subscribe({
       next: () => {
-        this.thongBaoService.success('Thành công', 'Tạo đơn thành công. Đơn đã được gửi đến quản lý trực tiếp.');
+        this.thongBaoService.success('Đã lưu đơn', 'Đơn đã được lưu. Mở Tiến trình thông báo để xem xác nhận gửi đến người duyệt.');
         this.closeDrawer();
         this.loadData();
         this.isSubmitting.set(false);
