@@ -44,12 +44,34 @@ export interface PhanTrangResponse<T> {
   soDongTrenTrang: number;
 }
 
+export interface TienTrinhThongBaoResponse {
+  maSuKien: string;
+  donTuId: string;
+  hanhDong: string;
+  trangThai: 'PENDING' | 'COMPLETED';
+  soLanGui: number;
+  ngayTao: string;
+  lanGuiCuoi: string;
+  thongBaoId?: string;
+  ngayHoanTat?: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class DonTuService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/don-tu`;
+
+  /** Tra cứu kết quả gửi thông báo; chưa có xác nhận thì tiếp tục chờ. */
+  layTienTrinhThongBao(id: string): Observable<TienTrinhThongBaoResponse[]> {
+    return this.http.get<TienTrinhThongBaoResponse[]>(`${this.baseUrl}/${id}/tien-trinh-thong-bao`, { withCredentials: true });
+  }
+
+  /** Thử lại bước gửi bằng mã cũ để không tạo trùng đơn hoặc hộp thư. */
+  thuLaiThongBao(id: string, maSuKien: string): Observable<TienTrinhThongBaoResponse> {
+    return this.http.post<TienTrinhThongBaoResponse>(`${this.baseUrl}/${id}/tien-trinh-thong-bao/${maSuKien}/thu-lai`, {}, { withCredentials: true });
+  }
 
   taoDonTu(request: TaoDonTuRequest, maYeuCau?: string): Observable<DonTuResponse> {
     const headers = new HttpHeaders(maYeuCau ? { 'Idempotency-Key': maYeuCau } : {});
