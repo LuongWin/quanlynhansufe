@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -35,6 +35,7 @@ export interface DonTuResponse {
   ngayDuyet?: string;
   ghiChuCuaNguoiDuyet?: string;
   ngayTao: string;
+  phienBan?: string;
 }
 
 export interface PhanTrangResponse<T> {
@@ -50,8 +51,9 @@ export class DonTuService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/don-tu`;
 
-  taoDonTu(request: TaoDonTuRequest): Observable<DonTuResponse> {
-    return this.http.post<DonTuResponse>(`${this.baseUrl}/tao-moi`, request, { withCredentials: true });
+  taoDonTu(request: TaoDonTuRequest, maYeuCau?: string): Observable<DonTuResponse> {
+    const headers = new HttpHeaders(maYeuCau ? { 'Idempotency-Key': maYeuCau } : {});
+    return this.http.post<DonTuResponse>(`${this.baseUrl}/tao-moi`, request, { withCredentials: true, headers });
   }
 
   layDanhSachCuaToi(trang: number = 1, soLuong: number = 10): Observable<PhanTrangResponse<DonTuResponse>> {
@@ -64,11 +66,13 @@ export class DonTuService {
     return this.http.get<PhanTrangResponse<DonTuResponse>>(`${this.baseUrl}/cho-duyet`, { params, withCredentials: true });
   }
 
-  duyetDonTu(id: string, request: DuyetDonTuRequest): Observable<DonTuResponse> {
-    return this.http.put<DonTuResponse>(`${this.baseUrl}/${id}/duyet`, request, { withCredentials: true });
+  duyetDonTu(id: string, request: DuyetDonTuRequest, phienBan?: string): Observable<DonTuResponse> {
+    const headers = new HttpHeaders(phienBan ? { 'If-Match': `"${phienBan}"` } : {});
+    return this.http.put<DonTuResponse>(`${this.baseUrl}/${id}/duyet`, request, { withCredentials: true, headers });
   }
 
-  huyDonTu(id: string): Observable<any> {
-    return this.http.put(`${this.baseUrl}/${id}/huy`, {}, { withCredentials: true });
+  huyDonTu(id: string, phienBan?: string): Observable<any> {
+    const headers = new HttpHeaders(phienBan ? { 'If-Match': `"${phienBan}"` } : {});
+    return this.http.put(`${this.baseUrl}/${id}/huy`, {}, { withCredentials: true, headers });
   }
 }

@@ -24,6 +24,7 @@ import { environment } from '../../../environments/environment';
 })
 export class TongQuanComponent implements OnInit, OnDestroy {
   readonly chiNhanSu = environment.chiNhanSu;
+  readonly moNghiPhep = environment.moNghiPhep;
   private http = inject(HttpClient);
   private authService = inject(XacThucService);
   private authStore = inject(XacThucStore);

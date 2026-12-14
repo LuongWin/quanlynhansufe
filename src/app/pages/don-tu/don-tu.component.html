@@ -31,6 +31,7 @@
 
     <!-- Content -->
     <div class="p-6">
+      <p *ngIf="loiTaiDuLieu()" role="alert" class="mb-4 text-error">{{ loiTaiDuLieu() }}</p>
       <!-- Loading State -->
       <div *ngIf="isLoading()" class="py-12 flex flex-col items-center justify-center gap-3">
         <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -62,7 +63,7 @@
                   <br><span class="text-xs text-on-surface-variant">({{ item.soNgayNghi }} ngày)</span>
                 </td>
                 <td class="px-6 py-4 text-sm text-on-surface max-w-xs truncate" [title]="item.lyDo">{{ item.lyDo }}</td>
-                <td class="px-6 py-4 text-sm text-on-surface">{{ item.tenNguoiDuyet || 'Tự động duyệt' }}</td>
+                <td class="px-6 py-4 text-sm text-on-surface">{{ item.tenNguoiDuyet || 'Chưa xác định' }}</td>
                 <td class="px-6 py-4">
                   <span class="badge" [ngClass]="getTrangThaiBadge(item.trangThaiDon).class">
                     {{ getTrangThaiBadge(item.trangThaiDon).label }}

@@ -54,6 +54,9 @@ export class DonTuComponent implements OnInit, OnDestroy {
   
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
+  loiTaiDuLieu = signal('');
+  private maYeuCau = '';
+  private noiDungDaGui = '';
   
   isDrawerOpen = signal(false);
   isDuyetDrawerOpen = signal(false);
@@ -96,6 +99,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
 
   loadData() {
     this.isLoading.set(true);
+    this.loiTaiDuLieu.set('');
     if (this.activeTab() === 'cua-toi') {
       this.donTuService.layDanhSachCuaToi(1, 100).subscribe({
         next: (res) => {
@@ -104,6 +108,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error(err);
+          this.loiTaiDuLieu.set(err.error?.message || 'Không tải được đơn nghỉ phép. Vui lòng thử lại.');
           this.isLoading.set(false);
         }
       });
@@ -115,6 +120,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error(err);
+          this.loiTaiDuLieu.set(err.error?.message || 'Không tải được đơn chờ duyệt. Vui lòng thử lại.');
           this.isLoading.set(false);
         }
       });
@@ -128,6 +134,8 @@ export class DonTuComponent implements OnInit, OnDestroy {
 
   // ---- Đơn của tôi ----
   openAddDrawer() {
+    this.maYeuCau = '';
+    this.noiDungDaGui = '';
     this.donTuForm.reset({ loaiDon: 0 });
     this.isDrawerOpen.set(true);
   }
@@ -150,7 +158,12 @@ export class DonTuComponent implements OnInit, OnDestroy {
       lyDo: formValue.lyDo
     };
 
-    this.donTuService.taoDonTu(req).subscribe({
+    const noiDung = JSON.stringify(req);
+    if (!this.maYeuCau || noiDung !== this.noiDungDaGui) {
+      this.maYeuCau = crypto.randomUUID();
+      this.noiDungDaGui = noiDung;
+    }
+    this.donTuService.taoDonTu(req, this.maYeuCau).subscribe({
       next: () => {
         this.thongBaoService.success('Thành công', 'Tạo đơn thành công. Đơn đã được gửi đến quản lý trực tiếp.');
         this.closeDrawer();
@@ -167,7 +180,8 @@ export class DonTuComponent implements OnInit, OnDestroy {
 
   huyDon(id: string) {
     if (!confirm('Bạn có chắc chắn muốn hủy đơn này?')) return;
-    this.donTuService.huyDonTu(id).subscribe({
+    const phienBan = this.danhSachCuaToi().find(don => don.id === id)?.phienBan;
+    this.donTuService.huyDonTu(id, phienBan).subscribe({
       next: () => {
         this.thongBaoService.success('Thành công', 'Hủy đơn thành công');
         this.loadData();
@@ -203,7 +217,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
       ghiChu: formValue.ghiChu
     };
 
-    this.donTuService.duyetDonTu(don.id, req).subscribe({
+    this.donTuService.duyetDonTu(don.id, req, don.phienBan).subscribe({
       next: () => {
         this.thongBaoService.success('Thành công', 'Đã xử lý đơn thành công');
         this.closeDuyetDrawer();
