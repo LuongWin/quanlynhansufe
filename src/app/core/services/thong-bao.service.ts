@@ -30,11 +30,11 @@ export class ThongBaoService {
   toasts = signal<ToastMessage[]>([]);
   private counter = 0;
 
-  // ✅ NEW: SignalR for notifications
+  // SignalR for notifications
   private hubUrl = environment.apiUrl.replace('/api', '/thongbaohub');
   private hubConnection: signalR.HubConnection | null = null;
   
-  // ✅ Subject để broadcast sự kiện đơn từ mới
+  // Subject để broadcast sự kiện đơn từ mới
   private donTuMoiSource = new Subject<DonTuMoiEvent>();
   public donTuMoi$ = this.donTuMoiSource.asObservable();
 

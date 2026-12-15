@@ -19,7 +19,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
   private authStore = inject(XacThucStore);
   private fb = inject(FormBuilder);
 
-  // ✅ NEW: Subscription cho sự kiện đơn từ mới
+  // Subscription cho sự kiện đơn từ mới
   private donTuMoiSubscription: Subscription | null = null;
 
   vaiTro = computed(() => this.authStore.currentUser()?.vaiTro || '');
@@ -139,7 +139,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadData();
     
-    // ✅ NEW: Subscribe đến sự kiện đơn từ mới từ SignalR
+    // Subscribe đến sự kiện đơn từ mới từ SignalR
     this.donTuMoiSubscription = this.thongBaoService.donTuMoi$.subscribe((event) => {
       console.log('🔔 [DonTuComponent] Nhận sự kiện đơn từ mới:', event);
       
@@ -154,7 +154,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // ✅ NEW: Cleanup subscription
+    // Cleanup subscription
     this.donTuMoiSubscription?.unsubscribe();
     this.dongTienTrinh();
   }

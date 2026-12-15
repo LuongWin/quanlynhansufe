@@ -205,7 +205,7 @@ export class NhanVienComponent implements OnInit {
 
   isUser = computed(() => !this.isAdmin() && !this.isManager() && !this.isHR());
 
-  // ✅ Tên phòng ban của Trưởng phòng
+  // Tên phòng ban của Trưởng phòng
   tenPhongBanCuaManager = computed(() => {
     const pbId = this.authStore.currentUser()?.phongBanId;
     if (!pbId) return this.authStore.currentUser()?.tenPhongBan || 'Phòng ban của bạn';
@@ -213,7 +213,7 @@ export class NhanVienComponent implements OnInit {
     return pb ? pb.tenPhongBan : (this.authStore.currentUser()?.tenPhongBan || 'Phòng ban của bạn');
   });
 
-  // ✅ Danh sách chức vụ khả dụng (Trưởng phòng chỉ được chọn chức vụ cấp dưới)
+  // Danh sách chức vụ khả dụng (Trưởng phòng chỉ được chọn chức vụ cấp dưới)
   danhSachChucVuKhaDung = computed(() => {
     const all = this.danhSachChucVu();
     if (this.isAdmin()) return all;
@@ -234,7 +234,7 @@ export class NhanVienComponent implements OnInit {
     return all;
   });
 
-  // ✅ Computed signal to check if manager can manage this employee
+  // Computed signal to check if manager can manage this employee
   // Department managers can only manage employees in their department
   isTruongPhongCurrentUser = computed(() => this.authStore.currentUser()?.phongBanId ? true : false);
   
@@ -253,7 +253,7 @@ export class NhanVienComponent implements OnInit {
   });
 
   coQuyenCapTaiKhoan(): boolean {
-    // ✅ FIXED: Manager can now create/edit accounts in their department
+    // Manager can now create/edit accounts in their department
     return this.isAdmin() || this.isManager();
   }
 
@@ -541,7 +541,7 @@ export class NhanVienComponent implements OnInit {
   }
 
   editAccount(account: NhanVienDto) {
-    // ✅ NEW: Check if manager can edit this employee
+    // Check if manager can edit this employee
     if (this.isManager() && !this.canManageEmployee()) {
       const managerDepartment = this.authStore.currentUser()?.phongBanId;
       if (account.phongBanId !== managerDepartment) {
@@ -721,7 +721,7 @@ export class NhanVienComponent implements OnInit {
       return;
     }
 
-    // ✅ NEW: Add permission validation for department managers
+    // Add permission validation for department managers
     if (this.isManager()) {
       const selectedDepartment = this.registerForm.get('phongBanId')?.value;
       const currentUserDepartment = this.authStore.currentUser()?.phongBanId;
