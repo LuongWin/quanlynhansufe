@@ -4,15 +4,19 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { ThongBaoChungDto } from './thong-bao-chung.dto';
 import { QuanLyThongBaoService, LoaiDoiTuongNhan, GuiThongBaoRequest } from '../../../core/services/quan-ly-thong-bao.service';
 import { ThongBaoService } from '../../../core/services/thong-bao.service';
+import { TepDinhKemComponent } from '../tep-dinh-kem/tep-dinh-kem.component';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-bang-thong-bao',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TepDinhKemComponent],
   templateUrl: './bang-thong-bao.component.html',
   styleUrl: './bang-thong-bao.component.css'
 })
 export class BangThongBaoComponent {
+  readonly apiUrl = environment.apiUrl;
+  thongBaoXemTep: ThongBaoChungDto | null = null;
   private fb = inject(FormBuilder);
   private quanLyThongBaoService = inject(QuanLyThongBaoService);
   private toastService = inject(ThongBaoService);

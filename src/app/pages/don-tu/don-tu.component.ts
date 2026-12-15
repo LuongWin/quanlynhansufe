@@ -5,15 +5,20 @@ import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest, TienTr
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { Subscription } from 'rxjs';
+import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
+import { environment } from '../../../environments/environment';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-don-tu',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, PageHeaderComponent, TepDinhKemComponent],
   templateUrl: './don-tu.component.html',
   styleUrl: './don-tu.component.css'
 })
 export class DonTuComponent implements OnInit, OnDestroy {
+  readonly apiUrl = environment.apiUrl;
+  donXemTep = signal<DonTuResponse | null>(null);
   private donTuService = inject(DonTuService);
   private thongBaoService = inject(ThongBaoService);
   private authStore = inject(XacThucStore);
@@ -226,8 +231,9 @@ export class DonTuComponent implements OnInit, OnDestroy {
       this.noiDungDaGui = noiDung;
     }
     this.donTuService.taoDonTu(req, this.maYeuCau).subscribe({
-      next: () => {
+      next: (don) => {
         this.thongBaoService.success('Đã lưu đơn', 'Đơn đã được lưu. Mở Tiến trình thông báo để xem xác nhận gửi đến người duyệt.');
+        this.donXemTep.set(don);
         this.closeDrawer();
         this.loadData();
         this.isSubmitting.set(false);

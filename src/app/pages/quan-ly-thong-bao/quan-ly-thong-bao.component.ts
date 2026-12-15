@@ -1,20 +1,30 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { QuanLyThongBaoService, LoaiDoiTuongNhan, GuiThongBaoRequest, ThongBaoLichSuDto, ThongBaoCaNhanDto } from '../../core/services/quan-ly-thong-bao.service';
-import { PhongBanService } from '../../core/services/phong-ban.service';
+import { PhongBan, PhongBanService } from '../../core/services/phong-ban.service';
 import { DuAnService } from '../../core/services/du-an.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
+import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
+import { environment } from '../../../environments/environment';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
 @Component({
   selector: 'app-quan-ly-thong-bao',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, PageHeaderComponent, TepDinhKemComponent],
   templateUrl: './quan-ly-thong-bao.component.html',
 })
 export class QuanLyThongBaoComponent implements OnInit {
+  readonly apiUrl = environment.apiUrl;
+
+  moTinDaGui(tin: ThongBaoLichSuDto): void {
+    this.thongBaoDangXem = { id: tin.id, thongBaoId: tin.id, tieuDe: tin.tieuDe, noiDung: tin.noiDung,
+      ngayTao: tin.thoiGianGui, daDoc: true, tenNguoiGui: 'Bạn' };
+    this.moRongModalThongBao = false;
+  }
   private fb = inject(FormBuilder);
   private quanLyThongBaoService = inject(QuanLyThongBaoService);
   private phongBanService = inject(PhongBanService);
@@ -29,6 +39,12 @@ export class QuanLyThongBaoComponent implements OnInit {
   get coQuyenPhongBan(): boolean {
     return this.coQuyenCongTy || (this.xacThuc.currentUser()?.vaiTro || '').toUpperCase().split(',').includes('MANAGER');
   }
+
+  tabDangChon: 'hop-thu' | 'phat-tin' = 'hop-thu';
+  tuKhoaDoiTuong = '';
+  thongBaoDangXem: ThongBaoCaNhanDto | null = null;
+  moRongModalThongBao = false;
+
   hopThu: ThongBaoCaNhanDto[] = [];
   trangHopThu = 1;
   tongTrangHopThu = 0;
@@ -40,12 +56,12 @@ export class QuanLyThongBaoComponent implements OnInit {
 
   form: FormGroup;
   loaiDoiTuong = LoaiDoiTuongNhan;
-  
-  danhSachPhongBan: any[] = [];
+
+  danhSachPhongBan: PhongBan[] = [];
   danhSachDuAn: any[] = [];
-  
+
   lichSuGui: ThongBaoLichSuDto[] = [];
-  
+
   dangGui = false;
   dangTaiLichSu = false;
 
@@ -63,10 +79,11 @@ export class QuanLyThongBaoComponent implements OnInit {
     this.TaiHopThu();
     if (!this.coQuyenCongTy) this.layDanhSachDuAn();
     this.layLichSuGui();
-    
+
     // Subscribe to changes in loaiDoiTuong to fetch necessary data
     this.form.get('loaiDoiTuong')?.valueChanges.subscribe(value => {
       this.loiDanhMuc = '';
+      this.tuKhoaDoiTuong = '';
       this.form.patchValue({ doiTuongIds: [] }); // Reset selection when changing type
       if (value === LoaiDoiTuongNhan.PhongBan && this.danhSachPhongBan.length === 0) {
         this.layDanhSachPhongBan();
@@ -76,8 +93,68 @@ export class QuanLyThongBaoComponent implements OnInit {
     });
   }
 
+  /// <summary>Chuyển giữa tab Hộp thư cá nhân và tab Phát thông báo.</summary>
+  chonTab(tab: 'hop-thu' | 'phat-tin'): void {
+    this.tabDangChon = tab;
+    if (tab === 'phat-tin') {
+      const loai = this.form.get('loaiDoiTuong')?.value;
+      if (loai === LoaiDoiTuongNhan.PhongBan && this.danhSachPhongBan.length === 0) {
+        this.layDanhSachPhongBan();
+      } else if (loai === LoaiDoiTuongNhan.DuAn && this.danhSachDuAn.length === 0) {
+        this.layDanhSachDuAn();
+      }
+    }
+  }
+
+  /// <summary>Lọc danh sách phòng ban theo từ khóa tìm nhanh.</summary>
+  get danhSachPhongBanLoc(): PhongBan[] {
+    const kw = this.tuKhoaDoiTuong.trim().toLowerCase();
+    if (!kw) return this.danhSachPhongBan;
+    return this.danhSachPhongBan.filter(pb => (pb.tenPhongBan || '').toLowerCase().includes(kw));
+  }
+
+  /// <summary>Lọc danh sách dự án theo từ khóa tìm nhanh.</summary>
+  get danhSachDuAnLoc(): any[] {
+    const kw = this.tuKhoaDoiTuong.trim().toLowerCase();
+    if (!kw) return this.danhSachDuAn;
+    return this.danhSachDuAn.filter(da => (da.tenDuAn || '').toLowerCase().includes(kw));
+  }
+
+  /// <summary>Kiểm tra một phòng ban hoặc dự án có đang được chọn nhận tin hay không.</summary>
+  laDoiTuongDuocChon(id: string): boolean {
+    const ids: string[] = this.form.get('doiTuongIds')?.value || [];
+    return ids.includes(id);
+  }
+
+  /// <summary>Bật/tắt chọn một phòng ban hoặc dự án nhận thông báo.</summary>
+  chuyenChonDoiTuong(id: string): void {
+    const ids: string[] = [...(this.form.get('doiTuongIds')?.value || [])];
+    const idx = ids.indexOf(id);
+    if (idx >= 0) {
+      ids.splice(idx, 1);
+    } else {
+      ids.push(id);
+    }
+    this.form.patchValue({ doiTuongIds: ids });
+  }
+
+  /// <summary>Chọn toàn bộ đối tượng đang hiển thị theo bộ lọc hiện tại.</summary>
+  chonTatCaDoiTuong(danhSach: Array<{ id: string }>): void {
+    this.form.patchValue({ doiTuongIds: danhSach.map(x => x.id) });
+  }
+
+  /// <summary>Bỏ chọn toàn bộ đối tượng nhận.</summary>
+  boChonTatCaDoiTuong(): void {
+    this.form.patchValue({ doiTuongIds: [] });
+  }
+
+  /// <summary>Đếm số đối tượng đã chọn hiện tại.</summary>
+  get soDoiTuongDaChon(): number {
+    return (this.form.get('doiTuongIds')?.value || []).length;
+  }
+
   layDanhSachPhongBan() {
-    this.phongBanService.layDanhSachPhongBan(1, 100).subscribe({
+    this.phongBanService.layDanhSachPhongBan().subscribe({
       next: (res) => {
         this.danhSachPhongBan = res.danhSach;
         this.loiDanhMuc = '';
@@ -89,7 +166,7 @@ export class QuanLyThongBaoComponent implements OnInit {
   layDanhSachDuAn() {
     this.duAnService.layDanhSachDuAn().subscribe({
       next: (res) => {
-        this.danhSachDuAn = res.filter(d => ['pm','projectmanager','teamlead'].includes((d.currentUserRole || '').toLowerCase()));
+        this.danhSachDuAn = res.filter(d => ['pm', 'projectmanager', 'teamlead'].includes((d.currentUserRole || '').toLowerCase()));
         this.loiDanhMuc = '';
       },
       error: () => this.loiDanhMuc = 'Không tải được danh sách dự án. Hãy chọn lại để thử.'
@@ -104,7 +181,7 @@ export class QuanLyThongBaoComponent implements OnInit {
         this.lichSuGui = res.danhSach;
         this.dangTaiLichSu = false;
       },
-      error: (err) => {
+      error: () => {
         this.loiLichSu = 'Không tải được lịch sử gửi.';
         this.dangTaiLichSu = false;
       }
@@ -115,7 +192,7 @@ export class QuanLyThongBaoComponent implements OnInit {
     if (this.form.invalid || this.dangGui) return;
 
     const request: GuiThongBaoRequest = this.form.value;
-    
+
     // Validation
     if (request.loaiDoiTuong !== LoaiDoiTuongNhan.ToanCongTy && (!request.doiTuongIds || request.doiTuongIds.length === 0)) {
       this.toastService.error('Lỗi', 'Vui lòng chọn ít nhất một đối tượng nhận.');
@@ -124,9 +201,12 @@ export class QuanLyThongBaoComponent implements OnInit {
 
     this.dangGui = true;
     this.quanLyThongBaoService.guiThongBao(request).subscribe({
-      next: () => {
+      next: (ketQua) => {
         this.toastService.success('Thành công', 'Đã gửi thông báo thành công.');
+        this.moTinDaGui({ id: ketQua.id, tieuDe: request.tieuDe, noiDung: request.noiDung,
+          thoiGianGui: new Date().toISOString(), soNguoiNhan: ketQua.soNguoiNhan });
         this.form.reset({ loaiDoiTuong: this.coQuyenCongTy ? LoaiDoiTuongNhan.ToanCongTy : LoaiDoiTuongNhan.DuAn, doiTuongIds: [] });
+        this.tuKhoaDoiTuong = '';
         this.dangGui = false;
         this.layLichSuGui(); // Refresh history
       },
@@ -136,6 +216,7 @@ export class QuanLyThongBaoComponent implements OnInit {
       }
     });
   }
+
   /// <summary>Tải hộp thư cá nhân và phân trang; giữ lỗi hiển thị để người dùng thử lại.</summary>
   TaiHopThu(trang: number = this.trangHopThu): void {
     this.dangTaiHopThu = true; this.loiHopThu = ''; this.trangHopThu = trang;
@@ -155,6 +236,21 @@ export class QuanLyThongBaoComponent implements OnInit {
       next: () => { this.TaiHopThu(); this.toastService.ThongBaoTrangThaiDaDoc(); },
       error: () => this.toastService.error('Lỗi', 'Chưa đánh dấu được thông báo đã đọc.')
     });
+  }
+
+  /// <summary>Mở hộp thoại đọc đầy đủ thông báo từ hộp thư và đánh dấu đã đọc nếu cần.</summary>
+  MoChiTietTin(tin: ThongBaoCaNhanDto): void {
+    this.moRongModalThongBao = false;
+    this.thongBaoDangXem = tin;
+    if (!tin.daDoc) {
+      this.DocTin(tin);
+    }
+  }
+
+  /// <summary>Đóng hộp thoại chi tiết thông báo.</summary>
+  DongChiTietTin(): void {
+    this.thongBaoDangXem = null;
+    this.moRongModalThongBao = false;
   }
 
   /// <summary>Đánh dấu tất cả tin cá nhân, không đổi hộp thư của tài khoản khác.</summary>

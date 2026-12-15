@@ -1,295 +1,382 @@
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
-  
-  <section class="bg-white rounded-2xl border border-slate-200 p-6 mb-8" aria-label="Hộp thư của tôi">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <h2 class="text-xl font-bold">Hộp thư của tôi <span class="text-sm text-slate-500">({{ tongTin }} tin)</span></h2>
-      <div class="flex gap-3">
-        <button type="button" (click)="TaiHopThu()" class="text-emerald-700 font-semibold">Tải lại</button>
-        <button type="button" (click)="DocTatCa()" class="text-emerald-700 font-semibold">Đọc tất cả</button>
-      </div>
+<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+
+  <app-page-header
+    title="Thông báo"
+    description="Theo dõi hộp thư nội bộ và phát hành bản tin theo phạm vi tổ chức.">
+    <button *ngIf="tabDangChon === 'hop-thu'"
+            type="button"
+            (click)="TaiHopThu()"
+            [disabled]="dangTaiHopThu"
+            class="btn-secondary btn-md">
+      <span class="material-symbols-outlined text-[16px]" [class.animate-spin]="dangTaiHopThu">refresh</span>
+      <span>Tải lại</span>
+    </button>
+    <button *ngIf="tabDangChon === 'hop-thu' && tongTin > 0"
+            type="button"
+            (click)="DocTatCa()"
+            class="btn-secondary btn-md">
+      Đánh dấu tất cả đã đọc
+    </button>
+  </app-page-header>
+
+  <section class="enterprise-panel overflow-hidden">
+
+    <!-- Thanh Tab phẳng -->
+    <div class="px-5 border-b border-outline-variant bg-surface-container-low flex items-center gap-6">
+      <button type="button"
+              (click)="chonTab('hop-thu')"
+              class="py-3 text-sm border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer"
+              [ngClass]="tabDangChon === 'hop-thu' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span>Hộp thư của tôi</span>
+        <span class="font-mono text-xs text-outline tabular-nums">({{ tongTin }})</span>
+      </button>
+
+      <button type="button"
+              (click)="chonTab('phat-tin')"
+              class="py-3 text-sm border-b-2 transition-colors cursor-pointer"
+              [ngClass]="tabDangChon === 'phat-tin' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        Phát thông báo &amp; Lịch sử
+      </button>
     </div>
-    <p *ngIf="dangTaiHopThu" role="status" class="py-4 text-slate-500">Đang tải hộp thư...</p>
-    <p *ngIf="loiHopThu" role="alert" class="py-3 text-red-700">{{ loiHopThu }}</p>
-    <p *ngIf="!dangTaiHopThu && !loiHopThu && hopThu.length === 0" class="py-5 text-slate-500">Chưa có thông báo.</p>
-    <article *ngFor="let tin of hopThu" class="border rounded-xl p-4 mb-3"
-      [ngClass]="tin.daDoc ? 'border-slate-100' : 'border-emerald-200 bg-emerald-50'">
-      <div class="flex justify-between gap-4">
-        <h3 class="font-bold text-slate-900">{{ tin.tieuDe }}</h3>
-        <span class="text-xs text-slate-500 whitespace-nowrap">{{ tin.ngayTao | date:'dd/MM/yyyy HH:mm' }}</span>
-      </div>
-      <p class="text-sm text-slate-700 whitespace-pre-wrap mt-2">{{ tin.noiDung }}</p>
-      <div class="flex justify-between items-center mt-3 gap-3 text-xs">
-        <span class="text-slate-500">{{ tin.tenNguoiGui || 'Hệ thống' }}</span>
-        <button *ngIf="!tin.daDoc" type="button" (click)="DocTin(tin)" class="font-bold text-emerald-700">Đánh dấu đã đọc</button>
-        <span *ngIf="tin.daDoc" class="text-slate-500">Đã đọc</span>
-      </div>
-    </article>
-    <div *ngIf="tongTrangHopThu > 1" class="flex justify-end items-center gap-4 mt-4 text-sm">
-      <button type="button" [disabled]="trangHopThu <= 1 || dangTaiHopThu" (click)="TaiHopThu(trangHopThu - 1)">Trang trước</button>
-      <span>Trang {{ trangHopThu }} / {{ tongTrangHopThu }}</span>
-      <button type="button" [disabled]="trangHopThu >= tongTrangHopThu || dangTaiHopThu" (click)="TaiHopThu(trangHopThu + 1)">Trang sau</button>
-    </div>
-  </section>
-  <p *ngIf="loiLichSu" role="alert" class="mb-4 text-red-700">{{ loiLichSu }}</p>
-  <!-- Banner Header với sắc màu thương hiệu TECAPRO (Emerald Green & Terracotta Copper) -->
-  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white p-6 sm:p-8 shadow-xl border border-emerald-600/30 mb-8">
-    <!-- Họa tiết bóng quả cầu trang trí nền -->
-    <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-    <div class="absolute right-20 -top-12 w-48 h-48 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
-    
-    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-200 border border-white/20 text-xs font-bold tracking-widest uppercase mb-3 shadow-sm">
-          <span class="material-symbols-outlined text-[16px] text-amber-300">star</span>
-          HRM CORE • NOTIFICATION HUB
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-          Trung Tâm Thông Báo Tập Trung
-        </h1>
-        <p class="text-emerald-100/90 text-sm mt-1.5 font-medium max-w-2xl leading-relaxed">
-          Gửi bản tin nội bộ, theo dõi hộp thư và cập nhật thông báo trực tiếp.
-        </p>
+
+    <!-- TAB 1: HỘP THƯ CỦA TÔI -->
+    <div *ngIf="tabDangChon === 'hop-thu'" aria-label="Hộp thư của tôi">
+      <div *ngIf="dangTaiHopThu" role="status" class="py-10 text-center text-xs text-on-surface-variant">
+        Đang tải hộp thư...
       </div>
 
-      <div class="hidden md:flex items-center gap-3 bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/15">
-        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center font-bold">
-          <span class="material-symbols-outlined text-[24px]">campaign</span>
-        </div>
-        <div>
-          <p class="text-xs text-emerald-100 font-medium">Trạng thái phát tin</p>
-          <p class="text-sm font-bold text-white flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Sẵn sàng kết nối
-          </p>
-        </div>
+      <div *ngIf="loiHopThu" role="alert"
+           class="m-4 px-3.5 py-2.5 bg-error-container text-on-error-container border border-error/25 rounded-md text-[13px]">
+        {{ loiHopThu }}
       </div>
-    </div>
-  </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    
-    <!-- Left Column: Form Soạn Thông Báo (Tối ưu giao diện TECAPRO) -->
-    <div class="lg:col-span-2">
-      <div class="bg-white rounded-3xl shadow-lg border border-slate-100 overflow-hidden">
-        
-        <!-- Header Thanh tác vụ -->
-        <div class="px-7 py-4.5 bg-gradient-to-r from-emerald-50/90 via-slate-50 to-amber-50/50 border-b border-slate-100 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-[#009a44] text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
-              <span class="material-symbols-outlined text-[20px]">edit_note</span>
+      <div *ngIf="!dangTaiHopThu && !loiHopThu && hopThu.length === 0"
+           class="py-12 px-4 text-center text-[13px] text-on-surface-variant">
+        Bạn chưa có thông báo nào trong hộp thư.
+      </div>
+
+      <div *ngIf="!dangTaiHopThu && hopThu.length > 0" class="divide-y divide-outline-variant/70">
+        <article *ngFor="let tin of hopThu"
+                 (click)="MoChiTietTin(tin)"
+                 class="px-4 py-3 flex items-start gap-3 transition-colors hover:bg-surface-container-low/60 cursor-pointer"
+                 [ngClass]="!tin.daDoc ? 'bg-primary-container/25' : 'bg-surface'">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                [ngClass]="!tin.daDoc ? 'bg-primary' : 'bg-transparent'"></span>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="text-sm text-on-surface"
+                  [ngClass]="!tin.daDoc ? 'font-semibold' : 'font-medium text-on-surface-variant'">
+                {{ tin.tieuDe }}
+              </h3>
+              <span class="font-mono text-xs text-outline tabular-nums whitespace-nowrap">
+                {{ tin.ngayTao | date:'dd/MM/yyyy HH:mm' }}
+              </span>
             </div>
-            <div>
-              <h2 class="font-bold text-slate-800 text-base">Soạn văn bản thông báo</h2>
-              <p class="text-xs text-slate-500 font-medium">Nhập thông tin chi tiết và chọn kênh phát tin tương ứng</p>
-            </div>
-          </div>
-        </div>
-        
-        <form [formGroup]="form" (ngSubmit)="guiThongBao()" class="p-7 space-y-6">
-          
-          <!-- Audience Selection (Thẻ bấm chọn với phong cách TECAPRO Green & Copper Accent) -->
-          <div>
-            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-3.5 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-[#009a44]">track_changes</span>
-              1. Chọn Phạm vi phát thông báo <span class="text-red-500">*</span>
-            </label>
-            
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              
-              <!-- Option 1: Toàn công ty -->
-              <label *ngIf="coQuyenCongTy" class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
-                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
-                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.ToanCongTy" class="sr-only">
-                <div class="flex items-start gap-3.5 w-full">
-                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
-                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
-                    <span class="material-symbols-outlined text-[22px]">corporate_fare</span>
-                  </div>
-                  <div>
-                    <span class="block text-sm font-bold text-slate-800">Toàn công ty</span>
-                    <span class="mt-0.5 block text-xs text-slate-500">Tất cả nhân sự</span>
-                  </div>
-                </div>
-                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy">
-                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
-                </div>
-              </label>
 
-              <!-- Option 2: Phòng ban -->
-              <label *ngIf="coQuyenPhongBan" class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
-                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
-                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.PhongBan" class="sr-only">
-                <div class="flex items-start gap-3.5 w-full">
-                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
-                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
-                    <span class="material-symbols-outlined text-[22px]">domain</span>
-                  </div>
-                  <div>
-                    <span class="block text-sm font-bold text-slate-800">Phòng ban</span>
-                    <span class="mt-0.5 block text-xs text-slate-500">Chọn khối phòng</span>
-                  </div>
-                </div>
-                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan">
-                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
-                </div>
-              </label>
-
-              <!-- Option 3: Dự án -->
-              <label class="relative flex cursor-pointer rounded-2xl p-4 transition-all duration-200 select-none"
-                [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn ? 'border-2 border-[#009a44] bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white shadow-md ring-2 ring-emerald-500/20 translate-y-[-2px]' : 'border border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/50 shadow-sm'">
-                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.DuAn" class="sr-only">
-                <div class="flex items-start gap-3.5 w-full">
-                  <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm flex-shrink-0"
-                    [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn ? 'bg-[#009a44] text-white shadow-emerald-600/30' : 'bg-slate-100 text-slate-500'">
-                    <span class="material-symbols-outlined text-[22px]">rocket_launch</span>
-                  </div>
-                  <div>
-                    <span class="block text-sm font-bold text-slate-800">Dự án</span>
-                    <span class="mt-0.5 block text-xs text-slate-500">Nhóm thành viên</span>
-                  </div>
-                </div>
-                <div class="absolute right-3.5 top-3.5 text-[#009a44]" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn">
-                  <span class="material-symbols-outlined text-[22px]">check_circle</span>
-                </div>
-              </label>
-
-            </div>
-          </div>
-
-          <p *ngIf="loiDanhMuc" role="alert" class="text-red-700 text-sm">{{ loiDanhMuc }}</p>
-          <!-- Multi-select Dropdown (Condition based) -->
-          <div class="animate-fade-in" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan">
-            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-[#a04020]">format_list_bulleted</span>
-              Danh sách phòng ban áp dụng <span class="text-red-500">*</span>
-            </label>
-            <select multiple formControlName="doiTuongIds" class="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-inner" style="min-height: 130px;">
-              <option *ngFor="let pb of danhSachPhongBan" [value]="pb.id" class="p-2.5 hover:bg-emerald-100/60 rounded-lg cursor-pointer text-sm font-semibold text-slate-700 my-0.5 transition-colors">
-                🏢 {{ pb.tenPhongBan }}
-              </option>
-            </select>
-            <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5 font-medium">
-              <span class="material-symbols-outlined text-[15px] text-[#009a44]">info</span>
-              Mẹo: Giữ phím <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Ctrl</kbd> hoặc <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Cmd</kbd> để chọn cùng lúc nhiều phòng ban.
+            <p class="text-sm text-on-surface-variant whitespace-pre-wrap mt-1 leading-relaxed">
+              {{ tin.noiDung }}
             </p>
-          </div>
 
-          <div class="animate-fade-in" *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn">
-            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-[#a04020]">format_list_bulleted</span>
-              Danh sách dự án áp dụng <span class="text-red-500">*</span>
-            </label>
-            <select multiple formControlName="doiTuongIds" class="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-inner" style="min-height: 130px;">
-              <option *ngFor="let da of danhSachDuAn" [value]="da.id" class="p-2.5 hover:bg-emerald-100/60 rounded-lg cursor-pointer text-sm font-semibold text-slate-700 my-0.5 transition-colors">
-                🚀 {{ da.tenDuAn }}
-              </option>
-            </select>
-            <p class="mt-2 text-xs text-slate-500 flex items-center gap-1.5 font-medium">
-              <span class="material-symbols-outlined text-[15px] text-[#009a44]">info</span>
-              Mẹo: Giữ phím <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Ctrl</kbd> hoặc <kbd class="px-2 py-0.5 bg-slate-200 border border-slate-300 rounded text-[11px] font-mono text-slate-800 font-bold">Cmd</kbd> để chọn cùng lúc nhiều dự án.
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs">
+              <span class="text-outline">Người gửi: {{ tin.tenNguoiGui || 'Hệ thống' }}</span>
+              <button *ngIf="!tin.daDoc"
+                      type="button"
+                      (click)="$event.stopPropagation(); DocTin(tin)"
+                      class="font-medium text-primary hover:underline cursor-pointer">
+                Đánh dấu đã đọc
+              </button>
+              <span *ngIf="tin.daDoc" class="text-outline">Đã đọc</span>
+            </div>
           </div>
+        </article>
+      </div>
 
-          <!-- Message Content Inputs -->
+      <div *ngIf="tongTrangHopThu > 1"
+           class="px-4 py-2.5 bg-surface-container-low border-t border-outline-variant flex items-center justify-between text-xs text-on-surface-variant">
+        <span class="font-mono tabular-nums">Trang {{ trangHopThu }} / {{ tongTrangHopThu }}</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button"
+                  [disabled]="trangHopThu <= 1 || dangTaiHopThu"
+                  (click)="TaiHopThu(trangHopThu - 1)"
+                  class="btn-secondary btn-sm">
+            Trang trước
+          </button>
+          <button type="button"
+                  [disabled]="trangHopThu >= tongTrangHopThu || dangTaiHopThu"
+                  (click)="TaiHopThu(trangHopThu + 1)"
+                  class="btn-secondary btn-sm">
+            Trang sau
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PHÁT THÔNG BÁO & LỊCH SỬ -->
+    <div *ngIf="tabDangChon === 'phat-tin'"
+         class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant">
+
+      <!-- Cột trái (7 cột): Form soạn thông báo -->
+      <div class="lg:col-span-7 p-5">
+        <h2 class="text-[15px] font-semibold text-on-surface pb-2.5 mb-4 border-b border-outline-variant">
+          Soạn thông báo mới
+        </h2>
+
+        <form [formGroup]="form" (ngSubmit)="guiThongBao()" class="space-y-4">
+
+          <!-- Chọn phạm vi phát tin dạng radio phẳng -->
           <div>
-            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-[#009a44]">title</span>
-              2. Tiêu đề thông báo <span class="text-red-500">*</span>
-            </label>
-            <input type="text" formControlName="tieuDe" class="w-full px-4 py-3 bg-slate-50/40 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-sm" placeholder="Ví dụ: Thông báo v/v Kế hoạch triển khai dự án quý III...">
+            <label class="form-label block mb-1.5">Phạm vi nhận thông báo <span class="text-error">*</span></label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label *ngIf="coQuyenCongTy"
+                     class="flex items-start gap-2.5 p-2.5 rounded-md border cursor-pointer transition-colors"
+                     [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.ToanCongTy ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.ToanCongTy"
+                       class="mt-0.5 text-primary focus:ring-primary/20" />
+                <div>
+                  <span class="block text-[13px] font-medium text-on-surface">Toàn công ty</span>
+                  <span class="block text-[11px] text-on-surface-variant">Tất cả nhân viên</span>
+                </div>
+              </label>
+
+              <label *ngIf="coQuyenPhongBan"
+                     class="flex items-start gap-2.5 p-2.5 rounded-md border cursor-pointer transition-colors"
+                     [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.PhongBan"
+                       class="mt-0.5 text-primary focus:ring-primary/20" />
+                <div>
+                  <span class="block text-[13px] font-medium text-on-surface">Phòng ban</span>
+                  <span class="block text-[11px] text-on-surface-variant">Theo từng đơn vị</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-md border cursor-pointer transition-colors"
+                     [ngClass]="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                <input type="radio" formControlName="loaiDoiTuong" [value]="loaiDoiTuong.DuAn"
+                       class="mt-0.5 text-primary focus:ring-primary/20" />
+                <div>
+                  <span class="block text-[13px] font-medium text-on-surface">Dự án</span>
+                  <span class="block text-[11px] text-on-surface-variant">Thành viên dự án</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <p *ngIf="loiDanhMuc" role="alert" class="text-error text-xs">{{ loiDanhMuc }}</p>
+
+          <!-- Chọn nhiều Phòng ban bằng Checkbox + Lọc nhanh -->
+          <div *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.PhongBan" class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="form-label">
+                Phòng ban áp dụng <span class="text-error">*</span>
+                <span class="font-mono text-outline ml-1">({{ soDoiTuongDaChon }} đã chọn)</span>
+              </label>
+              <div class="flex items-center gap-2 text-xs">
+                <button type="button" (click)="chonTatCaDoiTuong(danhSachPhongBanLoc)" class="text-primary hover:underline cursor-pointer">
+                  Chọn tất cả
+                </button>
+                <span class="text-outline-variant">|</span>
+                <button type="button" (click)="boChonTatCaDoiTuong()" class="text-on-surface-variant hover:underline cursor-pointer">
+                  Bỏ chọn
+                </button>
+              </div>
+            </div>
+
+            <div class="border border-outline-variant rounded-md overflow-hidden">
+              <div class="p-2 border-b border-outline-variant bg-surface-container-low">
+                <input type="text"
+                       [(ngModel)]="tuKhoaDoiTuong"
+                       [ngModelOptions]="{ standalone: true }"
+                       placeholder="Lọc nhanh tên phòng ban..."
+                       class="form-input !py-1 text-xs" />
+              </div>
+              <div class="max-h-44 overflow-y-auto divide-y divide-outline-variant/60 custom-scrollbar">
+                <label *ngFor="let pb of danhSachPhongBanLoc"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] cursor-pointer hover:bg-surface-container-low/60">
+                  <input type="checkbox"
+                         [checked]="laDoiTuongDuocChon(pb.id)"
+                         (change)="chuyenChonDoiTuong(pb.id)"
+                         class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20" />
+                  <span class="text-on-surface flex-1 truncate">{{ pb.tenPhongBan }}</span>
+                </label>
+                <div *ngIf="danhSachPhongBanLoc.length === 0" class="px-3 py-4 text-center text-xs text-outline">
+                  Không có phòng ban phù hợp.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chọn nhiều Dự án bằng Checkbox + Lọc nhanh -->
+          <div *ngIf="form.get('loaiDoiTuong')?.value === loaiDoiTuong.DuAn" class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="form-label">
+                Dự án áp dụng <span class="text-error">*</span>
+                <span class="font-mono text-outline ml-1">({{ soDoiTuongDaChon }} đã chọn)</span>
+              </label>
+              <div class="flex items-center gap-2 text-xs">
+                <button type="button" (click)="chonTatCaDoiTuong(danhSachDuAnLoc)" class="text-primary hover:underline cursor-pointer">
+                  Chọn tất cả
+                </button>
+                <span class="text-outline-variant">|</span>
+                <button type="button" (click)="boChonTatCaDoiTuong()" class="text-on-surface-variant hover:underline cursor-pointer">
+                  Bỏ chọn
+                </button>
+              </div>
+            </div>
+
+            <div class="border border-outline-variant rounded-md overflow-hidden">
+              <div class="p-2 border-b border-outline-variant bg-surface-container-low">
+                <input type="text"
+                       [(ngModel)]="tuKhoaDoiTuong"
+                       [ngModelOptions]="{ standalone: true }"
+                       placeholder="Lọc nhanh tên dự án..."
+                       class="form-input !py-1 text-xs" />
+              </div>
+              <div class="max-h-44 overflow-y-auto divide-y divide-outline-variant/60 custom-scrollbar">
+                <label *ngFor="let da of danhSachDuAnLoc"
+                       class="flex items-center gap-2.5 px-3 py-2 text-[13px] cursor-pointer hover:bg-surface-container-low/60">
+                  <input type="checkbox"
+                         [checked]="laDoiTuongDuocChon(da.id)"
+                         (change)="chuyenChonDoiTuong(da.id)"
+                         class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20" />
+                  <span class="text-on-surface flex-1 truncate">{{ da.tenDuAn }}</span>
+                </label>
+                <div *ngIf="danhSachDuAnLoc.length === 0" class="px-3 py-4 text-center text-xs text-outline">
+                  Bạn chưa quản lý dự án nào phù hợp.
+                </div>
+              </div>
+            </div>
           </div>
 
           <div>
-            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-[#009a44]">article</span>
-              3. Nội dung chi tiết <span class="text-red-500">*</span>
-            </label>
-            <textarea formControlName="noiDung" rows="5" class="w-full px-4 py-3 bg-slate-50/40 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all shadow-sm resize-none" placeholder="Soạn nội dung thông báo đầy đủ gửi tới nhân viên..."></textarea>
+            <label class="form-label block mb-1">Tiêu đề thông báo <span class="text-error">*</span></label>
+            <input type="text"
+                   formControlName="tieuDe"
+                   class="form-input"
+                   placeholder="Ví dụ: Thông báo kế hoạch họp giao ban quý III" />
           </div>
 
-          <!-- Action Button -->
-          <div class="flex justify-end pt-4 border-t border-slate-100">
-            <button type="submit" [disabled]="form.invalid || dangGui"
-              class="px-8 py-3.5 bg-gradient-to-r from-[#009a44] via-emerald-600 to-[#007a36] hover:from-[#00873b] hover:to-[#00692e] text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/40 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-              <span *ngIf="!dangGui" class="material-symbols-outlined text-[20px]">send</span>
-              <span *ngIf="dangGui" class="material-symbols-outlined animate-spin text-[20px]">refresh</span>
-              <span>{{ dangGui ? 'Đang truyền bản tin...' : 'Gửi thông báo ngay' }}</span>
+          <div>
+            <label class="form-label block mb-1">Nội dung chi tiết <span class="text-error">*</span></label>
+            <textarea formControlName="noiDung"
+                      rows="5"
+                      class="form-input resize-y"
+                      placeholder="Nhập nội dung thông báo gửi tới nhân viên..."></textarea>
+          </div>
+
+          <div class="pt-3 border-t border-outline-variant flex justify-end">
+            <button type="submit" [disabled]="form.invalid || dangGui" class="btn-primary btn-md">
+              <span *ngIf="dangGui" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+              <span>{{ dangGui ? 'Đang gửi...' : 'Gửi thông báo' }}</span>
             </button>
           </div>
-
         </form>
       </div>
-    </div>
 
-    <!-- Right Column: History List (Phong cách TECAPRO Terracotta Accent) -->
-    <div class="lg:col-span-1">
-      <div class="bg-white rounded-3xl shadow-lg border border-slate-100 h-full flex flex-col overflow-hidden">
-        
-        <!-- History Header -->
-        <div class="px-6 py-4.5 bg-gradient-to-r from-slate-50 via-amber-50/40 to-slate-50 border-b border-slate-100 flex justify-between items-center">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-amber-100 text-[#a04020] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">history</span>
-            </div>
-            <div>
-              <h3 class="font-bold text-slate-800 text-base leading-tight">Lịch sử phát tin</h3>
-              <p class="text-[11px] text-slate-500 font-medium">Bản tin vừa phát gần đây</p>
-            </div>
-          </div>
-          
-          <button type="button" (click)="layLichSuGui()" [title]="'Cập nhật danh sách'" class="p-2 rounded-xl hover:bg-slate-200/60 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]" [class.animate-spin]="dangTaiLichSu">refresh</span>
+      <!-- Cột phải (5 cột): Lịch sử phát tin phẳng -->
+      <div class="lg:col-span-5 flex flex-col">
+        <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low/60 flex items-center justify-between">
+          <h3 class="text-[15px] font-semibold text-on-surface">Lịch sử phát tin</h3>
+          <button type="button" (click)="layLichSuGui()" [disabled]="dangTaiLichSu" title="Tải lại lịch sử" class="btn-icon">
+            <span class="material-symbols-outlined text-[16px]" [class.animate-spin]="dangTaiLichSu">refresh</span>
           </button>
         </div>
 
-        <!-- History List Content -->
-        <div class="p-5 flex-1 overflow-y-auto max-h-[640px] space-y-3.5 custom-scrollbar">
-          
-          <!-- Loading State -->
-          <div *ngIf="dangTaiLichSu && lichSuGui.length === 0" class="flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
-            <span class="material-symbols-outlined animate-spin text-[#009a44] text-[36px]">refresh</span>
-            <span class="text-xs font-semibold text-slate-500">Đang truy vấn lịch sử gửi...</span>
-          </div>
-
-          <!-- Empty State -->
-          <div *ngIf="!dangTaiLichSu && lichSuGui.length === 0" class="text-center py-16 px-4">
-            <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
-              <span class="material-symbols-outlined text-[32px]">notifications_off</span>
-            </div>
-            <p class="text-sm font-semibold text-slate-600">Chưa có thông báo nào được gửi.</p>
-            <p class="text-xs text-slate-400 mt-1">Các bản tin đã gửi sẽ xuất hiện tại đây.</p>
-          </div>
-
-          <!-- List Items -->
-          <div *ngIf="lichSuGui.length > 0" class="space-y-3">
-            <div *ngFor="let tb of lichSuGui" class="group bg-slate-50/60 hover:bg-white rounded-2xl p-4 border border-slate-100 hover:border-emerald-500/40 hover:shadow-md transition-all duration-200 cursor-pointer border-l-4 border-l-[#009a44]">
-              
-              <div class="flex items-start justify-between gap-2">
-                <h4 class="text-sm font-bold text-slate-800 group-hover:text-[#009a44] transition-colors line-clamp-1 flex-1">
-                  {{ tb.tieuDe }}
-                </h4>
-              </div>
-              
-              <p class="mt-1.5 text-xs text-slate-600 line-clamp-2 leading-relaxed font-normal">
-                {{ tb.noiDung }}
-              </p>
-              
-              <div class="mt-3.5 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs">
-                <span class="inline-flex items-center gap-1.5 text-[#007a36] bg-emerald-100/80 px-2.5 py-1 rounded-full font-bold text-[11px] border border-emerald-200/80">
-                  <span class="material-symbols-outlined text-[14px]">group</span>
-                  {{ tb.soNguoiNhan }} người nhận
-                </span>
-                
-                <span class="text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                  <span class="material-symbols-outlined text-[13px]">schedule</span>
-                  {{ tb.thoiGianGui | date:'dd/MM/yyyy HH:mm' }}
-                </span>
-              </div>
-            </div>
-          </div>
-          
+        <div *ngIf="loiLichSu" role="alert" class="m-3 px-3 py-2 bg-error-container text-on-error-container border border-error/25 rounded-md text-xs">
+          {{ loiLichSu }}
         </div>
+
+        <div class="flex-1 overflow-y-auto max-h-[540px] divide-y divide-outline-variant/70 custom-scrollbar">
+          <div *ngIf="dangTaiLichSu && lichSuGui.length === 0" class="py-10 text-center text-xs text-on-surface-variant">
+            Đang tải lịch sử...
+          </div>
+
+          <div *ngIf="!dangTaiLichSu && lichSuGui.length === 0" class="py-12 px-4 text-center text-sm text-on-surface-variant">
+            Chưa có thông báo nào được gửi.
+          </div>
+
+          <div *ngFor="let tb of lichSuGui" class="px-4 py-3 hover:bg-surface-container-low/50 transition-colors">
+            <button type="button" class="btn-secondary btn-sm float-right ml-2" (click)="moTinDaGui(tb)">Xem / tệp đính kèm</button>
+            <div class="flex items-baseline justify-between gap-2">
+              <h4 class="text-sm font-medium text-on-surface line-clamp-1 flex-1">{{ tb.tieuDe }}</h4>
+              <span class="font-mono text-xs text-outline shrink-0 tabular-nums">
+                {{ tb.thoiGianGui | date:'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+            <p class="mt-1 text-[13px] text-on-surface-variant line-clamp-2 leading-relaxed">
+              {{ tb.noiDung }}
+            </p>
+            <p class="mt-1.5 text-xs font-mono text-on-surface-variant tabular-nums">
+              {{ tb.soNguoiNhan }} người nhận
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- Modal xem chi tiết thông báo trong Hộp thư -->
+<div *ngIf="thongBaoDangXem as tb" class="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6">
+  <div class="modal-overlay" (click)="DongChiTietTin()"></div>
+  <div class="bg-surface rounded-lg shadow-modal border border-outline-variant relative z-50 w-full flex flex-col transition-all duration-200 animate-modal-in"
+       role="dialog"
+       aria-modal="true"
+       [ngClass]="moRongModalThongBao ? 'max-w-4xl max-h-[90vh]' : 'max-w-2xl max-h-[82vh]'">
+
+    <div class="px-6 pt-6 pb-3 flex items-start justify-between gap-4 shrink-0">
+      <div class="min-w-0 flex-1">
+        <h3 class="text-lg font-semibold text-on-surface leading-snug break-words">
+          {{ tb.tieuDe }}
+        </h3>
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface-variant">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[17px] text-outline">person</span>
+            <span>{{ tb.tenNguoiGui || 'Hệ thống' }}</span>
+          </span>
+          <span class="h-3.5 w-px bg-outline-variant"></span>
+          <span class="inline-flex items-center gap-1.5 font-mono text-[13px] tabular-nums">
+            <span class="material-symbols-outlined text-[16px] text-outline">calendar_today</span>
+            <span>{{ tb.ngayTao | date:'dd/MM/yyyy HH:mm' }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0 -mr-1 -mt-1">
+        <button type="button"
+                (click)="moRongModalThongBao = !moRongModalThongBao"
+                [title]="moRongModalThongBao ? 'Thu nhỏ' : 'Mở rộng'"
+                class="btn-icon text-outline hover:text-on-surface">
+          <span class="material-symbols-outlined text-[19px]">
+            {{ moRongModalThongBao ? 'close_fullscreen' : 'open_in_full' }}
+          </span>
+        </button>
+        <button type="button"
+                (click)="DongChiTietTin()"
+                title="Đóng"
+                aria-label="Đóng"
+                class="btn-icon text-outline hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
       </div>
     </div>
 
+    <div class="px-6 py-4 overflow-y-auto flex-1 custom-scrollbar">
+      <p class="text-[15px] text-on-surface leading-relaxed whitespace-pre-wrap break-words">
+        {{ tb.noiDung }}
+      </p>
+      <div class="mt-4">
+        <app-tep-dinh-kem [duongDanApi]="apiUrl + '/thong-bao/' + tb.thongBaoId + '/tep-dinh-kem'"
+          [duongDanQuyen]="apiUrl + '/thong-bao/' + tb.thongBaoId + '/tep-dinh-kem/quyen'">
+        </app-tep-dinh-kem>
+      </div>
+    </div>
+
+    <div class="px-6 pt-3 pb-6 flex justify-center shrink-0">
+      <button type="button" (click)="DongChiTietTin()" class="btn-secondary px-6 py-2 text-sm">
+        Đóng
+      </button>
+    </div>
   </div>
 </div>

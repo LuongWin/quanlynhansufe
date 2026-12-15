@@ -5,15 +5,18 @@ import { GiaoViecService, GiaoViecResponse } from '../../services/giao-viec.serv
 import { DuAnService } from '../../core/services/du-an.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
+import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-giao-viec',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TepDinhKemComponent],
   templateUrl: './giao-viec.component.html',
   styleUrls: ['./giao-viec.component.css']
 })
 export class GiaoViecComponent implements OnInit {
+  readonly apiUrl = environment.apiUrl;
   @Input() duAnId: string = '';
   @Input() isProjectManager: boolean = false;
   @Input() isProjectMember: boolean = true;

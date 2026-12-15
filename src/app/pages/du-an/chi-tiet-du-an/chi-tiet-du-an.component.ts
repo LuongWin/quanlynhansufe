@@ -255,6 +255,7 @@ export class ChiTietDuAnComponent implements OnInit {
       next: (res) => {
         const mappedList = (res.danhSach || []).map(tb => ({
           id: tb.id,
+          thongBaoId: tb.thongBaoId,
           tieuDe: tb.tieuDe,
           noiDung: tb.noiDung,
           thoiGianTao: tb.ngayTao,

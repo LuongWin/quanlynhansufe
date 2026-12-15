@@ -1,238 +1,279 @@
-<div class="max-w-container-max mx-auto w-full px-lg py-xl">
-  <div class="flex items-center justify-between mb-xl">
-    <div>
-      <h1 class="font-headline-lg text-headline-lg text-on-surface font-bold">Quản lý Đơn từ</h1>
-      <p class="text-on-surface-variant text-body-lg">Gửi yêu cầu nghỉ phép, công tác và xét duyệt</p>
-    </div>
-    
-    <button (click)="openAddDrawer()" class="btn-primary btn-md whitespace-nowrap w-full md:w-auto">
-      <span class="material-symbols-outlined">add</span>
-      <span>Tạo Đơn mới</span>
+<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+
+  <app-page-header
+    title="Đơn từ"
+    description="Gửi yêu cầu nghỉ phép, công tác và theo dõi quá trình xét duyệt.">
+    <button type="button" (click)="openAddDrawer()" class="btn-primary btn-md">
+      <span class="material-symbols-outlined text-[17px]">add</span>
+      <span>Tạo đơn mới</span>
     </button>
-  </div>
+  </app-page-header>
 
-  <div class="bg-white rounded-2xl shadow-card overflow-hidden flex flex-col">
-    <!-- Tabs -->
-    <div class="flex border-b border-outline-variant bg-surface-container-low px-4">
-      <button (click)="switchTab('cua-toi')" 
-              class="px-6 py-4 font-bold border-b-2 flex items-center gap-2 transition-all"
-              [ngClass]="activeTab() === 'cua-toi' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-container'">
-        <span class="material-symbols-outlined">receipt_long</span>
-        Đơn của tôi
+  <section class="enterprise-panel overflow-hidden">
+
+    <!-- Tabs phẳng -->
+    <div class="px-5 border-b border-outline-variant bg-surface-container-low flex items-center gap-6">
+      <button type="button"
+              (click)="switchTab('cua-toi')"
+              class="py-3 text-sm border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer"
+              [ngClass]="activeTab() === 'cua-toi' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span>Đơn của tôi</span>
+        <span class="font-mono text-xs text-outline tabular-nums">({{ danhSachCuaToi().length }})</span>
       </button>
+
       <button *ngIf="coQuyenDuyetDon()"
-              (click)="switchTab('cho-duyet')" 
-              class="px-6 py-4 font-bold border-b-2 flex items-center gap-2 transition-all"
-              [ngClass]="activeTab() === 'cho-duyet' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-container'">
-        <span class="material-symbols-outlined">inventory_2</span>
-        Đơn chờ tôi duyệt
+              type="button"
+              (click)="switchTab('cho-duyet')"
+              class="py-3 text-sm border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer"
+              [ngClass]="activeTab() === 'cho-duyet' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+        <span>Đơn chờ tôi duyệt</span>
+        <span class="font-mono text-xs text-outline tabular-nums">({{ danhSachChoDuyet().length }})</span>
       </button>
     </div>
 
-    <!-- Content -->
-    <div class="p-6">
-      <p *ngIf="loiTaiDuLieu()" role="alert" class="mb-4 text-error">{{ loiTaiDuLieu() }}</p>
-      <!-- Loading State -->
-      <div *ngIf="isLoading()" class="py-12 flex flex-col items-center justify-center gap-3">
-        <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-sm text-on-surface-variant font-medium">Đang tải dữ liệu...</p>
+    <div *ngIf="loiTaiDuLieu()" role="alert"
+         class="m-4 px-3.5 py-2.5 bg-error-container text-on-error-container border border-error/25 rounded-md text-[13px]">
+      {{ loiTaiDuLieu() }}
+    </div>
+
+    <div *ngIf="isLoading()" class="py-12 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
+      <span class="material-symbols-outlined text-[24px] animate-spin text-primary">progress_activity</span>
+      <span class="text-xs">Đang tải dữ liệu...</span>
+    </div>
+
+    <!-- TAB 1: ĐƠN CỦA TÔI -->
+    <div *ngIf="!isLoading() && activeTab() === 'cua-toi'" class="overflow-x-auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Loại đơn</th>
+            <th>Thời gian</th>
+            <th>Lý do</th>
+            <th>Người duyệt</th>
+            <th>Trạng thái</th>
+            <th class="text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="danhSachCuaToi().length === 0">
+            <td colspan="6" class="py-10 text-center text-xs text-on-surface-variant">
+              Bạn chưa gửi đơn từ nào.
+            </td>
+          </tr>
+          <tr *ngFor="let item of danhSachCuaToi()">
+            <td class="font-medium text-on-surface whitespace-nowrap">{{ getLoaiDonName(item.loaiDon) }}</td>
+            <td class="whitespace-nowrap">
+              <div class="font-mono text-xs text-on-surface tabular-nums">
+                {{ item.tuNgay | date:'dd/MM/yyyy' }} – {{ item.denNgay | date:'dd/MM/yyyy' }}
+              </div>
+              <div class="text-[11px] text-outline">{{ item.soNgayNghi }} ngày</div>
+            </td>
+            <td class="max-w-xs truncate text-on-surface-variant" [title]="item.lyDo">{{ item.lyDo }}</td>
+            <td class="text-on-surface-variant whitespace-nowrap">{{ item.tenNguoiDuyet || 'Chưa xác định' }}</td>
+            <td class="whitespace-nowrap">
+              <span class="badge" [ngClass]="getTrangThaiBadge(item.trangThaiDon).class">
+                {{ getTrangThaiBadge(item.trangThaiDon).label }}
+              </span>
+            </td>
+            <td class="text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'"
+                        type="button"
+                        (click)="huyDon(item.id)"
+                        class="btn-danger btn-sm">
+                  Hủy đơn
+                </button>
+                <button type="button" (click)="donXemTep.set(item)" class="btn-secondary btn-sm">Tệp đính kèm</button>
+                <button type="button" (click)="moTienTrinh(item)" class="btn-secondary btn-sm">
+                  Tiến trình
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TAB 2: ĐƠN CHỜ DUYỆT -->
+    <div *ngIf="!isLoading() && activeTab() === 'cho-duyet'">
+      <!-- Bộ lọc chức vụ 1 dòng gọn -->
+      <div class="px-4 py-2.5 border-b border-outline-variant bg-surface flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-medium text-on-surface-variant mr-1">Phân loại:</span>
+
+        <button type="button"
+                (click)="chonBoLocChucVu('tat-ca')"
+                class="px-2.5 py-1 rounded border text-xs transition-colors cursor-pointer"
+                [ngClass]="boLocChucVu() === 'tat-ca' ? 'bg-primary-container text-on-primary-container border-primary/30 font-medium' : 'bg-surface text-on-surface-variant border-outline-variant hover:bg-surface-container-low'">
+          Tất cả ({{ danhSachChoDuyet().length }})
+        </button>
+
+        <button type="button"
+                (click)="chonBoLocChucVu('nhan-vien')"
+                class="px-2.5 py-1 rounded border text-xs transition-colors cursor-pointer"
+                [ngClass]="boLocChucVu() === 'nhan-vien' ? 'bg-primary-container text-on-primary-container border-primary/30 font-medium' : 'bg-surface text-on-surface-variant border-outline-variant hover:bg-surface-container-low'">
+          Đơn nhân viên ({{ soLuongDonNhanVien() }})
+        </button>
+
+        <button type="button"
+                (click)="chonBoLocChucVu('quan-ly')"
+                class="px-2.5 py-1 rounded border text-xs transition-colors cursor-pointer"
+                [ngClass]="boLocChucVu() === 'quan-ly' ? 'bg-primary-container text-on-primary-container border-primary/30 font-medium' : 'bg-surface text-on-surface-variant border-outline-variant hover:bg-surface-container-low'">
+          Đơn quản lý / Trưởng phòng ({{ soLuongDonQuanLy() }})
+        </button>
       </div>
 
-      <!-- Tab Của tôi -->
-      <div *ngIf="!isLoading() && activeTab() === 'cua-toi'" class="animate-fadeIn">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-surface-container-low border-y border-outline-variant">
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Loại đơn</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Thời gian</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Lý do</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Người duyệt</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Trạng thái</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngIf="danhSachCuaToi().length === 0">
-                <td colspan="6" class="p-8 text-center text-on-surface-variant">Bạn chưa có đơn nào.</td>
-              </tr>
-              <tr *ngFor="let item of danhSachCuaToi()" class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors duration-200">
-                <td class="px-6 py-4 font-medium text-sm text-on-surface">{{ getLoaiDonName(item.loaiDon) }}</td>
-                <td class="px-6 py-4 text-sm text-on-surface">
-                  {{ item.tuNgay | date:'dd/MM/yyyy' }} - {{ item.denNgay | date:'dd/MM/yyyy' }}
-                  <br><span class="text-xs text-on-surface-variant">({{ item.soNgayNghi }} ngày)</span>
-                </td>
-                <td class="px-6 py-4 text-sm text-on-surface max-w-xs truncate" [title]="item.lyDo">{{ item.lyDo }}</td>
-                <td class="px-6 py-4 text-sm text-on-surface">{{ item.tenNguoiDuyet || 'Chưa xác định' }}</td>
-                <td class="px-6 py-4">
-                  <span class="badge" [ngClass]="getTrangThaiBadge(item.trangThaiDon).class">
-                    {{ getTrangThaiBadge(item.trangThaiDon).label }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-right">
-                  <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'" (click)="huyDon(item.id)" class="btn-danger btn-sm">
-                    Hủy đơn
-                  </button>
-                  <button (click)="moTienTrinh(item)" class="btn-ghost btn-sm">Tiến trình thông báo</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab Chờ duyệt -->
-      <div *ngIf="!isLoading() && activeTab() === 'cho-duyet'" class="animate-fadeIn">
-        
-        <!-- Thanh Button Lọc theo Chức vụ (Nhân viên / Quản lý) -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-surface-container-low p-2.5 rounded-xl border border-outline-variant">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1">
-              <span class="material-symbols-outlined text-[18px] text-primary">filter_alt</span>
-              Lọc theo chức vụ:
-            </span>
-            
-            <!-- Button Tất cả đơn -->
-            <button type="button"
-                    (click)="chonBoLocChucVu('tat-ca')"
-                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-                    [ngClass]="boLocChucVu() === 'tat-ca' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-surface hover:bg-surface-container text-on-surface hover:text-primary'">
-              <span>Tất cả</span>
-              <span class="text-[10px] px-1.5 py-0.2 rounded-full" 
-                    [ngClass]="boLocChucVu() === 'tat-ca' ? 'bg-white/20 text-white' : 'bg-outline-variant/50 text-on-surface-variant'">
-                {{ danhSachChoDuyet().length }}
-              </span>
-            </button>
-
-            <!-- Button Đơn Nhân viên -->
-            <button type="button"
-                    (click)="chonBoLocChucVu('nhan-vien')"
-                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-                    [ngClass]="boLocChucVu() === 'nhan-vien' ? 'bg-blue-600 text-white shadow-sm ring-2 ring-blue-600/20' : 'bg-surface hover:bg-surface-container text-on-surface hover:text-blue-600'">
-              <span class="material-symbols-outlined text-[15px]">person</span>
-              <span>Đơn Nhân viên</span>
-              <span class="text-[10px] px-1.5 py-0.2 rounded-full" 
-                    [ngClass]="boLocChucVu() === 'nhan-vien' ? 'bg-white/20 text-white' : 'bg-outline-variant/50 text-on-surface-variant'">
-                {{ soLuongDonNhanVien() }}
-              </span>
-            </button>
-
-            <!-- Button Đơn Quản lý / Trưởng phòng -->
-            <button type="button"
-                    (click)="chonBoLocChucVu('quan-ly')"
-                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-                    [ngClass]="boLocChucVu() === 'quan-ly' ? 'bg-purple-600 text-white shadow-sm ring-2 ring-purple-600/20' : 'bg-surface hover:bg-surface-container text-on-surface hover:text-purple-600'">
-              <span class="material-symbols-outlined text-[15px]">manage_accounts</span>
-              <span>Đơn Quản lý / Trưởng phòng</span>
-              <span class="text-[10px] px-1.5 py-0.2 rounded-full" 
-                    [ngClass]="boLocChucVu() === 'quan-ly' ? 'bg-white/20 text-white' : 'bg-outline-variant/50 text-on-surface-variant'">
-                {{ soLuongDonQuanLy() }}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-surface-container-low border-y border-outline-variant">
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Người nộp</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Loại đơn</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Thời gian</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Lý do</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Trạng thái</th>
-                <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngIf="danhSachChoDuyetHienThi().length === 0">
-                <td colspan="6" class="p-8 text-center text-on-surface-variant">Không có đơn nào trong danh mục này.</td>
-              </tr>
-              <tr *ngFor="let item of danhSachChoDuyetHienThi()" class="border-b border-outline-variant/30 hover:bg-surface-container-low transition-colors duration-200">
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-2">
-                    <div class="font-bold text-sm text-on-surface">{{ item.tenNhanVien }}</div>
-                    <span *ngIf="item.laQuanLy" class="text-[10px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full border border-purple-200 flex items-center gap-0.5">
-                      <span class="material-symbols-outlined text-[12px]">star</span>
-                      Trưởng phòng / QL
-                    </span>
-                    <span *ngIf="!item.laQuanLy" class="text-[10px] bg-blue-50 text-blue-700 font-medium px-2 py-0.5 rounded-full border border-blue-100">
-                      Nhân viên
-                    </span>
-                  </div>
-                  <div class="text-xs text-on-surface-variant mt-0.5">
-                    {{ item.tenPhongBan }} 
-                    <span *ngIf="item.tenChucVu" class="text-on-surface-variant/80 font-medium">• {{ item.tenChucVu }}</span>
-                  </div>
-                </td>
-                <td class="px-6 py-4 font-medium text-sm text-on-surface">{{ getLoaiDonName(item.loaiDon) }}</td>
-                <td class="px-6 py-4 text-sm text-on-surface">
-                  {{ item.tuNgay | date:'dd/MM/yyyy' }} - {{ item.denNgay | date:'dd/MM/yyyy' }}
-                  <br><span class="text-xs text-on-surface-variant">({{ item.soNgayNghi }} ngày)</span>
-                </td>
-                <td class="px-6 py-4 text-sm text-on-surface max-w-xs truncate" [title]="item.lyDo">{{ item.lyDo }}</td>
-                <td class="px-6 py-4">
-                  <span class="badge" [ngClass]="getTrangThaiBadge(item.trangThaiDon).class">
-                    {{ getTrangThaiBadge(item.trangThaiDon).label }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-right">
-                  <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'" (click)="openDuyetDrawer(item)" class="btn-primary btn-sm">
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Người nộp</th>
+              <th>Loại đơn</th>
+              <th>Thời gian</th>
+              <th>Lý do</th>
+              <th>Trạng thái</th>
+              <th class="text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="danhSachChoDuyetHienThi().length === 0">
+              <td colspan="6" class="py-10 text-center text-xs text-on-surface-variant">
+                Không có đơn nào trong mục này.
+              </td>
+            </tr>
+            <tr *ngFor="let item of danhSachChoDuyetHienThi()">
+              <td>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-medium text-on-surface">{{ item.tenNhanVien }}</span>
+                  <span *ngIf="item.laQuanLy" class="badge badge-info !py-0 text-[10px]">Quản lý</span>
+                </div>
+                <div class="text-xs text-on-surface-variant mt-0.5">
+                  {{ item.tenPhongBan }}
+                  <span *ngIf="item.tenChucVu"> · {{ item.tenChucVu }}</span>
+                </div>
+              </td>
+              <td class="font-medium text-on-surface whitespace-nowrap">{{ getLoaiDonName(item.loaiDon) }}</td>
+              <td class="whitespace-nowrap">
+                <div class="font-mono text-xs text-on-surface tabular-nums">
+                  {{ item.tuNgay | date:'dd/MM/yyyy' }} – {{ item.denNgay | date:'dd/MM/yyyy' }}
+                </div>
+                <div class="text-[11px] text-outline">{{ item.soNgayNghi }} ngày</div>
+              </td>
+              <td class="max-w-xs truncate text-on-surface-variant" [title]="item.lyDo">{{ item.lyDo }}</td>
+              <td class="whitespace-nowrap">
+                <span class="badge" [ngClass]="getTrangThaiBadge(item.trangThaiDon).class">
+                  {{ getTrangThaiBadge(item.trangThaiDon).label }}
+                </span>
+              </td>
+              <td class="text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button *ngIf="item.trangThaiDon === 'ChoXetDuyet'"
+                          type="button"
+                          (click)="openDuyetDrawer(item)"
+                          class="btn-primary btn-sm">
                     Xử lý
                   </button>
-                  <button (click)="moTienTrinh(item)" class="btn-ghost btn-sm">Tiến trình thông báo</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                  <button type="button" (click)="donXemTep.set(item)" class="btn-secondary btn-sm">Tệp đính kèm</button>
+                  <button type="button" (click)="moTienTrinh(item)" class="btn-secondary btn-sm">
+                    Tiến trình
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Tạo đơn -->
-<div *ngIf="donXemTienTrinh()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="modal-overlay" (click)="dongTienTrinh()"></div>
-  <section class="modal-container max-w-lg" role="dialog" aria-modal="true" aria-label="Tiến trình thông báo">
-    <div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center">
-      <h3 class="text-title-lg font-bold">Tiến trình thông báo</h3>
-      <button (click)="dongTienTrinh()" class="btn-ghost btn-sm" aria-label="Đóng tiến trình">Đóng</button>
-    </div>
-    <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-      <p class="text-sm text-on-surface-variant">Trạng thái gửi thông báo độc lập với kết quả xét duyệt đơn. Khi chưa nhận được xác nhận, hệ thống giữ trạng thái chờ và tự gửi tiếp khi kết nối phục hồi.</p>
-      <button (click)="taiTienTrinh()" [disabled]="dangTaiTienTrinh() || dangThuLai()" class="btn-ghost btn-sm">Cập nhật trạng thái</button>
-      <p *ngIf="dangTaiTienTrinh()" role="status">Đang tải tiến trình…</p>
-      <p *ngIf="loiTienTrinh()" role="alert" class="text-error">{{ loiTienTrinh() }}</p>
-      <p *ngIf="!dangTaiTienTrinh() && !loiTienTrinh() && !tienTrinhThongBao().length">Đơn cũ chưa có dữ liệu tiến trình thông báo.</p>
-      <article *ngFor="let t of tienTrinhThongBao()" class="p-4 border border-outline-variant rounded-xl space-y-2">
-        <strong>{{ tenBuocThongBao(t.hanhDong) }}</strong>
-        <p [class.text-primary]="t.trangThai === 'COMPLETED'">{{ t.trangThai === 'COMPLETED' ? 'Đã xác nhận lưu thông báo' : 'Chờ xác nhận thông báo' }}</p>
-        <p class="text-sm">{{ t.ngayTao | date:'dd/MM/yyyy HH:mm:ss' }}</p>
-        <p *ngIf="t.ngayHoanTat" class="text-sm">Hoàn tất: {{ t.ngayHoanTat | date:'dd/MM/yyyy HH:mm:ss' }}</p>
-        <button *ngIf="t.trangThai === 'PENDING'" (click)="thuLaiTienTrinh(t)" [disabled]="dangThuLai() || dangTaiTienTrinh()" class="btn-primary btn-sm">Thử gửi lại thông báo</button>
-      </article>
     </div>
   </section>
 </div>
 
-<div *ngIf="isDrawerOpen()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="modal-overlay" (click)="closeDrawer()"></div>
-  <div class="modal-container max-w-lg animate-slideUp">
-    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
-      <h3 class="text-title-lg font-bold text-on-surface">Tạo Đơn mới</h3>
-      <button (click)="closeDrawer()" class="material-symbols-outlined text-on-surface-variant hover:text-on-surface transition-colors">close</button>
+<div *ngIf="donXemTep() as don" class="fixed inset-0 z-[110] flex items-center justify-center p-4">
+  <div class="modal-overlay" (click)="donXemTep.set(null)"></div>
+  <section class="modal-container max-w-xl w-full max-h-[85vh] overflow-y-auto relative" role="dialog" aria-modal="true" aria-label="Tệp đính kèm đơn nghỉ phép">
+    <div class="p-5 flex items-center justify-between gap-3 border-b border-outline-variant">
+      <h3 class="text-title-lg text-on-surface">Tệp đơn của {{ don.tenNhanVien }}</h3>
+      <button type="button" class="btn-icon" (click)="donXemTep.set(null)" aria-label="Đóng">✕</button>
     </div>
-    
-    <div class="p-6">
-      <div class="mb-4 p-4 bg-surface-container-low rounded-xl text-sm text-on-surface-variant border border-outline-variant flex gap-3">
-        <span class="material-symbols-outlined text-primary">info</span>
-        <span>Đơn sẽ được tự động gửi đến <strong>Quản lý trực tiếp</strong> của bạn để xét duyệt.</span>
+    <div class="p-5">
+      <p class="text-xs text-on-surface-variant mb-3">Chỉ người nộp được thay đổi tệp khi đơn còn chờ duyệt.</p>
+      <app-tep-dinh-kem [duongDanApi]="apiUrl + '/don-tu/' + don.id + '/tep-dinh-kem'"
+        [duongDanQuyen]="apiUrl + '/don-tu/' + don.id + '/tep-dinh-kem/quyen'">
+      </app-tep-dinh-kem>
+    </div>
+  </section>
+</div>
+
+<!-- Modal Tiến trình thông báo -->
+<div *ngIf="donXemTienTrinh()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="modal-overlay" (click)="dongTienTrinh()"></div>
+  <section class="modal-container max-w-lg flex flex-col max-h-[85vh]" role="dialog" aria-modal="true" aria-label="Tiến trình thông báo">
+    <div class="px-5 py-3.5 border-b border-outline-variant bg-surface flex justify-between items-center shrink-0">
+      <h3 class="text-title-lg text-on-surface">Tiến trình thông báo</h3>
+      <button type="button" (click)="dongTienTrinh()" class="btn-icon" aria-label="Đóng tiến trình">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-3 overflow-y-auto flex-1">
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-xs text-on-surface-variant leading-relaxed">
+          Trạng thái gửi thông báo độc lập với kết quả xét duyệt đơn. Hệ thống tự gửi tiếp nếu kết nối tạm gián đoạn.
+        </p>
+        <button type="button" (click)="taiTienTrinh()" [disabled]="dangTaiTienTrinh() || dangThuLai()" class="btn-secondary btn-sm shrink-0">
+          Cập nhật
+        </button>
       </div>
 
-      <form [formGroup]="donTuForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-        <div class="form-group">
-          <label class="form-label">Loại đơn</label>
+      <p *ngIf="dangTaiTienTrinh()" role="status" class="text-xs text-on-surface-variant py-4 text-center">Đang tải tiến trình...</p>
+      <p *ngIf="loiTienTrinh()" role="alert" class="text-xs text-error">{{ loiTienTrinh() }}</p>
+      <p *ngIf="!dangTaiTienTrinh() && !loiTienTrinh() && !tienTrinhThongBao().length" class="text-xs text-on-surface-variant py-4 text-center">
+        Đơn cũ chưa có dữ liệu tiến trình thông báo.
+      </p>
+
+      <div *ngIf="tienTrinhThongBao().length > 0" class="border border-outline-variant rounded-md divide-y divide-outline-variant/70">
+        <article *ngFor="let t of tienTrinhThongBao()" class="p-3.5 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <strong class="text-[13px] text-on-surface">{{ tenBuocThongBao(t.hanhDong) }}</strong>
+            <span class="badge" [ngClass]="t.trangThai === 'COMPLETED' ? 'badge-success' : 'badge-warning'">
+              {{ t.trangThai === 'COMPLETED' ? 'Đã xác nhận' : 'Chờ xác nhận' }}
+            </span>
+          </div>
+          <p class="font-mono text-xs text-on-surface-variant tabular-nums">
+            Tạo lúc: {{ t.ngayTao | date:'dd/MM/yyyy HH:mm:ss' }}
+            <ng-container *ngIf="t.ngayHoanTat"> · Hoàn tất: {{ t.ngayHoanTat | date:'dd/MM/yyyy HH:mm:ss' }}</ng-container>
+          </p>
+          <div *ngIf="t.trangThai === 'PENDING'" class="pt-1.5">
+            <button type="button" (click)="thuLaiTienTrinh(t)" [disabled]="dangThuLai() || dangTaiTienTrinh()" class="btn-primary btn-sm">
+              Thử gửi lại thông báo
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="px-5 py-3 bg-surface-container-low border-t border-outline-variant flex justify-end shrink-0">
+      <button type="button" (click)="dongTienTrinh()" class="btn-secondary btn-md">Đóng</button>
+    </div>
+  </section>
+</div>
+
+<!-- Drawer phẳng: Tạo Đơn mới -->
+<div *ngIf="isDrawerOpen()" class="fixed inset-0 z-50 flex justify-end">
+  <div class="drawer-overlay" (click)="closeDrawer()"></div>
+  <div class="drawer-container max-w-md">
+    <div class="px-5 py-3.5 border-b border-outline-variant bg-surface flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-title-lg text-on-surface">Tạo đơn mới</h3>
+        <p class="text-xs text-on-surface-variant mt-0.5">Đơn sẽ được gửi trực tiếp tới quản lý xét duyệt.</p>
+      </div>
+      <button type="button" (click)="closeDrawer()" class="btn-icon" aria-label="Đóng">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="donTuForm" (ngSubmit)="onSubmit()" class="flex-1 flex flex-col overflow-hidden">
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 custom-scrollbar">
+        <div>
+          <label class="form-label block mb-1">Loại đơn <span class="text-error">*</span></label>
           <select formControlName="loaiDon" class="form-input">
             <option value="0">Nghỉ phép</option>
             <option value="1">Nghỉ ốm</option>
@@ -242,74 +283,94 @@
             <option value="5">Khác</option>
           </select>
         </div>
-        
-        <div class="flex gap-4">
-          <div class="form-group w-1/2">
-            <label class="form-label">Từ ngày</label>
-            <input type="date" formControlName="tuNgay" class="form-input">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="form-label block mb-1">Từ ngày <span class="text-error">*</span></label>
+            <input type="date" formControlName="tuNgay" class="form-input font-mono" />
           </div>
-          <div class="form-group w-1/2">
-            <label class="form-label">Đến ngày</label>
-            <input type="date" formControlName="denNgay" class="form-input">
+          <div>
+            <label class="form-label block mb-1">Đến ngày <span class="text-error">*</span></label>
+            <input type="date" formControlName="denNgay" class="form-input font-mono" />
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Lý do</label>
-          <textarea formControlName="lyDo" rows="3" placeholder="Nhập lý do chi tiết..." class="form-input"></textarea>
+        <div>
+          <label class="form-label block mb-1">Lý do <span class="text-error">*</span></label>
+          <textarea formControlName="lyDo" rows="4" placeholder="Nhập lý do chi tiết..." class="form-input resize-y"></textarea>
         </div>
+      </div>
 
-        <div class="mt-4 flex gap-3 justify-end">
-          <button type="button" (click)="closeDrawer()" class="btn-ghost btn-md">Hủy</button>
-          <button type="submit" [disabled]="isSubmitting() || donTuForm.invalid" class="btn-primary btn-md">
-            <span *ngIf="isSubmitting()" class="material-symbols-outlined animate-spin">refresh</span>
-            Nộp đơn
-          </button>
-        </div>
-      </form>
-    </div>
+      <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low flex justify-end gap-2 shrink-0">
+        <button type="button" (click)="closeDrawer()" class="btn-secondary btn-md">Hủy</button>
+        <button type="submit" [disabled]="isSubmitting() || donTuForm.invalid" class="btn-primary btn-md">
+          <span *ngIf="isSubmitting()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+          <span>Nộp đơn</span>
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 
-<!-- Modal Duyệt đơn -->
+<!-- Modal phẳng: Xử lý / Duyệt đơn -->
 <div *ngIf="isDuyetDrawerOpen()" class="fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="modal-overlay" (click)="closeDuyetDrawer()"></div>
-  <div class="modal-container animate-slideUp">
-    <div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
-      <h3 class="text-title-lg font-bold text-on-surface">Xử lý Đơn</h3>
-      <button (click)="closeDuyetDrawer()" class="material-symbols-outlined text-on-surface-variant hover:text-on-surface transition-colors">close</button>
+  <div class="modal-container max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="px-5 py-3.5 border-b border-outline-variant bg-surface flex items-center justify-between">
+      <h3 class="text-title-lg text-on-surface">Xử lý đơn từ</h3>
+      <button type="button" (click)="closeDuyetDrawer()" class="btn-icon" aria-label="Đóng">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
     </div>
-    
-    <div class="p-6">
-      <div class="mb-6 p-4 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm text-on-surface">
-        <p><strong>Người nộp:</strong> {{ donTuSelected()?.tenNhanVien }}</p>
-        <p><strong>Loại:</strong> {{ getLoaiDonName(donTuSelected()?.loaiDon || '') }}</p>
-        <p><strong>Thời gian:</strong> {{ donTuSelected()?.tuNgay | date:'dd/MM/yyyy' }} - {{ donTuSelected()?.denNgay | date:'dd/MM/yyyy' }}</p>
-        <p class="mt-2 text-on-surface-variant break-words"><em>"{{ donTuSelected()?.lyDo }}"</em></p>
-      </div>
 
-      <form [formGroup]="duyetForm" (ngSubmit)="onSubmitDuyet()" class="flex flex-col gap-4">
-        <div class="form-group">
-          <label class="form-label">Quyết định</label>
+    <form [formGroup]="duyetForm" (ngSubmit)="onSubmitDuyet()">
+      <div class="p-5 space-y-4">
+        <div class="border border-outline-variant rounded-md divide-y divide-outline-variant/70 text-[13px] bg-surface-container-low/50">
+          <div class="px-3.5 py-2 flex justify-between gap-2">
+            <span class="text-on-surface-variant">Người nộp</span>
+            <span class="font-medium text-on-surface">{{ donTuSelected()?.tenNhanVien }}</span>
+          </div>
+          <div class="px-3.5 py-2 flex justify-between gap-2">
+            <span class="text-on-surface-variant">Loại đơn</span>
+            <span class="font-medium text-on-surface">{{ getLoaiDonName(donTuSelected()?.loaiDon || '') }}</span>
+          </div>
+          <div class="px-3.5 py-2 flex justify-between gap-2">
+            <span class="text-on-surface-variant">Thời gian</span>
+            <span class="font-mono text-xs text-on-surface tabular-nums">
+              {{ donTuSelected()?.tuNgay | date:'dd/MM/yyyy' }} – {{ donTuSelected()?.denNgay | date:'dd/MM/yyyy' }}
+            </span>
+          </div>
+          <div class="px-3.5 py-2">
+            <span class="text-xs text-on-surface-variant block">Lý do</span>
+            <p class="text-on-surface mt-0.5 break-words">{{ donTuSelected()?.lyDo }}</p>
+          </div>
+        </div>
+
+        <div>
+          <app-tep-dinh-kem *ngIf="donTuSelected() as don"
+            [duongDanApi]="apiUrl + '/don-tu/' + don.id + '/tep-dinh-kem'"
+            [duongDanQuyen]="apiUrl + '/don-tu/' + don.id + '/tep-dinh-kem/quyen'">
+          </app-tep-dinh-kem>
+          <label class="form-label block mb-1 mt-4">Quyết định</label>
           <select formControlName="trangThai" class="form-input">
-            <option value="1">Đồng ý Duyệt</option>
+            <option value="1">Phê duyệt</option>
             <option value="2">Từ chối</option>
           </select>
         </div>
-        
-        <div class="form-group">
-          <label class="form-label">Ghi chú (Tùy chọn)</label>
-          <textarea formControlName="ghiChu" rows="2" placeholder="Nhận xét của người duyệt..." class="form-input"></textarea>
-        </div>
 
-        <div class="mt-4 flex gap-3 justify-end">
-          <button type="button" (click)="closeDuyetDrawer()" class="btn-ghost btn-md">Hủy</button>
-          <button type="submit" [disabled]="isSubmitting() || duyetForm.invalid" class="btn-primary btn-md">
-            <span *ngIf="isSubmitting()" class="material-symbols-outlined animate-spin">refresh</span>
-            Xác nhận
-          </button>
+        <div>
+          <label class="form-label block mb-1">Ghi chú xét duyệt</label>
+          <textarea formControlName="ghiChu" rows="2" placeholder="Nhận xét của người duyệt (tùy chọn)..." class="form-input resize-y"></textarea>
         </div>
-      </form>
-    </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low flex justify-end gap-2">
+        <button type="button" (click)="closeDuyetDrawer()" class="btn-secondary btn-md">Hủy</button>
+        <button type="submit" [disabled]="isSubmitting() || duyetForm.invalid" class="btn-primary btn-md">
+          <span *ngIf="isSubmitting()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+          <span>Xác nhận</span>
+        </button>
+      </div>
+    </form>
   </div>
 </div>
