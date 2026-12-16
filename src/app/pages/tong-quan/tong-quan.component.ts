@@ -1,13 +1,17 @@
-import { Component, inject, Signal, computed, signal, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
+import { Component, inject, Signal, computed, signal, OnInit, OnDestroy, ElementRef, HostListener, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { XacThucService } from '../../core/services/xac-thuc.service';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
+import { PhanQuyenDuAnStore } from '../../store/phan-quyen-du-an.store';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { ThemeService } from '../../core/services/theme.service';
 import { HeThongService, ThongTinServer } from '../../core/services/he-thong.service';
 import { QuanLyThongBaoService, ThongBaoCaNhanDto } from '../../core/services/quan-ly-thong-bao.service';
+import { DuAnService } from '../../core/services/du-an.service';
+import { DuAn } from '../../models/du-an.model';
 import { NhanVienService, NhanVienDto } from '../../core/services/nhan-vien.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { ThongKeService, ThongKeTongQuan, LichBieuSuKienResponse, CongViecLichDto, DuAnLichDto, NhanVienNghiPhepDto, SinhNhatKyNiemDto, SuKienCongTyDto, GhiChuCaNhanDto } from '../../core/services/thong-ke.service';
@@ -15,15 +19,19 @@ import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environment';
+import { DuongDanAnhPipe } from '../../core/pipes/duong-dan-anh.pipe';
+import { VanBanThuanPipe } from '../../core/pipes/van-ban-thuan.pipe';
+import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
 
 @Component({
   selector: 'app-tong-quan',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, DuongDanAnhPipe, VanBanThuanPipe, TepDinhKemComponent],
   templateUrl: './tong-quan.component.html',
   styleUrl: './tong-quan.component.css'
 })
 export class TongQuanComponent implements OnInit, OnDestroy {
+  readonly apiUrl = environment.apiUrl;
   readonly chiNhanSu = environment.chiNhanSu;
   readonly moNghiPhep = environment.moNghiPhep;
   readonly moDuAn = environment.moDuAn;
@@ -31,9 +39,12 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private authService = inject(XacThucService);
   private authStore = inject(XacThucStore);
+  readonly quyen = inject(PhanQuyenStore);
+  readonly quyenDuAn = inject(PhanQuyenDuAnStore);
   public themeService = inject(ThemeService);
   private heThongService = inject(HeThongService);
   private quanLyThongBaoService = inject(QuanLyThongBaoService);
+  private duAnService = inject(DuAnService);
   private nhanVienService = inject(NhanVienService);
   private thongBaoService = inject(ThongBaoService);
   private thongKeService = inject(ThongKeService);
@@ -85,20 +96,86 @@ export class TongQuanComponent implements OnInit, OnDestroy {
 
   hoTen = computed(() => this.authStore.currentUser()?.hoTen);
   vaiTro = computed(() => this.authStore.currentUser()?.vaiTro);
+  tenPhongBanNguoiDung = computed(() => this.hoSoData()?.tenPhongBan || this.authStore.currentUser()?.tenPhongBan || '');
   avatarUrl = computed(() => this.authStore.currentUser()?.anhDaiDien);
+  anhTopbarLoi = signal(false);
+
+  /// <summary>Chuẩn hóa danh sách vai trò, loại bỏ trùng lặp và tên tiếng Anh lặp lại.</summary>
+  private chuanHoaVaiTro(danhSachTho: string[]): string {
+    const bangTen: Record<string, string> = {
+      admin: 'Quản trị viên',
+      administrator: 'Quản trị viên',
+      director: 'Giám đốc',
+      manager: 'Quản lý',
+      hr: 'Nhân sự',
+      user: 'Nhân viên',
+      employee: 'Nhân viên'
+    };
+    const daCo = new Set<string>();
+    const ketQua: string[] = [];
+    for (const raw of danhSachTho) {
+      const clean = raw.trim();
+      if (!clean) continue;
+      const mapped = bangTen[clean.toLowerCase()] || clean;
+      const key = mapped.toLowerCase();
+      if (!daCo.has(key)) {
+        daCo.add(key);
+        ketQua.push(mapped);
+      }
+    }
+    return ketQua.join(' · ') || 'Nhân viên';
+  }
 
   displayRoles = computed(() => {
     const roles = this.hoSoData()?.vaiTros;
     if (roles && roles.length > 0) {
-      const unique = Array.from(new Set(roles.map(r => r.trim()).filter(r => r.length > 0)));
-      return unique.join(' • ');
+      return this.chuanHoaVaiTro(roles);
     }
-    return this.vaiTro() || 'Nhân viên';
+    const raw = this.vaiTro() || '';
+    return this.chuanHoaVaiTro(raw.split(','));
   });
   
   isSidebarCollapsed = signal(false);
+  moMenuCongViec = signal(true);
+  moCayDuAn = signal(true);
+  danhSachDuAnSidebar = signal<DuAn[]>([]);
+  nhomDuAnMo = signal<Record<string, boolean>>({});
+
+  cayDuAnTheoDonVi = computed(() => {
+    const nhomMap = new Map<string, { khoa: string; ten: string; laToanCongTy: boolean; duAn: DuAn[] }>();
+    for (const da of this.danhSachDuAnSidebar()) {
+      const laToanCongTy = !da.phongBanChuTriId;
+      const khoa = laToanCongTy ? '__TOAN_CONG_TY__' : da.phongBanChuTriId!;
+      const ten = laToanCongTy ? 'Toàn công ty' : (da.tenPhongBanChuTri || 'Phòng ban khác');
+      if (!nhomMap.has(khoa)) {
+        nhomMap.set(khoa, { khoa, ten, laToanCongTy, duAn: [] });
+      }
+      nhomMap.get(khoa)!.duAn.push(da);
+    }
+    return Array.from(nhomMap.values()).sort((a, b) => {
+      if (a.laToanCongTy !== b.laToanCongTy) return a.laToanCongTy ? -1 : 1;
+      return a.ten.localeCompare(b.ten, 'vi');
+    });
+  });
+
+  taiCayDuAnSidebar(): void {
+    if (!this.quyenDuAn.coMenuDuAn() && !this.moDuAn) return;
+    this.duAnService.layDanhSachDuAn().subscribe({
+      next: ds => this.danhSachDuAnSidebar.set(Array.isArray(ds) ? ds : []),
+      error: () => {}
+    });
+  }
+
+  nhomDuAnDangMo(khoa: string): boolean {
+    const map = this.nhomDuAnMo();
+    return map[khoa] !== false;
+  }
+
+  chuyenMoNhomDuAn(khoa: string): void {
+    this.nhomDuAnMo.update(m => ({ ...m, [khoa]: !(m[khoa] !== false) }));
+  }
   showSettingsModal = signal(false);
-  activeTab = signal<'theme' | 'server'>('theme');
+  activeTab = signal<'theme' | 'server'>('server');
   
   thongTinServer = signal<ThongTinServer | null>(null);
   loadingServerInfo = signal(false);
@@ -141,27 +218,87 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   danhSachThongBao = signal<ThongBaoCaNhanDto[]>([]);
   showNotificationDropdown = signal(false);
   loadingNotifications = signal(false);
+  thongBaoDangXem = signal<ThongBaoCaNhanDto | null>(null);
+  moRongModalThongBao = signal(false);
+  hienMenuNguoiDung = signal(false);
 
   constructor() {
+    effect(() => {
+      this.avatarUrl();
+      this.anhTopbarLoi.set(false);
+    }, { allowSignalWrites: true });
+    effect(() => {
+      if (this.authStore.isAuthenticated()) this.kiemTraTrang();
+    });
     this.thongBaoService.thongBaoMoi$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.loadUnreadCount();
       if (this.showNotificationDropdown()) this.loadNotifications();
     });
   }
 
+  /// Đồng bộ lại quyền khi quay về tab, kể cả khi quản trị đã thu hồi quyền ở nơi khác.
+  @HostListener('window:focus')
+  @HostListener('document:visibilitychange')
+  lamMoiQuyen() {
+    if (document.hidden || !this.authStore.isAuthenticated()) return;
+    if (!this.authStore.cungPhien()) {
+      this.quyen.doiPhien();
+      this.quyenDuAn.doiPhien();
+      location.reload();
+      return;
+    }
+    this.quyen.tai(true).subscribe();
+    this.quyenDuAn.tai(true).subscribe();
+  }
+
+  /// Không để dữ liệu trang cũ hiển thị sau khi mất quyền.
+  private kiemTraTrang() {
+    this.currentUrl();
+    // Guard chịu trách nhiệm khi đang chuyển trang, tránh ghi đè đường dẫn thử lại.
+    if (this.router.getCurrentNavigation()) return;
+    const trang = this.router.url.split('?')[0];
+    if ((/^\/phong-ban(\/|$)/.test(trang) && !this.quyen.phongBan()) ||
+        (trang === '/phan-quyen' && !this.quyen.quanTri() && !this.quyenDuAn.quanTriDuAn()) ||
+        (/^\/du-an(\/|$)/.test(trang) && !this.quyenDuAn.coMenuDuAn()) ||
+        (trang === '/cong-viec/quan-ly' && !this.quyenDuAn.coCongViecQuanLy()) ||
+        (trang === '/cong-viec/ca-nhan' && !this.quyenDuAn.coCongViecCaNhan())) {
+      this.router.navigate(['/khong-co-quyen'], { queryParams: { trang }, replaceUrl: true });
+    }
+  }
+
+  /// <summary>Đóng/mở nhóm trình đơn con Quản lý công việc trên Sidebar.</summary>
+  chuyenMoMenuCongViec(): void {
+    if (this.isSidebarCollapsed()) {
+      const mucDau = this.quyenDuAn.danhSachConCongViec()[0];
+      if (mucDau?.duongDan) {
+        this.router.navigate([mucDau.duongDan]);
+      }
+      return;
+    }
+    this.moMenuCongViec.update(v => !v);
+  }
+
+  /// <summary>Kiểm tra đường dẫn hiện tại có thuộc nhóm Công việc hay không.</summary>
+  dangOMenuCongViec = computed(() => {
+    const url = (this.currentUrl()?.urlAfterRedirects || this.currentUrl()?.url || '').split('?')[0];
+    return url.startsWith('/cong-viec');
+  });
+
   ngOnInit() {
+    if (!this.quyen.loi()) this.quyen.tai().subscribe();
+    if (!this.quyenDuAn.loi()) {
+      this.quyenDuAn.tai().subscribe({ next: () => this.taiCayDuAnSidebar(), error: () => {} });
+    } else {
+      this.taiCayDuAnSidebar();
+    }
     if (this.moThongBao) this.loadUnreadCount();
     if (this.chiNhanSu) {
-      if (this.router.url === '/tong-quan' || this.router.url === '/') {
-        this.router.navigate(['/nhan-vien']);
-      }
       return;
     }
     this.loadUnreadCount();
     this.loadThongKeTongQuan();
     this.loadLichBieu();
     this.loadGhiChu();
-    this.loadThoiTiet();
 
     // Cập nhật đồng hồ thời gian thực mỗi giây
     this.clockInterval = setInterval(() => {
@@ -527,8 +664,30 @@ export class TongQuanComponent implements OnInit, OnDestroy {
     { initialValue: { url: this.router.url } as NavigationEnd }
   );
 
+  /// Trả về tên phân khu hiện tại hiển thị trên thanh điều hướng trên cùng.
+  tenPhanKhuHienTai = computed(() => {
+    const url = (this.currentUrl()?.urlAfterRedirects || this.currentUrl()?.url || '').split('?')[0];
+    if (url === '/' || url === '' || url === '/tong-quan') return 'Tổng quan';
+    if (url.startsWith('/nhan-vien')) return this.isUser() ? 'Hồ sơ của tôi' : 'Nhân viên';
+    if (url.startsWith('/thong-tin-ca-nhan')) return 'Thông tin cá nhân';
+    if (url.startsWith('/phong-ban/')) return 'Phòng ban / Chi tiết';
+    if (url.startsWith('/phong-ban')) return 'Phòng ban';
+    if (url.startsWith('/chuc-vu')) return 'Chức vụ';
+    if (url.startsWith('/phan-quyen')) return 'Phân quyền';
+    if (url.startsWith('/don-tu')) return 'Đơn từ';
+    if (url.startsWith('/du-an/')) return 'Dự án / Chi tiết';
+    if (url.startsWith('/du-an')) return 'Dự án';
+    if (url.startsWith('/cong-viec/quan-ly')) return 'Quản lý công việc / Quản lý & Giao việc';
+    if (url.startsWith('/cong-viec/ca-nhan')) return 'Quản lý công việc / Công việc cá nhân';
+    if (url.startsWith('/thong-bao')) return 'Thông báo';
+    if (url.startsWith('/tin-nhan')) return 'Nhắn tin nội bộ';
+    if (url.startsWith('/cuoc-goi')) return 'Cuộc gọi';
+    if (url.startsWith('/sao-luu-du-lieu')) return 'Sao lưu dữ liệu';
+    return 'HRM Core';
+  });
+
   isDashboardRoute = computed(() => {
-    const url = this.currentUrl()?.url;
+    const url = this.currentUrl()?.urlAfterRedirects || this.currentUrl()?.url;
     return url === '/tong-quan' || url === '/' || url === '' || (url ? url.startsWith('/tong-quan?') : false);
   });
 
@@ -563,8 +722,9 @@ export class TongQuanComponent implements OnInit, OnDestroy {
   }
 
   openSettingsModal() {
+    this.activeTab.set('server');
     this.showSettingsModal.set(true);
-    if (this.activeTab() === 'server' && !this.thongTinServer()) {
+    if (!this.thongTinServer()) {
       this.loadServerInfo();
     }
   }
@@ -632,6 +792,50 @@ export class TongQuanComponent implements OnInit, OnDestroy {
     });
   }
 
+  /// <summary>Mở hộp thoại xem đầy đủ nội dung thông báo và đánh dấu đã đọc nếu cần.</summary>
+  moChiTietThongBao(item: ThongBaoCaNhanDto) {
+    this.showNotificationDropdown.set(false);
+    this.moRongModalThongBao.set(false);
+    this.thongBaoDangXem.set(item);
+    if (!item.daDoc) {
+      this.danhDauDaDoc(item);
+    }
+  }
+
+  /// <summary>Đóng hộp thoại chi tiết thông báo.</summary>
+  dongChiTietThongBao() {
+    this.thongBaoDangXem.set(null);
+    this.moRongModalThongBao.set(false);
+  }
+
+  /// <summary>Chuyển đổi kích thước mở rộng / tiêu chuẩn của hộp thoại thông báo.</summary>
+  toggleMoRongModalThongBao() {
+    this.moRongModalThongBao.update(v => !v);
+  }
+
+  /// <summary>Bật/tắt menu thả xuống của tài khoản trên thanh tiêu đề.</summary>
+  chuyenMenuNguoiDung(event?: MouseEvent) {
+    event?.stopPropagation();
+    this.showNotificationDropdown.set(false);
+    this.hienMenuNguoiDung.update(v => !v);
+  }
+
+  /// <summary>Đóng menu tài khoản và điều hướng tới trang Thông tin cá nhân theo tab tương ứng.</summary>
+  diToiThongTinCaNhan(tab: 'thong-tin' | 'tai-khoan' | 'cong-viec' = 'thong-tin') {
+    this.hienMenuNguoiDung.set(false);
+    this.router.navigate(['/thong-tin-ca-nhan'], { queryParams: tab === 'thong-tin' ? {} : { tab } });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey() {
+    if (this.thongBaoDangXem()) {
+      this.dongChiTietThongBao();
+    }
+    if (this.hienMenuNguoiDung()) {
+      this.hienMenuNguoiDung.set(false);
+    }
+  }
+
   /// <summary>Chỉ đổi giao diện khi backend xác nhận đã đọc, tránh mất số đếm khi mạng lỗi.</summary>
   danhDauDaDoc(item: ThongBaoCaNhanDto) {
     if (item.daDoc) return;
@@ -658,6 +862,12 @@ export class TongQuanComponent implements OnInit, OnDestroy {
       const clickedInside = this.elementRef.nativeElement.querySelector('.notification-dropdown-container')?.contains(event.target);
       if (!clickedInside) {
         this.showNotificationDropdown.set(false);
+      }
+    }
+    if (this.hienMenuNguoiDung()) {
+      const clickedInsideUser = this.elementRef.nativeElement.querySelector('.user-menu-dropdown-container')?.contains(event.target);
+      if (!clickedInsideUser) {
+        this.hienMenuNguoiDung.set(false);
       }
     }
   }

@@ -1,0 +1,42 @@
+<section class="chat-page">
+  <header class="page-heading"><div><p class="eyebrow">TRUYỀN THÔNG NỘI BỘ</p><h1>Trò chuyện</h1></div><span class="connection" [class.online]="connected">{{ connected ? 'Đang kết nối' : 'Đang cập nhật định kỳ' }}</span></header>
+  <div *ngIf="error" class="error" role="alert">{{error}} <button (click)="error=''" aria-label="Đóng thông báo lỗi">×</button></div>
+  <div class="workspace">
+    <aside class="conversations"><div class="actions"><button (click)="openPicker('direct')">Tin nhắn mới</button><button class="primary" (click)="openPicker('group')">Tạo nhóm</button></div>
+      <button class="conversation" *ngFor="let c of conversations; trackBy: track" [class.active]="selected?.id===c.id" (click)="select(c)">
+        <span class="avatar">{{c.tenCuocTroChuyen.slice(0,1)}}</span><span class="summary"><strong>{{c.tenCuocTroChuyen}}</strong><small>{{ c.daLuuTru ? 'Đã lưu trữ' : (c.tinNhanMoiNhat?.noiDung || 'Bắt đầu trò chuyện') }}</small></span><span class="badge" *ngIf="c.soTinNhanChuaDoc">{{c.soTinNhanChuaDoc}}</span>
+      </button><p class="empty" *ngIf="!conversations.length">Chưa có hội thoại. Bắt đầu một tin nhắn hoặc tạo nhóm.</p>
+    </aside>
+    <main class="thread" *ngIf="selected as c; else welcome">
+      <header class="thread-heading"><div><h2>{{c.tenCuocTroChuyen}}</h2><small>{{c.thanhVien.length}} thành viên · {{c.loaiCuocTroChuyen===1 ? role(c.vaiTroCuaToi) : 'Hội thoại riêng'}}</small></div><div><button (click)="refresh()" [disabled]="busy">Cập nhật</button><button *ngIf="c.loaiCuocTroChuyen===1" (click)="settings=!settings">Quản lý nhóm</button></div></header>
+      <div class="notice" *ngIf="c.daLuuTru">Nhóm đã lưu trữ. Bạn có thể đọc lịch sử.</div><div class="notice" *ngIf="!c.daLuuTru && c.chiQuanTriNhanTin">Chỉ trưởng nhóm và phó nhóm được gửi tin nhắn.</div>
+      <div class="messages" #messageList><button *ngIf="hasOlder" (click)="older()" [disabled]="busy">Tải tin nhắn cũ hơn</button>
+        <article *ngFor="let m of messages; trackBy: track" class="message" [class.mine]="mine(m)"><div class="message-meta">{{m.tenNguoiGui}} · {{m.thoiGianGui | date:'HH:mm dd/MM'}} <span *ngIf="m.daChinhSua && !m.daThuHoi">· Đã sửa</span></div>
+          <div class="bubble" [class.recalled]="m.daThuHoi"><blockquote *ngIf="m.trichDan">{{m.trichDan}}</blockquote><p>{{m.noiDung}}</p><button class="file" *ngIf="m.tepId && !m.daThuHoi" (click)="download(m)">↓ {{m.fileName}}</button></div>
+          <div class="message-actions" *ngIf="!m.daThuHoi && canSend"><button (click)="reply=m; editing=undefined" [disabled]="busy">Trả lời</button><button *ngIf="canEdit(m) && !m.tepId" (click)="edit(m)" [disabled]="busy">Sửa</button><button *ngIf="canEdit(m)" (click)="recall(m)" [disabled]="busy">Thu hồi</button></div>
+        </article><p class="empty" *ngIf="!messages.length">Chưa có tin nhắn trong phạm vi lịch sử của bạn.</p>
+      </div>
+      <form class="composer" (ngSubmit)="send()"><div class="compose-context" *ngIf="reply || editing || attachment"><span>{{editing ? 'Đang sửa tin nhắn' : (attachment ? attachment.fileName : 'Trả lời: ' + reply?.noiDung)}}</span><button type="button" (click)="cancelCompose()">Hủy</button></div>
+        <textarea name="text" [(ngModel)]="text" maxlength="4000" rows="2" [disabled]="!canSend || busy" placeholder="Viết tin nhắn…"></textarea>
+        <div class="compose-footer"><label class="attach" [class.disabled]="!canSend || busy">Đính kèm tệp<input type="file" (change)="upload($event)" [disabled]="!canSend || busy" /></label><small>Tối đa 25 MB · Sửa/thu hồi trong 15 phút</small><button class="primary" type="submit" [disabled]="!canSend || busy || !text.trim()">{{busy ? 'Đang xử lý…' : (editing ? 'Lưu thay đổi' : 'Gửi')}}</button></div>
+      </form>
+    </main>
+    <ng-template #welcome><main class="welcome"><h2>Kết nối với đồng nghiệp</h2><p>Chọn hội thoại hoặc tạo nhóm để trao đổi công việc.</p></main></ng-template>
+    <aside class="settings" *ngIf="settings && selected as c"><h3>Quản lý nhóm</h3><ng-container *ngIf="c.vaiTroCuaToi>0 && !c.daLuuTru"><label>Tên nhóm<input [(ngModel)]="groupName" maxlength="255" /></label><label>Mô tả<textarea [(ngModel)]="description" maxlength="1000"></textarea></label><button (click)="groupAction('name')" [disabled]="busy || !groupName.trim()">Lưu thông tin</button><button (click)="openPicker('add')" [disabled]="busy">Thêm thành viên</button></ng-container>
+      <div class="member" *ngFor="let m of c.thanhVien"><strong>{{m.hoTen}}{{m.taiKhoanId===myId ? ' (Bạn)' : ''}}</strong><small>{{role(m.vaiTro)}}</small><div class="member-actions" *ngIf="m.taiKhoanId!==myId && !c.daLuuTru">
+        <ng-container *ngIf="c.vaiTroCuaToi===2"><button *ngIf="m.vaiTro===0" (click)="groupAction('role',m,1)" [disabled]="busy">Đặt phó nhóm</button><button *ngIf="m.vaiTro===1" (click)="groupAction('role',m,0)" [disabled]="busy">Bỏ phó nhóm</button><button (click)="groupAction('role',m,2)" [disabled]="busy">Chuyển trưởng nhóm</button></ng-container>
+        <button class="danger" *ngIf="c.vaiTroCuaToi===2 || (c.vaiTroCuaToi===1 && m.vaiTro===0)" (click)="groupAction('delete',m)" [disabled]="busy">Xóa khỏi nhóm</button>
+      </div></div>
+      <ng-container *ngIf="c.vaiTroCuaToi===2"><button (click)="groupAction('archive')" [disabled]="busy">{{c.daLuuTru ? 'Mở lại nhóm' : 'Lưu trữ nhóm'}}</button><button *ngIf="!c.daLuuTru" (click)="groupAction('only')" [disabled]="busy">{{c.chiQuanTriNhanTin ? 'Cho phép mọi thành viên nhắn tin' : 'Chỉ ban quản trị nhắn tin'}}</button><button class="danger" (click)="groupAction('disband')" [disabled]="busy">Giải tán nhóm</button>
+        <label>Người kế nhiệm khi rời nhóm<select [(ngModel)]="successor"><option value="">Tự chọn phó nhóm/thành viên tham gia sớm nhất</option><ng-container *ngFor="let m of c.thanhVien"><option *ngIf="m.taiKhoanId!==myId" [value]="m.taiKhoanId">{{m.hoTen}}</option></ng-container></select></label></ng-container>
+      <button class="danger" (click)="groupAction('leave')" [disabled]="busy">Rời nhóm</button>
+    </aside>
+  </div>
+  <div class="modal-backdrop" *ngIf="mode"><section class="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title"><header><h2 id="picker-title">{{mode==='direct' ? 'Tin nhắn mới' : (mode==='group' ? 'Tạo nhóm' : 'Thêm thành viên')}}</h2><button (click)="mode=''" [disabled]="busy" aria-label="Đóng">×</button></header>
+    <ng-container *ngIf="mode==='group'"><label>Tên nhóm<input [(ngModel)]="groupName" maxlength="255" /></label><label>Mô tả<textarea [(ngModel)]="description" maxlength="1000"></textarea></label></ng-container>
+    <form (ngSubmit)="findContacts()" class="search"><input [(ngModel)]="search" name="search" maxlength="100" placeholder="Tìm đồng nghiệp theo tên…" /><button type="submit">Tìm</button></form>
+    <div class="contact-list"><div class="contact" *ngFor="let u of contacts"><span>{{u.hoTen}}</span><button *ngIf="mode==='direct'; else pick" (click)="direct(u)" [disabled]="busy">Nhắn tin</button><ng-template #pick><input type="checkbox" [checked]="picked.has(u.taiKhoanId)" (change)="toggle(u)" [attr.aria-label]="'Chọn ' + u.hoTen" [disabled]="busy" /></ng-template></div><p *ngIf="!contacts.length">Không có tài khoản phù hợp.</p></div>
+    <label class="check" *ngIf="mode==='add'"><input type="checkbox" [(ngModel)]="allowHistory" />Cho phép thành viên mới xem lịch sử trước khi tham gia</label>
+    <footer *ngIf="mode!=='direct'"><span>Đã chọn {{picked.size}} người</span><button class="primary" (click)="savePicked()" [disabled]="busy || !picked.size || (mode==='group' && !groupName.trim())">{{mode==='group' ? 'Tạo nhóm' : 'Thêm vào nhóm'}}</button></footer>
+  </section></div>
+</section>
