@@ -1,3 +1,21 @@
+/// <summary>Các cờ quyền thao tác cụ thể của người dùng hiện tại trên một dự án từ GET /api/du-an/{id}.</summary>
+export interface QuyenThaoTacDuAn {
+  suaDuAn?: boolean;
+  xoaDuAn?: boolean;
+  quanLyThanhVien?: boolean;
+  quanLyGiaiDoan?: boolean;
+  taoGiaiDoan?: boolean;
+  suaGiaiDoan?: boolean;
+  xoaGiaiDoan?: boolean;
+  giaoViec?: boolean;
+  taoCongViec?: boolean;
+  duyetCongViec?: boolean;
+  chuyenGiaiDoan?: boolean;
+  guiThongBao?: boolean;
+  laViewer?: boolean;
+  xemBaoCao?: boolean;
+}
+
 export interface DuAn {
   phienBan?: string;
   id: string;
@@ -8,7 +26,15 @@ export interface DuAn {
   ngayKetThucThucTe?: string;
   trangThaiDuAn: number; // Enum
   loaiDuAn?: number; // 0: Private, 1: Public
+  phongBanChuTriId?: string | null;
+  tenPhongBanChuTri?: string | null;
+  pmIds?: string[];
+  tongSoViec?: number;
+  soViecDaDong?: number;
+  soViecChoDuyet?: number;
+  phanTramTienDo?: number;
   currentUserRole?: string; // Ví dụ: 'ProjectManager', 'Member', 'Admin', 'Viewer'
+  quyenThaoTac?: QuyenThaoTacDuAn;
   danhSachThanhVien?: ThanhVienDuAn[];
 }
 
@@ -31,6 +57,8 @@ export interface TaoDuAnRequest {
   ngayKetThucDuKien?: string;
   trangThaiDuAn: number;
   loaiDuAn?: number;
+  phongBanChuTriId?: string | null;
+  pmIds?: string[];
 }
 
 export interface CapNhatDuAnRequest {
@@ -41,6 +69,8 @@ export interface CapNhatDuAnRequest {
   ngayKetThucThucTe?: string;
   trangThaiDuAn: number;
   loaiDuAn?: number;
+  phongBanChuTriId?: string | null;
+  pmIds?: string[];
 }
 
 export interface ThemThanhVienRequest {

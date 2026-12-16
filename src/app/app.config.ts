@@ -8,6 +8,7 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { provideNgProgressOptions } from 'ngx-progressbar';
 import { progressInterceptor } from 'ngx-progressbar/http';
+import { provideQuillConfig } from 'ngx-quill/config';
 import { SocialAuthServiceConfig, GoogleLoginProvider } from '@abacritt/angularx-social-login';
 import { environment } from '../environments/environment';
 
@@ -23,6 +24,42 @@ export const appConfig: ApplicationConfig = {
     ),
     provideNgProgressOptions({
       spinner: false
+    }),
+    provideQuillConfig({
+      theme: 'snow',
+      modules: {
+        table: true,
+        toolbar: {
+          container: [
+            ['bold', 'italic', 'underline', 'strike'],
+            ['blockquote', 'code-block'],
+            [{ header: 1 }, { header: 2 }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            [{ script: 'sub' }, { script: 'super' }],
+            [{ indent: '-1' }, { indent: '+1' }],
+            [{ direction: 'rtl' }],
+            [{ size: ['small', false, 'large', 'huge'] }],
+            [{ header: [1, 2, 3, 4, 5, 6, false] }],
+            [{ color: [] }, { background: [] }],
+            [{ font: [] }],
+            [{ align: [] }],
+            ['clean'],
+            ['link', 'image', 'video'],
+            ['table']
+          ],
+          handlers: {
+            table: function (this: any) {
+              const bang = this.quill?.getModule('table');
+              if (!bang) return;
+              if (!this.quill.getSelection()) {
+                this.quill.focus();
+                this.quill.setSelection(this.quill.getLength(), 0);
+              }
+              bang.insertTable(3, 3);
+            }
+          }
+        }
+      }
     }),
     {
       provide: 'SocialAuthServiceConfig',

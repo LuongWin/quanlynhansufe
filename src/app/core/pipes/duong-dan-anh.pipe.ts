@@ -14,8 +14,8 @@ export class DuongDanAnhPipe implements PipeTransform {
   transform(duongDan: string | null | undefined): string | null {
     if (!duongDan) return null;
 
-    // Nếu đã là URL đầy đủ (http:// hoặc https://) thì trả về nguyên bản
-    if (duongDan.startsWith('http://') || duongDan.startsWith('https://')) {
+    // Nếu đã là URL đầy đủ (http://, https://, data:, blob:) thì trả về nguyên bản
+    if (duongDan.startsWith('http://') || duongDan.startsWith('https://') || duongDan.startsWith('data:') || duongDan.startsWith('blob:')) {
       return duongDan;
     }
 

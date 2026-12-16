@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
 import { NhanVienDto } from './nhan-vien.service';
 
 export interface PhongBan {
@@ -14,6 +15,10 @@ export interface PhongBan {
   soLuongNhanVien: number;
   ngayTao?: string;
 }
+
+export type DanhMucPhongBan = Pick<PhongBan, 'id' | 'maPhongBan' | 'tenPhongBan'>;
+
+export type UngVienTruongPhong = Pick<NhanVienDto, 'id' | 'maNhanVien' | 'hoTen'>;
 
 export interface TaoPhongBanRequest {
   maPhongBan: string;
@@ -39,8 +44,29 @@ export interface PhanTrangResponse<T> {
   providedIn: 'root'
 })
 export class PhongBanService {
+  private quyen = inject(PhanQuyenStore);
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/phong-ban`;
+
+  /// Lấy danh mục tối thiểu dùng chung cho các ô chọn phòng ban.
+  layDanhMuc(): Observable<DanhMucPhongBan[]> {
+    return this.http.get<DanhMucPhongBan[]>(`${this.baseUrl}/danh-muc`, { withCredentials: true });
+  }
+
+  /// Chỉ tải số lượng trên bộ lọc nếu tài khoản được xem thông tin quản trị phòng ban.
+  laySoLuongTheoPhongBan(soPhong: number): Observable<Map<string, number>> {
+    return this.quyen.tai().pipe(
+      switchMap(dat => dat && this.quyen.phongBan()
+        ? this.layDanhSachPhongBan(1, soPhong) : EMPTY),
+      map(res => new Map(res.danhSach.map(pb => [pb.id, pb.soLuongNhanVien])))
+    );
+  }
+
+  /// Chỉ yêu cầu thông tin tối thiểu khi mở biểu mẫu có quyền phân công.
+  layUngVien(phongBanId?: string) {
+    const params = phongBanId ? new HttpParams().set('phongBanId', phongBanId) : new HttpParams();
+    return this.http.get<UngVienTruongPhong[]>(this.baseUrl + '/ung-vien-truong-phong', { params });
+  }
 
   layDanhSachPhongBan(trang: number = 1, soLuong: number = 100): Observable<PhanTrangResponse<PhongBan>> {
     const params = new HttpParams()

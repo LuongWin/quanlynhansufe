@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, catchError } from 'rxjs';
+import { Observable, tap, catchError, finalize } from 'rxjs';
 import { DangNhapRequest, DangNhapResponse, TaoTaiKhoanRequest } from '../../models/xac-thuc.model';
 import { environment } from '../../../environments/environment';
 import { XacThucStore } from '../../store/xac-thuc.store';
@@ -13,11 +13,6 @@ export class XacThucService {
   private store = inject(XacThucStore);
   private baseUrl = `${environment.apiUrl}/xac-thuc`;
   private taiKhoanUrl = `${environment.apiUrl}/tai-khoan`;
-
-  constructor() {
-    // Restore auth state từ localStorage khi service khởi tạo
-    this.store.restoreFromStorage();
-  }
 
   private decodeJWT(token: string): any {
     try {
@@ -116,9 +111,7 @@ export class XacThucService {
     return this.http.post(`${this.baseUrl}/dang-xuat`, {}, {
       withCredentials: true
     }).pipe(
-      tap(() => {
-        this.store.clearAuth();
-      })
+      finalize(() => this.store.clearAuth())
     );
   }
 

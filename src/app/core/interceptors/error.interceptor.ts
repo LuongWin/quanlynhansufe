@@ -1,60 +1,54 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { throwError, BehaviorSubject } from 'rxjs';
-import { catchError, switchMap, filter, take } from 'rxjs/operators';
+import { throwError, Observable } from 'rxjs';
+import { catchError, switchMap, finalize, shareReplay } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { XacThucService } from '../services/xac-thuc.service';
 
-let isRefreshing = false;
-const refreshTokenSubject = new BehaviorSubject<any>(null);
-// BehaviorSubject : xử li bất đồng bộ RXjs và là 1 biến toàn cục 
-// Quản lý trạng thái Refresh Token ngầm khi Token hết hạn để đồng bộ nhiều request cùng lúc.
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
+import { PhanQuyenDuAnStore } from '../../store/phan-quyen-du-an.store';
+
+// Các yêu cầu đồng thời cùng nhận kết quả hoặc lỗi của một lần làm mới phiên.
+let dangLamMoi: Observable<unknown> | undefined;
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const store = inject(XacThucStore);
   const authService = inject(XacThucService);
 
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      // 1. Xử lý lỗi 401 Unauthorized (Hết hạn Token)
-      if (error.status === 401 && !req.url.includes('/lam-moi-token') && !req.url.includes('/dang-nhap')) {
-        if (!isRefreshing) {
-          isRefreshing = true;
-          refreshTokenSubject.next(null);
+  const quyen = inject(PhanQuyenStore);
+  const quyenDuAn = inject(PhanQuyenDuAnStore);
+  const taiKhoan = store.currentUser()?.taiKhoanId;
 
-          return authService.lamMoiToken().pipe(
-            switchMap((response: any) => {
-              isRefreshing = false;
-              refreshTokenSubject.next(true);
-              const clonedReq = req.clone({ withCredentials: true });
-              return next(clonedReq);
-            }),
-            catchError((refreshErr) => {
-              isRefreshing = false;
-              refreshTokenSubject.next(null);
-              // Refresh token thất bại → đăng xuất và về trang đăng nhập
-              store.clearAuth();
-              router.navigate(['/dang-nhap']);
-              return throwError(() => refreshErr);
-            })
-          );
-        } else {
-          return refreshTokenSubject.pipe(
-            filter(token => token != null),//Chỉ cho phép request đi tiếp khi Token mới đã được cấp xong (token != null).
-            take(1), // Chỉ lấy giá trị hiện tại (token mới) và ngắt kết nối.
-            switchMap(() => {
-              const clonedReq = req.clone({ withCredentials: true });
-              return next(clonedReq);
-            }),
-            catchError((err) => {
-              // Nếu vẫn lỗi sau khi refresh → về đăng nhập
-              store.clearAuth();
-              router.navigate(['/dang-nhap']);
-              return throwError(() => err);
-            })
-          );
-        }
+  return next(req).pipe(
+    catchError((loi: HttpErrorResponse) => {
+      if (loi.status !== 401 || !taiKhoan || req.url.includes('/lam-moi-token') ||
+          req.url.includes('/dang-nhap') || store.currentUser()?.taiKhoanId !== taiKhoan) {
+        return throwError(() => loi);
+      }
+      dangLamMoi ??= authService.lamMoiToken().pipe(
+        catchError(loiLamMoi => {
+          if (store.currentUser()?.taiKhoanId === taiKhoan) {
+            store.clearAuth();
+            router.navigate(['/dang-nhap']);
+          }
+          return throwError(() => loiLamMoi);
+        }),
+        finalize(() => dangLamMoi = undefined),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+      return dangLamMoi.pipe(switchMap(() => store.currentUser()?.taiKhoanId === taiKhoan
+        ? next(req) : throwError(() => loi)));
+    }),
+    catchError((error: HttpErrorResponse) => {
+      // Không gửi lại thao tác bị từ chối, kể cả khi vừa làm mới phiên.
+      if (error.status === 403 && !req.url.endsWith('/phan-quyen/cua-toi') &&
+          (req.url.includes('/phong-ban') || req.url.includes('/phan-quyen/'))) {
+        quyen.tai(true).subscribe();
+      }
+      if (error.status === 403 && !req.url.endsWith('/phan-quyen/du-an/cua-toi') &&
+          (req.url.includes('/du-an') || req.url.includes('/cong-viec') || req.url.includes('/phan-quyen/du-an'))) {
+        quyenDuAn.tai(true).subscribe();
       }
 
       // 2. Xử lý các lỗi khác
