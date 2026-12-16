@@ -6,11 +6,13 @@ import { QuanLyThongBaoService, LoaiDoiTuongNhan, GuiThongBaoRequest } from '../
 import { ThongBaoService } from '../../../core/services/thong-bao.service';
 import { TepDinhKemComponent } from '../tep-dinh-kem/tep-dinh-kem.component';
 import { environment } from '../../../../environments/environment';
+import { QuillEditorComponent } from 'ngx-quill';
+import { KiemTraNoiDungRichText, LayVanBanThuan } from '../../../core/pipes/van-ban-thuan.pipe';
 
 @Component({
   selector: 'app-bang-thong-bao',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, TepDinhKemComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillEditorComponent, TepDinhKemComponent],
   templateUrl: './bang-thong-bao.component.html',
   styleUrl: './bang-thong-bao.component.css'
 })
@@ -38,7 +40,7 @@ export class BangThongBaoComponent {
 
   thongBaoForm = this.fb.group({
     tieuDe: ['', Validators.required],
-    noiDung: ['', Validators.required]
+    noiDung: ['', KiemTraNoiDungRichText]
   });
 
   get danhSachHienThi(): ThongBaoChungDto[] {
@@ -48,7 +50,7 @@ export class BangThongBaoComponent {
     const keyword = this.tuKhoa.toLowerCase().trim();
     return this.danhSachThongBao.filter(tb =>
       (tb.tieuDe && tb.tieuDe.toLowerCase().includes(keyword)) ||
-      (tb.noiDung && tb.noiDung.toLowerCase().includes(keyword)) ||
+      (tb.noiDung && LayVanBanThuan(tb.noiDung).toLowerCase().includes(keyword)) ||
       (tb.tenNguoiGui && tb.tenNguoiGui.toLowerCase().includes(keyword))
     );
   }

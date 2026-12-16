@@ -8,28 +8,87 @@ import { TepTin, TepTinService, QuyenTepDinhKem } from '../../../core/services/t
   standalone: true,
   imports: [CommonModule],
   template: `
-    <section class="border border-outline-variant rounded-md overflow-hidden">
+    <section class="border border-outline-variant rounded-md overflow-hidden bg-surface">
       <div class="px-3.5 py-2 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
-        <h5 class="text-xs font-semibold text-on-surface">Tệp đính kèm</h5>
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-primary">attach_file</span>
+          <h5 class="text-xs font-semibold text-on-surface">
+            Tệp đính kèm
+            <span *ngIf="danhSach.length" class="font-mono text-outline font-normal ml-1">({{ danhSach.length }})</span>
+          </h5>
+        </div>
         <label *ngIf="duocTaiLen" class="btn-secondary btn-sm cursor-pointer" [class.opacity-50]="dangXuLy">
           {{ dangXuLy ? 'Đang kiểm tra tệp…' : 'Tải tệp lên' }}
           <input type="file" class="hidden" [accept]="dichVu.dinhDangChoPhep" [disabled]="dangXuLy" (change)="chonTep($event)" />
         </label>
       </div>
+
       <div class="p-3.5 space-y-2">
-        <p class="text-xs text-on-surface-variant">Ảnh tối đa 5 MB; PDF, TXT, CSV, DOCX, XLSX, PPTX tối đa 25 MB.</p>
+        <p *ngIf="duocTaiLen" class="text-xs text-on-surface-variant">Ảnh tối đa 5 MB; PDF, TXT, CSV, DOCX, XLSX, PPTX tối đa 25 MB.</p>
         <p *ngIf="thongBaoLoi" role="alert" class="text-xs text-error">{{ thongBaoLoi }}</p>
         <p *ngIf="dangTaiDanhSach" class="text-xs text-on-surface-variant">Đang tải danh sách…</p>
         <p *ngIf="!dangTaiDanhSach && !danhSach.length" class="text-xs text-on-surface-variant">Chưa có tệp đính kèm.</p>
-        <div *ngFor="let tep of danhSach" class="flex items-center justify-between gap-2 py-1">
-          <button type="button" class="text-sm text-primary text-left break-all hover:underline" (click)="taiXuong(tep)">{{ tep.tenTep }}</button>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs text-on-surface-variant">{{ tep.dungLuong / 1024 | number:'1.0-0' }} KB</span>
-            <button *ngIf="duocXoa" type="button" class="text-xs text-error" [disabled]="dangXuLy" (click)="xoa(tep)" [attr.aria-label]="'Xóa ' + tep.tenTep">Xóa</button>
+
+        <div *ngIf="!dangTaiDanhSach && danhSach.length > 0" class="divide-y divide-outline-variant/60">
+          <div *ngFor="let tep of danhSach" class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary shrink-0">
+                <span class="material-symbols-outlined text-[17px]">{{ laAnh(tep) ? 'image' : 'description' }}</span>
+              </span>
+              <div class="min-w-0">
+                <button type="button"
+                        class="text-[13px] font-medium text-on-surface hover:text-primary text-left break-all cursor-pointer block"
+                        (click)="coTheXemTrucTiep(tep) ? xemTrucTiep(tep) : taiXuong(tep)">
+                  {{ tep.tenTep }}
+                </button>
+                <span class="font-mono text-[11px] text-outline">{{ tep.dungLuong / 1024 | number:'1.0-0' }} KB</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button *ngIf="coTheXemTrucTiep(tep)"
+                      type="button"
+                      class="btn-secondary btn-sm !py-1 text-xs"
+                      [disabled]="dangXuLy"
+                      (click)="xemTrucTiep(tep)">
+                Xem
+              </button>
+              <button type="button"
+                      class="btn-secondary btn-sm !py-1 text-xs"
+                      [disabled]="dangXuLy"
+                      (click)="taiXuong(tep)">
+                Tải về
+              </button>
+              <button *ngIf="duocXoa"
+                      type="button"
+                      class="btn-icon hover:text-error hover:bg-error-container"
+                      [disabled]="dangXuLy"
+                      (click)="xoa(tep)"
+                      [attr.aria-label]="'Xóa ' + tep.tenTep"
+                      title="Xóa tệp">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </section>`
+    </section>
+
+    <!-- Hộp thoại xem trực tiếp hình ảnh đính kèm -->
+    <div *ngIf="anhDangXem" class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+      <div class="modal-overlay" (click)="dongXemAnh()"></div>
+      <div class="bg-surface rounded-lg shadow-modal border border-outline-variant relative z-50 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-modal-in">
+        <div class="px-4 py-2.5 border-b border-outline-variant flex items-center justify-between gap-3">
+          <span class="text-sm font-semibold text-on-surface truncate">{{ anhDangXem.tenTep }}</span>
+          <button type="button" class="btn-icon" (click)="dongXemAnh()" aria-label="Đóng">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+        <div class="p-4 bg-background flex items-center justify-center overflow-auto flex-1">
+          <img [src]="anhDangXem.duongDan" [alt]="anhDangXem.tenTep" class="max-w-full max-h-[75vh] rounded object-contain" />
+        </div>
+      </div>
+    </div>`
 })
 export class TepDinhKemComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) duongDanApi = '';
@@ -43,9 +102,11 @@ export class TepDinhKemComponent implements OnChanges, OnDestroy {
   thongBaoLoi = '';
   dangXuLy = false;
   dangTaiDanhSach = false;
+  anhDangXem: { tenTep: string; duongDan: string } | null = null;
   private cacYeuCau = new Subscription();
 
   ngOnChanges(): void {
+    this.dongXemAnh();
     this.cacYeuCau.unsubscribe();
     this.cacYeuCau = new Subscription();
     this.danhSach = [];
@@ -54,6 +115,42 @@ export class TepDinhKemComponent implements OnChanges, OnDestroy {
     this.dangXuLy = false;
     this.taiQuyen();
     this.taiDanhSach();
+  }
+
+  /// <summary>Kiểm tra tệp có phải định dạng hình ảnh hay không.</summary>
+  laAnh(tep: TepTin): boolean {
+    return (tep.contentType || '').startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(tep.tenTep);
+  }
+
+  /// <summary>Kiểm tra tệp có hỗ trợ xem trực tiếp trên trình duyệt (ảnh hoặc PDF).</summary>
+  coTheXemTrucTiep(tep: TepTin): boolean {
+    return this.laAnh(tep) || (tep.contentType || '').includes('pdf') || /\.pdf$/i.test(tep.tenTep);
+  }
+
+  /// <summary>Mở xem trực tiếp hình ảnh trong lightbox hoặc mở PDF ở tab mới.</summary>
+  xemTrucTiep(tep: TepTin): void {
+    this.thongBaoLoi = '';
+    this.cacYeuCau.add(this.dichVu.taiXuong(this.duongDanApi, tep).subscribe({
+      next: noiDung => {
+        const diaChi = URL.createObjectURL(noiDung);
+        if (this.laAnh(tep)) {
+          this.dongXemAnh();
+          this.anhDangXem = { tenTep: tep.tenTep, duongDan: diaChi };
+        } else {
+          window.open(diaChi, '_blank', 'noopener,noreferrer');
+          setTimeout(() => URL.revokeObjectURL(diaChi), 60000);
+        }
+      },
+      error: () => this.thongBaoLoi = 'Không mở được tệp. Hãy kiểm tra quyền truy cập và thử lại.'
+    }));
+  }
+
+  /// <summary>Đóng hộp thoại xem ảnh và giải phóng bộ nhớ Blob URL.</summary>
+  dongXemAnh(): void {
+    if (this.anhDangXem) {
+      URL.revokeObjectURL(this.anhDangXem.duongDan);
+      this.anhDangXem = null;
+    }
   }
 
   private taiQuyen(): void {
@@ -127,6 +224,7 @@ export class TepDinhKemComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.dongXemAnh();
     this.cacYeuCau.unsubscribe();
   }
 }

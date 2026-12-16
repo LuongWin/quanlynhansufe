@@ -1,22 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
 :root {
-  --primary-color: #2563eb;
-  --primary-hover: #1d4ed8;
-  --bg-gradient-start: #e0e7ff;
-  --bg-gradient-end: #c7d2fe;
-  --text-color: #1f2937;
-  --text-muted: #6b7280;
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.5);
-  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-  --danger-color: #ef4444;
-  --success-color: #10b981;
+  /* Hệ màu Modern Enterprise Light — Nền xám trung tính sáng #F4F6F8 + điểm nhấn Emerald hiện đại */
+  --sys-color-background: 244 246 248;              /* #F4F6F8 */
+  --sys-color-surface: 255 255 255;                 /* #FFFFFF */
+  --sys-color-surface-container-lowest: 255 255 255;/* #FFFFFF */
+  --sys-color-surface-container-low: 250 250 250;   /* #FAFAFA — Sidebar & đầu bảng trung tính sáng sạch */
+  --sys-color-surface-container: 243 244 246;       /* #F3F4F6 */
+  --sys-color-surface-container-high: 229 231 235;  /* #E5E7EB */
+  --sys-color-surface-container-highest: 209 213 219;/* #D1D5DB */
+  --sys-color-surface-variant: 243 244 246;         /* #F3F4F6 */
+
+  --sys-color-on-surface: 17 24 39;                 /* #111827 */
+  --sys-color-on-surface-variant: 75 85 99;         /* #4B5563 */
+  --sys-color-on-background: 17 24 39;              /* #111827 */
+
+  --sys-color-outline: 156 163 175;                 /* #9CA3AF */
+  --sys-color-outline-variant: 229 231 235;         /* #E5E7EB */
+
+  /* Tông Emerald hiện đại, sáng và sắc nét hơn */
+  --sys-color-primary: 5 150 105;                   /* #059669 */
+  --sys-color-primary-hover: 4 120 87;              /* #047857 */
+  --sys-color-on-primary: 255 255 255;              /* #FFFFFF */
+  --sys-color-primary-container: 236 253 245;       /* #ECFDF5 */
+  --sys-color-on-primary-container: 6 95 70;        /* #065F46 */
+  --sys-color-primary-fixed: 236 253 245;           /* #ECFDF5 */
+  --sys-color-primary-fixed-dim: 167 243 208;       /* #A7F3D0 */
+
+  /* Màu nhấn phụ (Xanh dương hiện đại cho mã/vai trò/thông tin) */
+  --sys-color-secondary: 37 99 235;                 /* #2563EB */
+  --sys-color-on-secondary: 255 255 255;            /* #FFFFFF */
+  --sys-color-secondary-container: 239 246 255;     /* #EFF6FF */
+  --sys-color-on-secondary-container: 29 78 216;    /* #1D4ED8 */
+
+  --sys-color-error: 220 38 38;                     /* #DC2626 */
+  --sys-color-on-error: 255 255 255;                /* #FFFFFF */
+  --sys-color-error-container: 254 242 242;         /* #FEF2F2 */
+  --sys-color-on-error-container: 153 27 27;        /* #991B1B */
+
+  --sys-color-warning: 180 83 9;                    /* #B45309 */
+  --sys-color-warning-container: 255 251 235;       /* #FFFBEB */
+
+  --ng-progress-color: #059669;
+  --ng-progress-height: 2px;
 }
 
 * {
@@ -26,98 +54,459 @@
 }
 
 body {
-  font-family: 'Inter', sans-serif;
-  color: var(--text-color);
-  background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgb(var(--sys-color-on-surface));
+  background-color: rgb(var(--sys-color-background));
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Glassmorphism utility classes */
-.glass-panel {
-  background: var(--glass-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: 16px;
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  vertical-align: middle;
 }
 
 @layer components {
   /* ==========================================================================
-     1. BUTTON SYSTEM
+     1. HỆ THỐNG NÚT BẤM (BUTTON SYSTEM)
      ========================================================================== */
   .btn-base {
-    @apply inline-flex items-center justify-center gap-2 font-bold transition-all duration-150 rounded-lg whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-1.5 font-medium transition-all duration-150 rounded-md whitespace-nowrap cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100;
   }
-  
-  .btn-primary { @apply btn-base bg-primary text-white shadow-[0_4px_14px_0_rgba(0,138,69,0.3)] hover:bg-[#0A9E52] transition-colors; }
-  .btn-secondary { @apply btn-base bg-secondary text-white shadow-md hover:bg-[#C95546] transition-colors; }
-  .btn-ghost { @apply btn-base bg-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface; }
-  .btn-danger { @apply btn-base bg-error text-white shadow-md hover:opacity-90; }
-  
-  .btn-sm { @apply px-3 py-1.5 text-xs rounded-md; }
-  .btn-md { @apply px-4 py-2 text-sm; }
-  .btn-lg { @apply px-6 py-3 text-base rounded-xl; }
-  .btn-icon { @apply p-2 rounded-full hover:bg-surface-variant text-on-surface-variant transition-colors duration-150; }
+
+  .btn-primary {
+    @apply btn-base bg-primary text-on-primary border border-primary shadow-xs hover:bg-primary-hover hover:border-primary-hover hover:shadow-soft;
+  }
+
+  .btn-secondary {
+    @apply btn-base bg-surface text-on-surface border border-outline-variant shadow-xs hover:bg-surface-container-low hover:border-outline;
+  }
+
+  .btn-ghost {
+    @apply btn-base bg-transparent text-on-surface-variant border border-transparent hover:bg-surface-container hover:text-on-surface;
+  }
+
+  .btn-danger {
+    @apply btn-base bg-error text-on-error border border-error shadow-xs hover:bg-[#961D13] hover:shadow-soft;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-[13px];
+  }
+
+  .btn-md {
+    @apply px-4 py-2 text-sm;
+  }
+
+  .btn-lg {
+    @apply px-5 py-2.5 text-[15px];
+  }
+
+  .btn-icon {
+    @apply inline-flex items-center justify-center p-1.5 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+  }
 
   /* ==========================================================================
-     2. FORM INPUT SYSTEM
+     2. HỆ THỐNG BIỂU MẪU (FORM INPUT SYSTEM)
      ========================================================================== */
-  .form-group { @apply flex flex-col gap-1 mb-4; }
-  .form-label { @apply text-xs font-semibold text-on-surface uppercase tracking-wider; }
-  
-  .form-input {
-    @apply w-full px-4 py-2.5 bg-white border border-outline-variant rounded-lg text-sm text-on-surface transition-all duration-150 outline-none placeholder:text-on-surface-variant placeholder:opacity-50;
+  .form-group {
+    @apply flex flex-col gap-1.5 mb-4;
   }
-  .form-input:hover:not(:disabled) { @apply border-outline; }
-  .form-input:focus { @apply border-primary ring-2 ring-primary ring-opacity-20; }
-  .form-input-error { @apply border-error focus:border-error focus:ring-error focus:ring-opacity-20; }
-  .form-input:disabled { @apply bg-surface-container-low text-on-surface-variant cursor-not-allowed border-outline-variant opacity-70; }
+
+  .form-label {
+    @apply text-[13px] font-medium text-on-surface;
+  }
+
+  .form-input {
+    @apply w-full px-3.5 py-2 bg-surface border border-outline-variant rounded-md text-sm text-on-surface transition-colors duration-150 outline-none placeholder:text-outline;
+  }
+
+  select.form-input {
+    @apply pr-9 appearance-none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236B7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.625rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem 1.25rem;
+  }
+
+  .form-input:hover:not(:disabled) {
+    @apply border-outline;
+  }
+
+  .form-input:focus {
+    @apply border-primary ring-2 ring-primary/15;
+  }
+
+  .form-input-error {
+    @apply border-error focus:border-error focus:ring-error/15;
+  }
+
+  .form-input:disabled {
+    @apply bg-surface-container-low text-on-surface-variant cursor-not-allowed border-outline-variant opacity-80;
+  }
 
   /* ==========================================================================
-     3. BADGE SYSTEM
+     3. NHÃN TRẠNG THÁI & THẺ MÃ (BADGE & STATUS SYSTEM)
      ========================================================================== */
   .badge {
-    @apply inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide whitespace-nowrap;
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap border;
   }
-  .badge-success { @apply bg-[#d8f5e6] text-[#0d733c]; }
-  .badge-warning { @apply bg-orange-100 text-orange-700; }
-  .badge-error { @apply bg-error-container text-error; }
-  .badge-info { @apply bg-primary-container text-primary; }
-  .badge-neutral { @apply bg-surface-container-high text-on-surface-variant; }
+
+  .badge-success {
+    @apply bg-primary-container text-on-primary-container border-primary/20;
+  }
+
+  .badge-warning {
+    @apply bg-warning-container text-warning border-[#F0CFA0];
+  }
+
+  .badge-error {
+    @apply bg-error-container text-on-error-container border-error/25;
+  }
+
+  .badge-info {
+    @apply bg-secondary-container text-on-secondary-container border-[#C7D7FE];
+  }
+
+  .badge-neutral {
+    @apply bg-surface-container-low text-on-surface-variant border-outline-variant;
+  }
+
+  .status-indicator {
+    @apply inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .status-dot {
+    @apply w-1.5 h-1.5 rounded-full shrink-0;
+  }
 
   /* ==========================================================================
-     4. MODAL & DRAWER SYSTEM
+     4. BẢNG DỮ LIỆU MẬT ĐỘ CAO (HIGH-DENSITY DATA TABLE)
+     ========================================================================== */
+  .data-table {
+    @apply w-full text-left border-collapse;
+  }
+
+  .data-table thead tr {
+    @apply bg-surface-container-low border-b border-outline-variant;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant whitespace-nowrap;
+  }
+
+  .data-table tbody {
+    @apply divide-y divide-outline-variant/70;
+  }
+
+  .data-table tbody tr {
+    @apply transition-colors duration-150;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: #F8FAFC;
+  }
+
+  .data-table tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 rgb(var(--sys-color-primary));
+  }
+
+  .data-table td {
+    @apply px-4 py-3 text-sm text-on-surface align-middle transition-shadow duration-150;
+  }
+
+  /* Thanh tiêu đề đầu trang nền trắng sáng sạch có đường nhấn Emerald mảnh */
+  .page-banner {
+    @apply bg-surface border border-outline-variant border-l-[3px] border-l-primary rounded-md px-5 py-4 mb-5 shadow-card;
+  }
+
+  /* Khung bề mặt dữ liệu có đổ bóng mềm tinh tế */
+  .enterprise-panel {
+    @apply bg-surface border border-outline-variant rounded-md shadow-card;
+  }
+
+  /* Thẻ tương tác doanh nghiệp (Phòng ban / Dự án) */
+  .enterprise-card {
+    @apply bg-surface rounded-md border border-outline-variant shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-hover hover:border-primary/50;
+  }
+
+  /* ==========================================================================
+     5. MODAL & DRAWER PHẲNG
      ========================================================================== */
   .modal-overlay {
-    @apply fixed inset-0 z-40 bg-black/40 backdrop-blur-sm transition-opacity duration-300;
+    @apply fixed inset-0 z-40 bg-black/35 transition-opacity duration-200;
   }
+
   .modal-container {
-    @apply bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-outline-variant transition-transform duration-300 relative z-50;
+    @apply bg-surface rounded-lg w-full max-w-md shadow-modal overflow-hidden border border-outline-variant transition-transform duration-200 relative z-50;
   }
-  
+
   .drawer-overlay {
-    @apply fixed inset-0 z-40 bg-black/40 backdrop-blur-sm transition-opacity duration-300;
+    @apply fixed inset-0 z-40 bg-black/35 transition-opacity duration-200;
   }
+
   .drawer-container {
-    @apply absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl transition-transform duration-300 ease-out flex flex-col border-l border-outline-variant z-50;
+    @apply absolute right-0 top-0 h-full w-full max-w-md bg-surface shadow-modal transition-transform duration-200 ease-out flex flex-col border-l border-outline-variant z-50;
   }
 
   /* ==========================================================================
-     5. SKELETON LOADING
+     6. SKELETON LOADING
      ========================================================================== */
   .skeleton {
-    @apply animate-pulse bg-surface-container-high rounded;
+    @apply animate-pulse bg-surface-container rounded;
   }
 }
 
-/* Animations */
+/* ==========================================================================
+   7. TRÌNH SOẠN THẢO VĂN BẢN QUILL & HIỂN THỊ NỘI DUNG RICH TEXT
+   ========================================================================== */
+.hrm-quill-editor {
+  display: block;
+}
+
+.hrm-quill-editor .ql-toolbar.ql-snow {
+  background-color: #FAFAFA;
+  border: 1px solid rgb(var(--sys-color-outline-variant));
+  border-bottom: 1px solid rgb(var(--sys-color-outline-variant));
+  border-radius: 6px 6px 0 0;
+  padding: 8px 10px;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.hrm-quill-editor .ql-container.ql-snow {
+  border: 1px solid rgb(var(--sys-color-outline-variant));
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background-color: #FFFFFF;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  color: rgb(var(--sys-color-on-surface));
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hrm-quill-editor:focus-within .ql-toolbar.ql-snow,
+.hrm-quill-editor:focus-within .ql-container.ql-snow {
+  border-color: rgb(var(--sys-color-primary));
+}
+
+.hrm-quill-editor:focus-within .ql-container.ql-snow {
+  box-shadow: 0 0 0 2px rgb(var(--sys-color-primary) / 0.15);
+}
+
+.hrm-quill-editor .ql-editor {
+  min-height: 180px;
+  max-height: 420px;
+  overflow-y: auto;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+
+.hrm-quill-editor.hrm-quill-compact .ql-editor {
+  min-height: 140px;
+  max-height: 280px;
+}
+
+.hrm-quill-editor .ql-editor.ql-blank::before {
+  color: rgb(var(--sys-color-outline));
+  font-style: normal;
+  left: 14px;
+  right: 14px;
+}
+
+.hrm-quill-editor .ql-snow.ql-toolbar button:hover,
+.hrm-quill-editor .ql-snow.ql-toolbar button:focus,
+.hrm-quill-editor .ql-snow.ql-toolbar button.ql-active,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label:hover,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label.ql-active,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-item:hover,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-item.ql-selected {
+  color: rgb(var(--sys-color-primary));
+}
+
+.hrm-quill-editor .ql-snow.ql-toolbar button:hover .ql-stroke,
+.hrm-quill-editor .ql-snow.ql-toolbar button:focus .ql-stroke,
+.hrm-quill-editor .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label:hover .ql-stroke,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label.ql-active .ql-stroke {
+  stroke: rgb(var(--sys-color-primary));
+}
+
+.hrm-quill-editor .ql-snow.ql-toolbar button:hover .ql-fill,
+.hrm-quill-editor .ql-snow.ql-toolbar button:focus .ql-fill,
+.hrm-quill-editor .ql-snow.ql-toolbar button.ql-active .ql-fill,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label:hover .ql-fill,
+.hrm-quill-editor .ql-snow.ql-toolbar .ql-picker-label.ql-active .ql-fill {
+  fill: rgb(var(--sys-color-primary));
+}
+
+.hrm-quill-editor .ql-editor table,
+.noi-dung-rich-text table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.hrm-quill-editor .ql-editor td,
+.hrm-quill-editor .ql-editor th,
+.noi-dung-rich-text td,
+.noi-dung-rich-text th {
+  border: 1px solid rgb(var(--sys-color-outline-variant));
+  padding: 6px 10px;
+}
+
+/* Hiển thị chuẩn nội dung thông báo có định dạng HTML (tương thích cả văn bản cũ không có thẻ HTML) */
+.noi-dung-rich-text {
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgb(var(--sys-color-on-surface));
+  word-break: break-word;
+}
+
+.noi-dung-rich-text p {
+  margin-bottom: 0.5rem;
+}
+
+.noi-dung-rich-text p:last-child {
+  margin-bottom: 0;
+}
+
+.noi-dung-rich-text h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0.75rem 0 0.5rem;
+  line-height: 1.3;
+}
+
+.noi-dung-rich-text h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.4rem;
+  line-height: 1.35;
+}
+
+.noi-dung-rich-text h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0.6rem 0 0.35rem;
+}
+
+.noi-dung-rich-text ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.noi-dung-rich-text ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.noi-dung-rich-text li {
+  margin-bottom: 0.25rem;
+}
+
+.noi-dung-rich-text blockquote {
+  border-left: 3px solid rgb(var(--sys-color-primary));
+  background-color: #FAFAFA;
+  padding: 0.5rem 0.875rem;
+  margin: 0.6rem 0;
+  color: rgb(var(--sys-color-on-surface-variant));
+  border-radius: 0 4px 4px 0;
+}
+
+.noi-dung-rich-text pre {
+  background-color: #F3F4F6;
+  border: 1px solid rgb(var(--sys-color-outline-variant));
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  margin: 0.6rem 0;
+}
+
+.noi-dung-rich-text a {
+  color: rgb(var(--sys-color-primary));
+  text-decoration: underline;
+}
+
+.noi-dung-rich-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 0.5rem 0;
+}
+
+.noi-dung-rich-text .ql-align-center {
+  text-align: center;
+}
+
+.noi-dung-rich-text .ql-align-right {
+  text-align: right;
+}
+
+.noi-dung-rich-text .ql-align-justify {
+  text-align: justify;
+}
+
+.noi-dung-rich-text .ql-size-small {
+  font-size: 0.85em;
+}
+
+.noi-dung-rich-text .ql-size-large {
+  font-size: 1.3em;
+}
+
+.noi-dung-rich-text .ql-size-huge {
+  font-size: 1.75em;
+}
+
+.noi-dung-rich-text .ql-indent-1 { padding-left: 2em; }
+.noi-dung-rich-text .ql-indent-2 { padding-left: 4em; }
+.noi-dung-rich-text .ql-indent-3 { padding-left: 6em; }
+
+/* Số liệu thẳng hàng theo cột */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Animations tinh tế chuẩn phần mềm doanh nghiệp
+   Lưu ý: Không dùng transform + forwards trên container trang (.animate-page-enter)
+   vì transform tạo containing block mới làm kẹt mọi modal/drawer position: fixed bên trong. */
+@keyframes pageEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes drawerIn {
+  from { transform: translateX(24px); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-5px); }
+  from { opacity: 0; transform: translateY(-3px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInData {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes spin {
@@ -125,192 +514,52 @@ body {
   100% { transform: rotate(360deg); }
 }
 
+.animate-page-enter {
+  animation: pageEnter 0.18s ease-out;
+}
+
+.animate-modal-in {
+  animation: modalIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-dropdown-in {
+  transform-origin: top right;
+  animation: dropdownIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-drawer-in {
+  animation: drawerIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-fade-in {
+  animation: fadeInData 0.18s ease-out;
+}
+
+.animate-fadeIn {
+  animation: dropdownIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-modal-in,
+  .animate-dropdown-in,
+  .animate-drawer-in,
+  .animate-fade-in,
+  .animate-fadeIn {
+    animation: none !important;
+  }
+}
+
 .spinner {
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-top: 2px solid white;
   border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  animation: spin 1s linear infinite;
+  width: 16px;
+  height: 16px;
+  animation: spin 0.8s linear infinite;
 }
 
-/* ==========================================================================
-   HỆ THỐNG GIAO DIỆN SÁNG / TỐI (THEME SYSTEM & DARK MODE OVERRIDES)
-   ========================================================================== */
-
-:root {
-  /* Dynamic System Colors (Light Scheme) */
-  --sys-color-background: #F9FAFB;
-  --sys-color-surface: #F9FAFB;
-  --sys-color-surface-container-lowest: #FFFFFF;
-  --sys-color-surface-container-low: #F3F4F6;
-  --sys-color-surface-container: #E5E7EB;
-  --sys-color-surface-container-high: #D1D5DB;
-  --sys-color-surface-container-highest: #9CA3AF;
-  --sys-color-on-surface: #111827;
-  --sys-color-on-surface-variant: #6B7280;
-  --sys-color-on-background: #111827;
-  --sys-color-outline: #9CA3AF;
-  --sys-color-outline-variant: #E5E7EB;
-  --sys-color-primary: #008A45; 
-  --sys-color-on-primary: #FFFFFF; /* Text trên nền Primary luôn là màu Trắng */
-  --sys-color-primary-container: #EAF6ED; /* Nền xanh cực sáng, không bị đục */
-  --sys-color-on-primary-container: #005C2E; /* Chữ xanh đậm sắc nét */
-  --sys-color-secondary: #B04A3C; /* Đỏ gạch Accent */
-  --sys-color-on-secondary: #FFFFFF; /* Text trên nền Secondary luôn là màu Trắng */
-  --sys-color-secondary-container: #FDE8E5;
-  --sys-color-on-secondary-container: #7A2F25;
-  --sys-color-error: #ba1a1a;
-  --sys-color-error-container: #ffdad6;
-  --sys-color-on-error-container: #93000a;
-}
-
-/* 🌙 DARK MODE COLOR PALETTE (Sleek Dark Slate / Indigo Theme) */
-.dark {
-  --bg-gradient-start: #0b0f19;
-  --bg-gradient-end: #1e1b4b;
-  --text-color: #f8fafc;
-  --text-muted: #94a3b8;
-  --glass-bg: rgba(15, 23, 42, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-
-  --sys-color-background: #0b0f19;
-  --sys-color-surface: #111827;
-  --sys-color-surface-container-lowest: #0b0f19;
-  --sys-color-surface-container-low: #1f2937;
-  --sys-color-surface-container: #374151;
-  --sys-color-surface-container-high: #4b5563;
-  --sys-color-surface-container-highest: #6b7280;
-  --sys-color-on-surface: #f9fafb;
-  --sys-color-on-surface-variant: #9ca3af;
-  --sys-color-on-background: #f9fafb;
-  --sys-color-outline: #6b7280;
-  --sys-color-outline-variant: #374151;
-  --sys-color-primary: #a78bfa;
-  --sys-color-primary-container: #4c1d95;
-  --sys-color-on-primary-container: #ddd6fe;
-  --sys-color-secondary: #c084fc;
-  --sys-color-secondary-container: #581c87;
-  --sys-color-on-secondary-container: #f3e8ff;
-  --sys-color-error: #f87171;
-  --sys-color-error-container: #991b1b;
-  --sys-color-on-error-container: #fecaca;
-}
-
-/* Global Elements in Dark Mode */
-.dark body {
-  background: #0b0f19 !important;
-  color: #f8fafc !important;
-}
-
-/* Surface & Containers */
-.dark .bg-white,
-.dark .bg-surface-container-lowest {
-  background-color: #111827 !important;
-  color: #f8fafc !important;
-}
-
-.dark .bg-surface-container-low,
-.dark .bg-\[\#f4f7fd\] {
-  background-color: #1f2937 !important;
-}
-
-.dark .bg-surface-container,
-.dark .bg-surface-container-high,
-.dark .bg-surface-container-highest {
-  background-color: #374151 !important;
-}
-
-/* Headers, Sidebars & Modals */
-.dark aside,
-.dark header,
-.dark .shadow-sm,
-.dark .shadow-2xl {
-  background-color: #111827 !important;
-  border-color: #374151 !important;
-}
-
-/* Typography Overrides */
-.dark .text-on-surface,
-.dark .text-gray-900,
-.dark .text-gray-800,
-.dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
-  color: #f9fafb !important;
-}
-
-.dark .text-on-surface-variant,
-.dark .text-gray-600,
-.dark .text-gray-500 {
-  color: #9ca3af !important;
-}
-
-.dark .text-outline {
-  color: #6b7280 !important;
-}
-
-/* Borders & Dividers */
-.dark .border-outline-variant,
-.dark .border-gray-100,
-.dark .border-gray-200,
-.dark .border-gray-300 {
-  border-color: #374151 !important;
-}
-
-/* Form Controls & Inputs */
-.dark input, 
-.dark select, 
-.dark textarea,
-.dark .form-control {
-  background-color: #1f2937 !important;
-  color: #f9fafb !important;
-  border-color: #374151 !important;
-}
-
-.dark input::placeholder {
-  color: #6b7280 !important;
-}
-
-/* Tables */
-.dark table th {
-  background-color: #1f2937 !important;
-  color: #d1d5db !important;
-  border-color: #374151 !important;
-}
-
-.dark table td {
-  border-color: #374151 !important;
-  color: #e5e7eb !important;
-}
-
-.dark table tr:hover {
-  background-color: #1f2937/60 !important;
-}
-
-/* Hover States & Badges */
-.dark .hover\:bg-surface-container:hover {
-  background-color: #374151 !important;
-}
-
-.dark .hover\:bg-surface-container-high:hover {
-  background-color: #4b5563 !important;
-}
-
-:root {
-  --ng-progress-color: #16a34a;
-  --ng-progress-height: 4px;
-}
-
-@keyframes fadeInData { 
-  from { opacity: 0; } 
-  to { opacity: 1; } 
-} 
-
-.animate-fade-in { 
-  animation: fadeInData 0.2s ease-out forwards; 
-}
-
-/* Custom Sleek Scrollbar */
+/* Thanh cuộn mảnh trung tính */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -319,44 +568,9 @@ body {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: #D1D5DB;
+  border-radius: 3px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* ==========================================================================
-   HRM SYSTEM CANONICAL DESIGN SYSTEM COMPONENT CLASSES (BASED ON THONG-BAO)
-   ========================================================================== */
-.hrm-hero-banner {
-  @apply relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white p-6 sm:p-8 shadow-xl border border-emerald-600/30 mb-8;
-}
-
-.hrm-btn-white {
-  @apply px-6 py-3 bg-white hover:bg-emerald-50 text-emerald-800 font-bold text-sm rounded-2xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap border border-white/40;
-}
-
-.hrm-card-main {
-  @apply bg-white rounded-3xl shadow-lg border border-slate-100 overflow-hidden;
-}
-
-.hrm-card-sub-header {
-  @apply px-7 py-4 bg-gradient-to-r from-emerald-50/90 via-slate-50 to-amber-50/50 border-b border-slate-100 flex items-center justify-between;
-}
-
-.hrm-card-terracotta {
-  @apply bg-gradient-to-br from-[#a04020] via-[#8c3418] to-[#6e2610] rounded-3xl p-7 shadow-xl text-white relative overflow-hidden border border-amber-600/30 flex flex-col justify-between;
-}
-
-.hrm-btn-primary {
-  @apply px-8 py-3.5 bg-gradient-to-r from-[#009a44] via-emerald-600 to-[#007a36] hover:from-[#00873b] hover:to-[#00692e] text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/30 hover:shadow-emerald-600/40 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
-}
-
-.hrm-drawer-header {
-  @apply px-6 py-5 bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white flex items-center justify-between shrink-0 shadow-md;
-}
-
-.hrm-drawer-footer {
-  @apply p-5 border-t border-slate-200 bg-white shrink-0 flex justify-end items-center gap-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] relative z-20;
+  background: #9CA3AF;
 }

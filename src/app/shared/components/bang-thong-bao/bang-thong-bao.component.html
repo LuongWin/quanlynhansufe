@@ -47,9 +47,7 @@
           {{ tb.thoiGianTao | date:'dd/MM/yyyy HH:mm' }}
         </span>
       </div>
-      <p class="text-[13px] text-on-surface-variant leading-relaxed whitespace-pre-wrap mt-1">
-        {{ tb.noiDung }}
-      </p>
+      <div class="noi-dung-rich-text text-[14px] text-on-surface-variant mt-1.5" [innerHTML]="tb.noiDung"></div>
       <p class="text-xs text-outline mt-1.5">
         Người gửi: <span class="text-on-surface-variant font-medium">{{ tb.tenNguoiGui || 'Hệ thống' }}</span>
       </p>
@@ -76,7 +74,7 @@
   <div *ngIf="isModalTaoThongBaoOpen" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
     <div class="modal-overlay" (click)="closeModalTaoThongBao()"></div>
 
-    <div class="modal-container max-w-lg">
+    <div class="modal-container max-w-2xl">
       <div class="px-5 py-3.5 border-b border-outline-variant bg-surface flex justify-between items-center">
         <h3 class="text-title-lg text-on-surface">Tạo thông báo mới</h3>
         <button type="button" (click)="closeModalTaoThongBao()" class="btn-icon" aria-label="Đóng">
@@ -95,8 +93,11 @@
           </div>
 
           <div>
-            <label class="form-label block mb-1">Nội dung thông báo <span class="text-error">*</span></label>
-            <textarea formControlName="noiDung" rows="4" class="form-input resize-y" placeholder="Nhập nội dung gửi tới các thành viên..."></textarea>
+            <label class="form-label block mb-1.5">Nội dung thông báo <span class="text-error">*</span></label>
+            <quill-editor formControlName="noiDung"
+                          class="hrm-quill-editor hrm-quill-compact"
+                          placeholder="Nhập nội dung gửi tới các thành viên...">
+            </quill-editor>
             <p *ngIf="thongBaoForm.get('noiDung')?.invalid && thongBaoForm.get('noiDung')?.touched" class="text-error text-xs mt-1">
               Vui lòng nhập nội dung thông báo.
             </p>
