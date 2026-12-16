@@ -2,19 +2,25 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { QuanLyThongBaoService, LoaiDoiTuongNhan, GuiThongBaoRequest, ThongBaoLichSuDto, ThongBaoCaNhanDto } from '../../core/services/quan-ly-thong-bao.service';
-import { PhongBan, PhongBanService } from '../../core/services/phong-ban.service';
+import { DanhMucPhongBan, PhongBanService } from '../../core/services/phong-ban.service';
 import { DuAnService } from '../../core/services/du-an.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
+import { TepTinService } from '../../core/services/tep-tin.service';
 import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
+import { ChonTepDinhKemComponent } from '../../shared/components/chon-tep-dinh-kem/chon-tep-dinh-kem.component';
 import { environment } from '../../../environments/environment';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { QuillEditorComponent } from 'ngx-quill';
+import { KiemTraNoiDungRichText, VanBanThuanPipe } from '../../core/pipes/van-ban-thuan.pipe';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-quan-ly-thong-bao',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, PageHeaderComponent, TepDinhKemComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, QuillEditorComponent, PageHeaderComponent, TepDinhKemComponent, ChonTepDinhKemComponent, VanBanThuanPipe],
   templateUrl: './quan-ly-thong-bao.component.html',
 })
 export class QuanLyThongBaoComponent implements OnInit {
@@ -30,6 +36,7 @@ export class QuanLyThongBaoComponent implements OnInit {
   private phongBanService = inject(PhongBanService);
   private duAnService = inject(DuAnService);
   private toastService = inject(ThongBaoService);
+  private tepTinService = inject(TepTinService);
 
   private xacThuc = inject(XacThucStore);
   get coQuyenCongTy(): boolean {
@@ -57,18 +64,20 @@ export class QuanLyThongBaoComponent implements OnInit {
   form: FormGroup;
   loaiDoiTuong = LoaiDoiTuongNhan;
 
-  danhSachPhongBan: PhongBan[] = [];
+  danhSachPhongBan: DanhMucPhongBan[] = [];
   danhSachDuAn: any[] = [];
 
   lichSuGui: ThongBaoLichSuDto[] = [];
 
   dangGui = false;
+  dangTaiTep = false;
   dangTaiLichSu = false;
+  tepDinhKem: File[] = [];
 
   constructor() {
     this.form = this.fb.group({
       tieuDe: ['', Validators.required],
-      noiDung: ['', Validators.required],
+      noiDung: ['', KiemTraNoiDungRichText],
       loaiDoiTuong: [this.coQuyenCongTy ? LoaiDoiTuongNhan.ToanCongTy : LoaiDoiTuongNhan.DuAn, Validators.required],
       doiTuongIds: [[]]
     });
@@ -107,7 +116,7 @@ export class QuanLyThongBaoComponent implements OnInit {
   }
 
   /// <summary>Lọc danh sách phòng ban theo từ khóa tìm nhanh.</summary>
-  get danhSachPhongBanLoc(): PhongBan[] {
+  get danhSachPhongBanLoc(): DanhMucPhongBan[] {
     const kw = this.tuKhoaDoiTuong.trim().toLowerCase();
     if (!kw) return this.danhSachPhongBan;
     return this.danhSachPhongBan.filter(pb => (pb.tenPhongBan || '').toLowerCase().includes(kw));
@@ -154,9 +163,9 @@ export class QuanLyThongBaoComponent implements OnInit {
   }
 
   layDanhSachPhongBan() {
-    this.phongBanService.layDanhSachPhongBan().subscribe({
+    this.phongBanService.layDanhMuc().subscribe({
       next: (res) => {
-        this.danhSachPhongBan = res.danhSach;
+        this.danhSachPhongBan = res;
         this.loiDanhMuc = '';
       },
       error: () => this.loiDanhMuc = 'Không tải được danh sách phòng ban. Hãy chọn lại để thử.'
@@ -200,21 +209,64 @@ export class QuanLyThongBaoComponent implements OnInit {
     }
 
     this.dangGui = true;
+    this.dangTaiTep = false;
+    const danhSachTep = [...this.tepDinhKem];
+
     this.quanLyThongBaoService.guiThongBao(request).subscribe({
       next: (ketQua) => {
+        if (danhSachTep.length > 0 && ketQua?.id) {
+          this.dangTaiTep = true;
+          const duongDanTep = `${this.apiUrl}/thong-bao/${ketQua.id}/tep-dinh-kem`;
+          let soLoi = 0;
+
+          forkJoin(
+            danhSachTep.map(tep =>
+              this.tepTinService.taiLen(duongDanTep, tep).pipe(
+                catchError(() => {
+                  soLoi++;
+                  return of(null);
+                })
+              )
+            )
+          ).subscribe(() => {
+            if (soLoi > 0) {
+              this.toastService.warning(
+                'Đã gửi thông báo',
+                `Thông báo đã được gửi nhưng ${soLoi}/${danhSachTep.length} tệp đính kèm chưa tải lên được. Bạn có thể mở lại trong Lịch sử phát tin để tải bổ sung.`
+              );
+            } else {
+              this.toastService.success(
+                'Thành công',
+                `Đã gửi thông báo kèm ${danhSachTep.length} tệp đính kèm thành công.`
+              );
+            }
+            this.hoanTatSauKhiGui();
+          });
+          return;
+        }
+
         this.toastService.success('Thành công', 'Đã gửi thông báo thành công.');
-        this.moTinDaGui({ id: ketQua.id, tieuDe: request.tieuDe, noiDung: request.noiDung,
-          thoiGianGui: new Date().toISOString(), soNguoiNhan: ketQua.soNguoiNhan });
-        this.form.reset({ loaiDoiTuong: this.coQuyenCongTy ? LoaiDoiTuongNhan.ToanCongTy : LoaiDoiTuongNhan.DuAn, doiTuongIds: [] });
-        this.tuKhoaDoiTuong = '';
-        this.dangGui = false;
-        this.layLichSuGui(); // Refresh history
+        this.hoanTatSauKhiGui();
       },
       error: (err) => {
         this.toastService.error('Lỗi', err.error?.message || 'Không thể gửi thông báo.');
         this.dangGui = false;
+        this.dangTaiTep = false;
       }
     });
+  }
+
+  /// <summary>Đặt lại biểu mẫu soạn thông báo, xóa danh sách tệp tạm và làm mới lịch sử phát tin mà không tự mở popup.</summary>
+  private hoanTatSauKhiGui(): void {
+    this.form.reset({
+      loaiDoiTuong: this.coQuyenCongTy ? LoaiDoiTuongNhan.ToanCongTy : LoaiDoiTuongNhan.DuAn,
+      doiTuongIds: []
+    });
+    this.tuKhoaDoiTuong = '';
+    this.tepDinhKem = [];
+    this.dangGui = false;
+    this.dangTaiTep = false;
+    this.layLichSuGui();
   }
 
   /// <summary>Tải hộp thư cá nhân và phân trang; giữ lỗi hiển thị để người dùng thử lại.</summary>

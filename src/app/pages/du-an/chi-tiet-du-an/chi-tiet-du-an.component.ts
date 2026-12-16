@@ -1,5 +1,5 @@
 import { environment } from '../../../../environments/environment';
-import { Component, OnInit, inject, signal, computed, ViewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, computed, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
@@ -13,24 +13,37 @@ import { DuAn, ThongBaoDuAnDto, ThanhVienDuAn, NhanVienCoTheThem } from '../../.
 import { BangThongBaoComponent } from '../../../shared/components/bang-thong-bao/bang-thong-bao.component';
 import { ThongBaoChungDto } from '../../../shared/components/bang-thong-bao/thong-bao-chung.dto';
 import { GiaoViecComponent } from '../../giao-viec/giao-viec.component';
-import { GiaoViecService, GiaoViecResponse } from '../../../services/giao-viec.service';
+import { GiaoViecService } from '../../../services/giao-viec.service';
+import { CongViecService } from '../../../core/services/cong-viec.service';
+import { CongViecDto } from '../../../models/cong-viec.model';
+import { DanhMucPhongBan, PhongBanService } from '../../../core/services/phong-ban.service';
+import { NhanVienDto, NhanVienService } from '../../../core/services/nhan-vien.service';
 import { XacThucStore } from '../../../store/xac-thuc.store';
+import { PhanQuyenDuAnStore } from '../../../store/phan-quyen-du-an.store';
+import { TabGiaiDoanComponent } from './tab-giai-doan.component';
+import { QuillEditorComponent } from 'ngx-quill';
+import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-chi-tiet-du-an',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, ReactiveFormsModule, BangThongBaoComponent, GiaoViecComponent],
+  imports: [CommonModule, RouterLink, FormsModule, ReactiveFormsModule, QuillEditorComponent, BangThongBaoComponent, GiaoViecComponent, TabGiaiDoanComponent],
   templateUrl: './chi-tiet-du-an.component.html',
   styleUrl: './chi-tiet-du-an.component.css'
 })
 export class ChiTietDuAnComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private duAnService = inject(DuAnService);
   private quanLyThongBaoService = inject(QuanLyThongBaoService);
   private thongBaoService = inject(ThongBaoService);
   private giaoViecService = inject(GiaoViecService);
+  private congViecService = inject(CongViecService);
+  private phongBanService = inject(PhongBanService);
+  private nhanVienService = inject(NhanVienService);
   private xacThucStore = inject(XacThucStore);
+  readonly quyenDuAn = inject(PhanQuyenDuAnStore);
 
   @ViewChild(BangThongBaoComponent) bangThongBaoCmp!: BangThongBaoComponent;
 
@@ -39,12 +52,29 @@ export class ChiTietDuAnComponent implements OnInit {
   duAn = signal<DuAn | null>(null);
   isLoading = signal<boolean>(true);
 
-  activeTab = signal<'tong-quan' | 'thanh-vien' | 'thong-bao' | 'giao-viec'>('tong-quan');
+  activeTab = signal<'tong-quan' | 'giai-doan' | 'thanh-vien' | 'thong-bao'>('giai-doan');
+
+  // Danh mục phòng ban & nhân viên phục vụ form sửa Dự án (phongBanChuTriId, pmIds)
+  danhSachPhongBan = signal<DanhMucPhongBan[]>([]);
+  danhSachNhanVienPm = signal<NhanVienDto[]>([]);
+  tuKhoaChonPm = signal<string>('');
+  pmIdsSua = signal<string[]>([]);
+
+  /// <summary>Danh sách ứng viên PM lọc theo từ khóa trong form sửa dự án.</summary>
+  nhanVienLocPmSua = computed(() => {
+    const kw = this.tuKhoaChonPm().trim().toLowerCase();
+    const ds = this.danhSachNhanVienPm();
+    if (!kw) return ds;
+    return ds.filter(nv =>
+      (nv.hoTen || '').toLowerCase().includes(kw) ||
+      (nv.maNhanVien || '').toLowerCase().includes(kw)
+    );
+  });
 
   // Quản lý Task tổng quan & On-Demand Lazy Load
-  danhSachTask = signal<GiaoViecResponse[]>([]);
+  danhSachTask = signal<CongViecDto[]>([]);
   isLoadingTask = signal<boolean>(false);
-  selectedTaskDetail = signal<GiaoViecResponse | null>(null);
+  selectedTaskDetail = signal<CongViecDto | null>(null);
   isLoadingTaskDetail = signal<boolean>(false);
   isTaskDetailModalOpen = signal<boolean>(false);
 
@@ -126,7 +156,8 @@ export class ChiTietDuAnComponent implements OnInit {
     ngayKetThucDuKien: new FormControl(''),
     ngayKetThucThucTe: new FormControl(''),
     trangThaiDuAn: new FormControl<number>(1, Validators.required),
-    loaiDuAn: new FormControl<number>(0) // 0: Private, 1: Public
+    loaiDuAn: new FormControl<number>(0), // 0: Private, 1: Public
+    phongBanChuTriId: new FormControl<string | null>(null)
   });
   
   // Pagination
@@ -164,14 +195,23 @@ export class ChiTietDuAnComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.duAnId.set(id);
-      this.loadDuAn(id);
-    } else {
-      this.thongBaoService.error('Lỗi', 'Không tìm thấy ID dự án.');
-      this.router.navigate(['/du-an']);
-    }
+    this.phongBanService.layDanhMuc().subscribe({ next: ds => this.danhSachPhongBan.set(ds || []), error: () => {} });
+    this.nhanVienService.layDanhSachNhanVienDeNhanTin().subscribe({ next: ds => this.danhSachNhanVienPm.set(ds || []), error: () => {} });
+
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('id');
+      if (id) {
+        this.duAnId.set(id);
+        this.activeTab.set('giai-doan');
+        this.hasLoadedThongBao.set(false);
+        this.thongBaoList.set([]);
+        this.danhSachTask.set([]);
+        this.loadDuAn(id);
+      } else {
+        this.thongBaoService.error('Lỗi', 'Không tìm thấy ID dự án.');
+        this.router.navigate(['/du-an']);
+      }
+    });
   }
 
   loadDuAn(id: string) {
@@ -180,8 +220,12 @@ export class ChiTietDuAnComponent implements OnInit {
       next: (res) => {
         this.duAn.set(res);
         this.isLoading.set(false);
-        // Tải danh sách Task tóm tắt phục vụ Tab Tổng quan
         this.loadDanhSachTask();
+        // Nạp danh sách thành viên thật để hiển thị tab Thành viên và dropdown Người thực hiện.
+        this.duAnService.layDanhSachThanhVien(id).subscribe({
+          next: tv => this.duAn.update(cur => cur ? { ...cur, danhSachThanhVien: Array.isArray(tv) ? tv : [] } : cur),
+          error: () => {}
+        });
       },
       error: (err) => {
         console.error(err);
@@ -202,34 +246,41 @@ export class ChiTietDuAnComponent implements OnInit {
     const id = this.duAnId();
     if (!id) return;
     this.isLoadingTask.set(true);
-    this.giaoViecService.layDanhSachDuAn(id, 1, 100).subscribe({
-      next: (res) => {
-        this.danhSachTask.set(res || []);
-        this.isLoadingTask.set(false);
-      },
-      error: (err) => {
-        console.error('Lỗi tải danh sách task:', err);
-        this.isLoadingTask.set(false);
-      }
-    });
+    // Dùng API danh sách theo dự án (chỉ yêu cầu DU_AN.Xem) để cả Member và Viewer không bị 403.
+    this.giaoViecService
+      .layDanhSachDuAn(id, 1, 200)
+      .subscribe({
+        next: (res: any) => {
+          const ds = Array.isArray(res) ? res : (res?.danhSach || res?.items || []);
+          this.danhSachTask.set(ds);
+          this.isLoadingTask.set(false);
+        },
+        error: (err) => {
+          console.error('Lỗi tải danh sách task:', err);
+          this.isLoadingTask.set(false);
+        }
+      });
   }
 
-  xemChiTietTask(task: GiaoViecResponse) {
+  xemChiTietTask(task: CongViecDto) {
     this.selectedTaskDetail.set(task);
     this.isTaskDetailModalOpen.set(true);
     this.isLoadingTaskDetail.set(true);
 
-    // On-Demand Lazy Load: Gọi API để giải nén Báo cáo kết quả chi tiết của duy nhất Task này
-    this.giaoViecService.layChiTietTask(task.id).subscribe({
-      next: (detail) => {
-        this.selectedTaskDetail.set(detail);
-        this.isLoadingTaskDetail.set(false);
-      },
-      error: (err) => {
-        console.error('Lỗi khi tải chi tiết task:', err);
-        this.isLoadingTaskDetail.set(false);
-      }
-    });
+    // On-Demand Lazy Load: Gọi API mới /api/cong-viec/{id} (fallback sang API cũ nếu cần)
+    this.congViecService
+      .layChiTiet(task.id)
+      .pipe(catchError(() => this.giaoViecService.layChiTietTask(task.id) as any))
+      .subscribe({
+        next: (detail: any) => {
+          this.selectedTaskDetail.set(detail);
+          this.isLoadingTaskDetail.set(false);
+        },
+        error: (err) => {
+          console.error('Lỗi khi tải chi tiết task:', err);
+          this.isLoadingTaskDetail.set(false);
+        }
+      });
   }
 
   dongModalChiTietTask() {
@@ -237,7 +288,7 @@ export class ChiTietDuAnComponent implements OnInit {
     this.selectedTaskDetail.set(null);
   }
 
-  switchTab(tab: 'tong-quan' | 'thanh-vien' | 'thong-bao' | 'giao-viec') {
+  switchTab(tab: 'tong-quan' | 'giai-doan' | 'thanh-vien' | 'thong-bao') {
     this.activeTab.set(tab);
     
     // Lazy load thông báo timeline
@@ -323,12 +374,45 @@ export class ChiTietDuAnComponent implements OnInit {
     return isSystemAdmin;
   }
 
+  /// <summary>Kiểm tra chế độ Viewer theo quyenThaoTac.laViewer từ Backend.</summary>
   get isViewer(): boolean {
+    if (this.duAn()?.quyenThaoTac?.laViewer !== undefined) {
+      return this.duAn()!.quyenThaoTac!.laViewer === true;
+    }
     const projectRole = (this.duAn()?.currentUserRole || '').toLowerCase();
     return projectRole === 'viewer';
   }
 
+  /// <summary>Quyền chỉnh sửa dự án theo quyenThaoTac từ GET /api/du-an/{id}.</summary>
+  get coQuyenSuaDuAn(): boolean {
+    if (this.isViewer) return false;
+    if (this.duAn()?.quyenThaoTac?.suaDuAn !== undefined) return this.duAn()!.quyenThaoTac!.suaDuAn === true;
+    return this.isProjectManager;
+  }
+
+  /// <summary>Quyền xóa dự án theo quyenThaoTac từ GET /api/du-an/{id}.</summary>
+  get coQuyenXoaDuAn(): boolean {
+    if (this.isViewer) return false;
+    if (this.duAn()?.quyenThaoTac?.xoaDuAn !== undefined) return this.duAn()!.quyenThaoTac!.xoaDuAn === true;
+    return this.isProjectManager;
+  }
+
+  /// <summary>Quyền quản lý thành viên theo quyenThaoTac từ GET /api/du-an/{id}.</summary>
+  get coQuyenQuanLyThanhVien(): boolean {
+    if (this.isViewer) return false;
+    if (this.duAn()?.quyenThaoTac?.quanLyThanhVien !== undefined) return this.duAn()!.quyenThaoTac!.quanLyThanhVien === true;
+    return this.isProjectManager;
+  }
+
+  /// <summary>Bật/tắt chọn PM trong form chỉnh sửa dự án.</summary>
+  chuyenChonPmSua(nhanVienId: string): void {
+    this.pmIdsSua.update(ds =>
+      ds.includes(nhanVienId) ? ds.filter(id => id !== nhanVienId) : [...ds, nhanVienId]
+    );
+  }
+
   get isProjectMember(): boolean {
+    if (this.isViewer) return false;
     const projectRole = (this.duAn()?.currentUserRole || '').toLowerCase();
     return projectRole !== 'viewer' && projectRole !== '';
   }
@@ -352,6 +436,14 @@ export class ChiTietDuAnComponent implements OnInit {
     const da = this.duAn();
     if (!da) return;
 
+    const pmHienTai = da.pmIds && da.pmIds.length > 0
+      ? [...da.pmIds]
+      : (da.danhSachThanhVien || [])
+          .filter(tv => this.getVaiTroValue(tv.vaiTro ?? tv.vaiTroDuAn) === 1)
+          .map(tv => tv.nhanVienId);
+    this.pmIdsSua.set(pmHienTai);
+    this.tuKhoaChonPm.set('');
+
     this.editDuAnForm.patchValue({
       tenDuAn: da.tenDuAn,
       moTa: da.moTa || '',
@@ -359,7 +451,8 @@ export class ChiTietDuAnComponent implements OnInit {
       ngayKetThucDuKien: da.ngayKetThucDuKien ? new Date(da.ngayKetThucDuKien).toISOString().split('T')[0] : '',
       ngayKetThucThucTe: da.ngayKetThucThucTe ? new Date(da.ngayKetThucThucTe).toISOString().split('T')[0] : '',
       trangThaiDuAn: da.trangThaiDuAn,
-      loaiDuAn: da.loaiDuAn ?? 0
+      loaiDuAn: da.loaiDuAn ?? 0,
+      phongBanChuTriId: da.phongBanChuTriId ?? null
     });
     this.isEditModalOpen.set(true);
   }
@@ -387,7 +480,9 @@ export class ChiTietDuAnComponent implements OnInit {
       ngayKetThucDuKien: formVal.ngayKetThucDuKien || undefined,
       ngayKetThucThucTe: formVal.ngayKetThucThucTe || undefined,
       trangThaiDuAn: Number(formVal.trangThaiDuAn),
-      loaiDuAn: Number(formVal.loaiDuAn ?? 0)
+      loaiDuAn: Number(formVal.loaiDuAn ?? 0),
+      phongBanChuTriId: formVal.phongBanChuTriId || null,
+      pmIds: this.pmIdsSua()
     };
 
     this.duAnService.capNhatDuAn(id, req, this.duAn()?.phienBan).subscribe({

@@ -74,8 +74,8 @@
               </span>
             </div>
 
-            <p class="text-sm text-on-surface-variant whitespace-pre-wrap mt-1 leading-relaxed">
-              {{ tin.noiDung }}
+            <p class="text-sm text-on-surface-variant line-clamp-2 mt-1 leading-relaxed">
+              {{ tin.noiDung | vanBanThuan }}
             </p>
 
             <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs">
@@ -257,17 +257,26 @@
           </div>
 
           <div>
-            <label class="form-label block mb-1">Nội dung chi tiết <span class="text-error">*</span></label>
-            <textarea formControlName="noiDung"
-                      rows="5"
-                      class="form-input resize-y"
-                      placeholder="Nhập nội dung thông báo gửi tới nhân viên..."></textarea>
+            <label class="form-label block mb-1.5">Nội dung chi tiết <span class="text-error">*</span></label>
+            <quill-editor formControlName="noiDung"
+                          class="hrm-quill-editor"
+                          placeholder="Nhập nội dung thông báo gửi tới nhân viên...">
+            </quill-editor>
           </div>
 
-          <div class="pt-3 border-t border-outline-variant flex justify-end">
-            <button type="submit" [disabled]="form.invalid || dangGui" class="btn-primary btn-md">
+          <!-- Chọn tệp đính kèm tạm ngay trong form soạn thông báo -->
+          <app-chon-tep-dinh-kem
+            [(danhSachTep)]="tepDinhKem"
+            [voHieuHoa]="dangGui">
+          </app-chon-tep-dinh-kem>
+
+          <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-3">
+            <span class="text-xs text-on-surface-variant">
+              {{ tepDinhKem.length > 0 ? ('Sẽ tự động tải lên ' + tepDinhKem.length + ' tệp ngay sau khi phát hành thông báo.') : 'Có thể đính kèm ảnh hoặc tài liệu trực tiếp trước khi gửi.' }}
+            </span>
+            <button type="submit" [disabled]="form.invalid || dangGui" class="btn-primary btn-md shrink-0">
               <span *ngIf="dangGui" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
-              <span>{{ dangGui ? 'Đang gửi...' : 'Gửi thông báo' }}</span>
+              <span>{{ dangTaiTep ? 'Đang tải tệp đính kèm...' : (dangGui ? 'Đang gửi...' : 'Gửi thông báo') }}</span>
             </button>
           </div>
         </form>
@@ -304,7 +313,7 @@
               </span>
             </div>
             <p class="mt-1 text-[13px] text-on-surface-variant line-clamp-2 leading-relaxed">
-              {{ tb.noiDung }}
+              {{ tb.noiDung | vanBanThuan }}
             </p>
             <p class="mt-1.5 text-xs font-mono text-on-surface-variant tabular-nums">
               {{ tb.soNguoiNhan }} người nhận
@@ -363,9 +372,7 @@
     </div>
 
     <div class="px-6 py-4 overflow-y-auto flex-1 custom-scrollbar">
-      <p class="text-[15px] text-on-surface leading-relaxed whitespace-pre-wrap break-words">
-        {{ tb.noiDung }}
-      </p>
+      <div class="noi-dung-rich-text" [innerHTML]="tb.noiDung"></div>
       <div class="mt-4">
         <app-tep-dinh-kem [duongDanApi]="apiUrl + '/thong-bao/' + tb.thongBaoId + '/tep-dinh-kem'"
           [duongDanQuyen]="apiUrl + '/thong-bao/' + tb.thongBaoId + '/tep-dinh-kem/quyen'">

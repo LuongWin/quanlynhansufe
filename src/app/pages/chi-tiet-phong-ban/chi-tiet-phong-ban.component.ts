@@ -1,11 +1,13 @@
-import { Component, OnInit, inject, signal, ViewChild } from '@angular/core';
+import { Component, effect, OnInit, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { ChonTruongPhongComponent } from '../phong-ban/chon-truong-phong.component';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
 import { PhongBanService, PhongBan } from '../../core/services/phong-ban.service';
 import { QuanLyThongBaoService, LoaiDoiTuongNhan } from '../../core/services/quan-ly-thong-bao.service';
-import { NhanVienService, NhanVienDto } from '../../core/services/nhan-vien.service';
+import { NhanVienDto } from '../../core/services/nhan-vien.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { BangThongBaoComponent } from '../../shared/components/bang-thong-bao/bang-thong-bao.component';
@@ -14,7 +16,7 @@ import { ThongBaoChungDto } from '../../shared/components/bang-thong-bao/thong-b
 @Component({
   selector: 'app-chi-tiet-phong-ban',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, ReactiveFormsModule, BangThongBaoComponent],
+  imports: [ChonTruongPhongComponent, CommonModule, RouterLink, FormsModule, ReactiveFormsModule, BangThongBaoComponent],
   templateUrl: './chi-tiet-phong-ban.component.html',
   styleUrl: './chi-tiet-phong-ban.component.css'
 })
@@ -24,7 +26,7 @@ export class ChiTietPhongBanComponent implements OnInit {
   private phongBanService = inject(PhongBanService);
   private quanLyThongBaoService = inject(QuanLyThongBaoService);
   private thongBaoService = inject(ThongBaoService);
-  private nhanVienService = inject(NhanVienService);
+  readonly quyen = inject(PhanQuyenStore);
   private fb = inject(FormBuilder);
   private authStore = inject(XacThucStore);
 
@@ -48,7 +50,6 @@ export class ChiTietPhongBanComponent implements OnInit {
 
   // Trạng thái nhân sự
   nhanSuList = signal<NhanVienDto[]>([]);
-  danhSachNhanVien = signal<NhanVienDto[]>([]);
   isLoadingNhanSu = signal<boolean>(false);
   hasLoadedNhanSu = signal<boolean>(false);
   
@@ -80,24 +81,30 @@ export class ChiTietPhongBanComponent implements OnInit {
     if (id) {
       this.phongBanId.set(id);
       this.loadPhongBan(id);
-      this.loadAllNhanVien();
     } else {
       this.thongBaoService.error('Lỗi', 'Không tìm thấy ID phòng ban.');
       this.router.navigate(['/phong-ban']);
     }
   }
 
-  loadAllNhanVien() {
-    this.nhanVienService.layDanhSachNhanVien().subscribe({
-      next: (res: any) => this.danhSachNhanVien.set(res.danhSach || res),
-      error: (err: any) => console.error('Lỗi lấy danh sách nhân viên', err)
-    });
+  /// Khi mất quyền, bỏ luôn dữ liệu nhạy cảm của tab đang mở.
+  constructor() {
+    effect(() => {
+      if (!this.quyen.sua()) this.isEditDrawerOpen.set(false);
+      if (!this.quyen.xemNhanSu(this.phongBanId())) {
+        this.nhanSuList.set([]);
+        this.hasLoadedNhanSu.set(false);
+        if (this.activeTab() === 'nhan-su') this.activeTab.set('thong-tin');
+      }
+    }, { allowSignalWrites: true });
   }
+
+  readonly moThongBao = !environment.chiNhanSu || environment.moThongBao;
 
   openEditDrawer() {
     const pb = this.phongBan();
-    if (!pb) return;
-    this.phongBanForm.patchValue({
+    if (!pb || !this.quyen.sua()) return;
+    this.phongBanForm.reset({
       tenPhongBan: pb.tenPhongBan,
       moTa: pb.moTa || '',
       truongPhongId: pb.truongPhongId || ''
@@ -110,6 +117,7 @@ export class ChiTietPhongBanComponent implements OnInit {
   }
 
   onSubmitEdit() {
+    if (!this.quyen.sua() || this.isSubmitting()) return;
     if (this.phongBanForm.invalid) {
       this.phongBanForm.markAllAsTouched();
       return;
@@ -122,7 +130,8 @@ export class ChiTietPhongBanComponent implements OnInit {
     this.phongBanService.capNhatPhongBan(id, {
       tenPhongBan: formValue.tenPhongBan,
       moTa: formValue.moTa || null,
-      truongPhongId: formValue.truongPhongId || null
+      ...(this.quyen.phanCong() && this.phongBanForm.get('truongPhongId')?.dirty
+          ? { truongPhongId: formValue.truongPhongId || null } : {})
     }).subscribe({
       next: (res) => {
         this.thongBaoService.success('Thành công', 'Cập nhật phòng ban thành công');
@@ -132,7 +141,7 @@ export class ChiTietPhongBanComponent implements OnInit {
       },
       error: (err) => {
         console.error(err);
-        const msg = err.error?.message || 'Có lỗi xảy ra khi cập nhật phòng ban.';
+        const msg = err.message || err.error?.message || 'Có lỗi xảy ra khi cập nhật phòng ban.';
         this.thongBaoService.error('Lỗi', msg);
         this.isSubmitting.set(false);
       }
@@ -145,6 +154,12 @@ export class ChiTietPhongBanComponent implements OnInit {
       next: (res) => {
         this.phongBan.set(res);
         this.isLoadingPhongBan.set(false);
+        if (this.quyen.xemNhanSu(id) && !this.hasLoadedNhanSu()) {
+          this.loadNhanSu();
+        }
+        if (this.moThongBao && !this.hasLoadedThongBao()) {
+          this.loadThongBao();
+        }
       },
       error: (err) => {
         console.error(err);
@@ -162,6 +177,8 @@ export class ChiTietPhongBanComponent implements OnInit {
   }
 
   switchTab(tab: 'thong-tin' | 'nhan-su' | 'thong-bao') {
+    if (tab === 'nhan-su' && !this.quyen.xemNhanSu(this.phongBanId())) return;
+    if (tab === 'thong-bao' && !this.moThongBao) return;
     this.activeTab.set(tab);
     
     // Lazy load nhân sự khi bấm sang tab nhân sự
@@ -176,13 +193,17 @@ export class ChiTietPhongBanComponent implements OnInit {
 
   loadNhanSu(page: number = 1) {
     const id = this.phongBanId();
-    if (!id) return;
+    if (!id || !this.quyen.xemNhanSu(id)) return;
 
     this.isLoadingNhanSu.set(true);
     this.currentPage.set(page);
 
     this.phongBanService.layDanhSachNhanVienCuaPhong(id, this.currentPage(), this.pageSize()).subscribe({
       next: (res) => {
+        if (this.phongBanId() !== id || !this.quyen.xemNhanSu(id)) {
+          this.isLoadingNhanSu.set(false);
+          return;
+        }
         this.nhanSuList.set(res.danhSach);
         this.totalItems.set(res.tongSoDong);
         this.hasLoadedNhanSu.set(true);
@@ -190,7 +211,9 @@ export class ChiTietPhongBanComponent implements OnInit {
       },
       error: (err) => {
         console.error(err);
-        this.thongBaoService.error('Lỗi', 'Không thể tải danh sách nhân sự.');
+        this.nhanSuList.set([]);
+        this.hasLoadedNhanSu.set(false);
+        this.thongBaoService.error('Lỗi', err.message || 'Không thể tải danh sách nhân sự.');
         this.isLoadingNhanSu.set(false);
       }
     });
@@ -226,7 +249,7 @@ export class ChiTietPhongBanComponent implements OnInit {
 
   handleGuiThongBao(event: {tieuDe: string, noiDung: string}) {
     const id = this.phongBanId();
-    if (!id) return;
+    if (!id || !this.moThongBao || !this.isTruongPhongOrAdmin) return;
 
     this.isSubmittingThongBao.set(true);
     this.quanLyThongBaoService.guiThongBao({
@@ -276,6 +299,6 @@ export class ChiTietPhongBanComponent implements OnInit {
       return true;
     }
 
-    return vaiTro.includes('TruongPhong');
+    return false;
   }
 }

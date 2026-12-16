@@ -1,0 +1,221 @@
+<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+
+  <app-page-header
+    title="Thông tin cá nhân"
+    description="Quản lý hồ sơ cá nhân, mật khẩu đăng nhập và thông tin đơn vị công tác của bạn.">
+    <button type="button" (click)="taiHoSo()" [disabled]="dangTaiHoSo()" class="btn-secondary btn-md">
+      <span class="material-symbols-outlined text-[16px]" [class.animate-spin]="dangTaiHoSo()">refresh</span>
+      <span>Tải lại</span>
+    </button>
+  </app-page-header>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- CỘT TRÁI (8 cột): Biểu mẫu Thông tin cá nhân & Mật khẩu -->
+    <section class="lg:col-span-8 enterprise-panel overflow-hidden">
+
+      <div class="px-5 border-b border-outline-variant bg-surface-container-low flex items-center gap-6 overflow-x-auto">
+        <button type="button"
+                (click)="chonTab('thong-tin')"
+                class="py-3 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer"
+                [ngClass]="tabDangChon() === 'thong-tin' || tabDangChon() === 'cong-viec' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+          Thông tin cá nhân
+        </button>
+        <button type="button"
+                (click)="chonTab('tai-khoan')"
+                class="py-3 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer"
+                [ngClass]="tabDangChon() === 'tai-khoan' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+          Tài khoản &amp; Đổi mật khẩu
+        </button>
+      </div>
+
+      <div *ngIf="dangTaiHoSo()" class="py-12 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[24px] animate-spin text-primary">progress_activity</span>
+        <p class="text-sm">Đang tải thông tin hồ sơ...</p>
+      </div>
+
+      <!-- TAB 1: THÔNG TIN CÁ NHÂN -->
+      <div *ngIf="!dangTaiHoSo() && (tabDangChon() === 'thong-tin' || tabDangChon() === 'cong-viec')" class="p-5 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="form-label block mb-1.5">Họ và tên <span class="text-error">*</span></label>
+            <input type="text" [(ngModel)]="bieuMauHoSo.hoTen" class="form-input" placeholder="Nhập họ và tên" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Email liên hệ</label>
+            <input type="email" [(ngModel)]="bieuMauHoSo.email" class="form-input" placeholder="ten@congty.vn" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Số điện thoại</label>
+            <input type="tel" [(ngModel)]="bieuMauHoSo.soDienThoai" class="form-input font-mono" placeholder="0912345678" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Ngày sinh</label>
+            <input type="date" [(ngModel)]="bieuMauHoSo.ngaySinh" class="form-input font-mono" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Giới tính</label>
+            <select [(ngModel)]="bieuMauHoSo.gioiTinh" class="form-input">
+              <option value="Nam">Nam</option>
+              <option value="Nữ">Nữ</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Số CCCD</label>
+            <input type="text" [(ngModel)]="bieuMauHoSo.cccd" class="form-input font-mono" placeholder="Nhập số CCCD 12 số" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Quê quán</label>
+            <input type="text" [(ngModel)]="bieuMauHoSo.queQuan" class="form-input" placeholder="Tỉnh / Thành phố" />
+          </div>
+          <div>
+            <label class="form-label block mb-1.5">Dân tộc</label>
+            <input type="text" [(ngModel)]="bieuMauHoSo.danToc" class="form-input" placeholder="Kinh..." />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="form-label block mb-1.5">Trình độ học vấn</label>
+            <select [(ngModel)]="bieuMauHoSo.trinhDoHocVan" class="form-input">
+              <option value="Đại học">Đại học</option>
+              <option value="Thạc sĩ">Thạc sĩ</option>
+              <option value="Tiến sĩ">Tiến sĩ</option>
+              <option value="Cao đẳng">Cao đẳng</option>
+              <option value="Trung cấp">Trung cấp</option>
+              <option value="THPT">Tốt nghiệp THPT</option>
+              <option value="Khác">Khác</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="form-label block mb-1.5">Địa chỉ thường trú</label>
+            <textarea [(ngModel)]="bieuMauHoSo.diaChi" rows="3" class="form-input resize-y" placeholder="Số nhà, đường, phường/xã, quận/huyện..."></textarea>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-outline-variant flex items-center justify-between gap-3">
+          <span class="text-[13px] text-on-surface-variant">Thay đổi hồ sơ được áp dụng ngay sau khi lưu.</span>
+          <button type="button" (click)="luuHoSo()" [disabled]="dangLuuHoSo()" class="btn-primary btn-md">
+            <span *ngIf="dangLuuHoSo()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+            <span>{{ dangLuuHoSo() ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: TÀI KHOẢN & ĐỔI MẬT KHẨU -->
+      <div *ngIf="!dangTaiHoSo() && tabDangChon() === 'tai-khoan'" class="p-5 space-y-5">
+        <div class="border border-outline-variant rounded-md divide-y divide-outline-variant/70 text-sm">
+          <div class="px-4 py-3 flex justify-between gap-4">
+            <span class="text-on-surface-variant">Tên đăng nhập</span>
+            <span class="font-mono font-medium text-on-surface">{{ hoSo()?.tenDangNhap || hoSo()?.maNhanVien || '—' }}</span>
+          </div>
+          <div class="px-4 py-3 flex justify-between gap-4">
+            <span class="text-on-surface-variant">Email tài khoản</span>
+            <span class="font-medium text-on-surface">{{ hoSo()?.email || 'Chưa cập nhật' }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <h3 class="text-[15px] font-semibold text-on-surface pb-2 border-b border-outline-variant">Đổi mật khẩu</h3>
+
+          <div>
+            <label class="form-label block mb-1.5">Mật khẩu hiện tại <span class="text-error">*</span></label>
+            <div class="relative">
+              <input [type]="hienMatKhauCu ? 'text' : 'password'" [(ngModel)]="bieuMauDoiMatKhau.matKhauCu" class="form-input pr-10" placeholder="Nhập mật khẩu hiện tại" />
+              <button type="button" (click)="hienMatKhauCu = !hienMatKhauCu" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface cursor-pointer">
+                <span class="material-symbols-outlined text-[19px]">{{ hienMatKhauCu ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="form-label block mb-1.5">Mật khẩu mới <span class="text-error">*</span></label>
+              <div class="relative">
+                <input [type]="hienMatKhauMoi ? 'text' : 'password'" [(ngModel)]="bieuMauDoiMatKhau.matKhauMoi" class="form-input pr-10" placeholder="Tối thiểu 6 ký tự" />
+                <button type="button" (click)="hienMatKhauMoi = !hienMatKhauMoi" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface cursor-pointer">
+                  <span class="material-symbols-outlined text-[19px]">{{ hienMatKhauMoi ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label block mb-1.5">Xác nhận mật khẩu mới <span class="text-error">*</span></label>
+              <div class="relative">
+                <input [type]="hienXacNhanMatKhau ? 'text' : 'password'" [(ngModel)]="bieuMauDoiMatKhau.xacNhanMatKhau" class="form-input pr-10" placeholder="Nhập lại mật khẩu mới" />
+                <button type="button" (click)="hienXacNhanMatKhau = !hienXacNhanMatKhau" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface cursor-pointer">
+                  <span class="material-symbols-outlined text-[19px]">{{ hienXacNhanMatKhau ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-outline-variant flex justify-end">
+            <button type="button" (click)="doiMatKhau()" [disabled]="dangDoiMatKhau()" class="btn-primary btn-md">
+              <span *ngIf="dangDoiMatKhau()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+              <span>{{ dangDoiMatKhau() ? 'Đang cập nhật...' : 'Cập nhật mật khẩu' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI (4 cột): Thẻ Ảnh đại diện & Đơn vị công tác (luôn hiển thị cân đối) -->
+    <aside class="lg:col-span-4 space-y-5">
+      <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
+        <div class="p-5 flex flex-col items-center text-center border-b border-outline-variant">
+          <div class="relative group cursor-pointer mb-3" (click)="avatarInput.click()" title="Bấm để đổi ảnh đại diện">
+            <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-outline-variant bg-primary-container text-on-primary-container flex items-center justify-center text-2xl font-semibold">
+              <img *ngIf="anhDaiDien() && !anhLoi()"
+                   [src]="anhDaiDien() | duongDanAnh"
+                   (error)="anhLoi.set(true)"
+                   alt="Ảnh đại diện"
+                   class="w-full h-full object-cover" />
+              <span *ngIf="!anhDaiDien() || anhLoi()">{{ hoTen().charAt(0).toUpperCase() }}</span>
+            </div>
+            <div class="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-outlined text-white text-[20px]">photo_camera</span>
+            </div>
+            <input #avatarInput type="file" (change)="chonAnhDaiDien($event)" accept="image/jpeg,image/png,image/webp" class="hidden" />
+          </div>
+
+          <h2 class="text-base font-semibold text-on-surface">{{ hoTen() }}</h2>
+          <p class="font-mono text-xs text-outline mt-0.5">{{ hoSo()?.maNhanVien || '—' }}</p>
+
+          <div class="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
+            <span class="badge badge-info">{{ vaiTroHienThi() }}</span>
+            <span class="badge badge-success">
+              <span class="status-dot bg-primary"></span>
+              Đang làm việc
+            </span>
+          </div>
+
+          <button type="button" (click)="avatarInput.click()" [disabled]="dangTaiAnh()" class="btn-secondary btn-sm mt-4 w-full">
+            <span class="material-symbols-outlined text-[16px]">photo_camera</span>
+            <span>{{ dangTaiAnh() ? 'Đang tải ảnh...' : 'Đổi ảnh đại diện' }}</span>
+          </button>
+        </div>
+
+        <div class="divide-y divide-outline-variant/70 text-[13px]">
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <span class="text-on-surface-variant">Phòng ban</span>
+            <span class="font-medium text-on-surface text-right">
+              {{ hoSo()?.tenPhongBan || 'Chưa phân phòng' }}
+            </span>
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <span class="text-on-surface-variant">Chức vụ</span>
+            <span class="font-medium text-on-surface text-right">
+              {{ hoSo()?.tenChucVu || 'Chưa phân chức vụ' }}
+            </span>
+          </div>
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+            <span class="text-on-surface-variant">Ngày vào làm</span>
+            <span class="font-mono font-medium text-on-surface tabular-nums">
+              {{ ((hoSo()?.ngayVaoLam || hoSo()?.ngayTao) | date:'dd/MM/yyyy') || '—' }}
+            </span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+  </div>
+</div>

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, HostListener } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +24,19 @@ export class ChucVuComponent implements OnInit {
   
   danhSachChucVu = signal<ChucVu[]>([]);
   danhSachVaiTro = signal<VaiTro[]>([]);
+  tuKhoaTimKiem = signal<string>('');
+
+  /// <summary>Lọc danh sách chức vụ theo mã, tên chức vụ hoặc vai trò.</summary>
+  danhSachChucVuHienThi = computed(() => {
+    const kw = this.tuKhoaTimKiem().trim().toLowerCase();
+    const list = this.danhSachChucVu();
+    if (!kw) return list;
+    return list.filter(cv =>
+      (cv.maChucVu || '').toLowerCase().includes(kw) ||
+      (cv.tenChucVu || '').toLowerCase().includes(kw) ||
+      (cv.tenVaiTro || '').toLowerCase().includes(kw)
+    );
+  });
   
   isLoading = signal<boolean>(true);
   showSkeleton = signal<boolean>(false);

@@ -1,11 +1,1 @@
-/* Custom classes for Login Component */
-.bg-glass {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  vertical-align: middle;
-}
+/* Giao diện màn Đăng nhập sử dụng trực tiếp token hệ thống từ styles.css */

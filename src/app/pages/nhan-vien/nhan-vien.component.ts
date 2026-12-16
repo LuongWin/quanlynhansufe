@@ -5,9 +5,10 @@ import { Router, RouterLink } from '@angular/router';
 import { forkJoin, Observable, of } from 'rxjs';
 import { XacThucService } from '../../core/services/xac-thuc.service';
 import { ChucVuService, ChucVu } from '../../core/services/chuc-vu.service';
-import { PhongBanService, PhongBan } from '../../core/services/phong-ban.service';
+import { PhongBanService, DanhMucPhongBan } from '../../core/services/phong-ban.service';
 import { VaiTroService, VaiTro } from '../../core/services/vai-tro.service';
 import { NhanVienService, NhanVienDto } from '../../core/services/nhan-vien.service';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { environment } from '../../../environments/environment';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -180,7 +181,9 @@ export class NhanVienComponent implements OnInit {
   serverUrl = environment.apiUrl.replace('/api', ''); // Get base URL (http://localhost:5214)
 
   danhSachChucVu = signal<ChucVu[]>([]);
-  danhSachPhongBan = signal<PhongBan[]>([]);
+  danhSachPhongBan = signal<DanhMucPhongBan[]>([]);
+  readonly quyen = inject(PhanQuyenStore);
+  soLuongTheoPhongBan = signal(new Map<string, number>());
   danhSachVaiTro = signal<VaiTro[]>([]);
   danhSachQuanLyPhongBan = signal<NhanVienDto[]>([]);  // Managers for selected department
   selectedPhongBanId = signal<string | null>(null);  // Currently selected department
@@ -326,9 +329,16 @@ export class NhanVienComponent implements OnInit {
       }
     });
 
-    this.phongBanService.layDanhSachPhongBan(1, 100).subscribe({
+    this.phongBanService.layDanhMuc().subscribe({
       next: (res) => {
-        this.danhSachPhongBan.set(res.danhSach);
+        this.danhSachPhongBan.set(res);
+        this.soLuongTheoPhongBan.set(new Map());
+        if (!this.isUser() && res.length) {
+          this.phongBanService.laySoLuongTheoPhongBan(res.length).subscribe({
+            next: soLuong => this.soLuongTheoPhongBan.set(soLuong),
+            error: () => this.soLuongTheoPhongBan.set(new Map())
+          });
+        }
       },
       error: (err) => {
         console.error('Error loading phong ban:', err);

@@ -1,293 +1,577 @@
-<div class="flex-grow max-w-container-max mx-auto w-full px-lg py-xl animate-fade-in">
-  <app-breadcrumb [items]="breadcrumbs"></app-breadcrumb>
-  
-  <!-- Banner Header chuẩn phối màu như Trung Tâm Thông Báo (from-[#008a3c] via-emerald-700 to-[#006e30]) -->
-  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white p-6 sm:p-8 shadow-xl border border-emerald-600/30 mb-8">
-    <!-- Họa tiết bóng quả cầu trang trí nền -->
-    <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-    <div class="absolute right-20 -top-12 w-48 h-48 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="max-w-container-max mx-auto w-full px-5 py-4 animate-page-enter">
 
-    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+  <!-- Khung làm việc Dự án toàn chiều rộng, lấp đầy chiều cao màn hình (chỉ 1 cột nội dung bên phải Sidebar) -->
+  <section class="enterprise-panel flex flex-col overflow-hidden min-h-[calc(100vh-88px)]">
+
+    <!-- 1. Đầu trang gọn: Breadcrumb + Tiêu đề + Chỉ số nhanh + Nút thao tác -->
+    <div class="px-5 py-4 border-b border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-200 border border-white/20 text-xs font-bold tracking-widest uppercase mb-3 shadow-sm">
-          <span class="material-symbols-outlined text-[16px] text-amber-300">star</span>
-          HRM CORE • DỰ ÁN & KHÔNG GIAN LÀM VIỆC
+        <div class="flex items-center gap-1.5 text-xs text-on-surface-variant mb-1">
+          <span class="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] font-medium">Dự án</span>
+          <span class="text-outline">/</span>
+          <span class="font-medium text-on-surface">{{ tenDonViDangChon() }}</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-          Quản Lý Dự Án Doanh Nghiệp
-        </h1>
-        <p class="text-emerald-100/90 text-sm mt-1.5 font-medium max-w-2xl leading-relaxed">
-          Theo dõi tiến độ, phân bổ nguồn lực nhân sự và điều phối kế hoạch triển khai các dự án của doanh nghiệp.
-        </p>
+        <div class="flex items-baseline gap-3 flex-wrap">
+          <h1 class="text-headline-lg text-on-surface">Quản lý Dự án</h1>
+          <span class="text-xs text-on-surface-variant font-mono tabular-nums">
+            {{ thongKeTrangThai().tatCa }} dự án · {{ thongKeTrangThai().dangChay }} đang chạy · {{ thongKeTrangThai().hoanThanh }} hoàn thành
+            @if (thongKeTrangThai().quaHan > 0) {
+              · <span class="text-error font-semibold">{{ thongKeTrangThai().quaHan }} quá hạn</span>
+            }
+          </span>
+        </div>
       </div>
 
-      @if (isAdmin()) {
-        <!-- Nút Tạo Dự Án Mới -->
-        <button class="px-6 py-3 bg-white hover:bg-emerald-50 text-[#008a3c] font-bold text-sm rounded-2xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap self-start md:self-auto border border-white/40" (click)="openDrawer()">
-          <span class="material-symbols-outlined text-[20px] text-[#008a3c]">add_circle</span>
-          <span>Tạo Dự Án Mới</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" (click)="loadData()" [disabled]="isLoading()" class="btn-secondary btn-md">
+          <span class="material-symbols-outlined text-[16px]" [class.animate-spin]="isLoading()">refresh</span>
+          <span>Tải lại</span>
+        </button>
+        @if (coQuyenTaoDuAn()) {
+          <button type="button" class="btn-primary btn-md" (click)="openDrawer()">
+            <span class="material-symbols-outlined text-[17px]">add</span>
+            <span>Tạo dự án mới</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- 2. Thanh chọn nhanh Đơn vị chủ trì dạng thẻ ngang (thay cột phụ) -->
+    <div class="px-5 py-2.5 border-b border-outline-variant bg-surface-container-low/70 flex items-center gap-2 overflow-x-auto custom-scrollbar">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-outline shrink-0 mr-1">Đơn vị:</span>
+
+      <button type="button"
+              (click)="phongBanFilter.set('')"
+              class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0"
+              [ngClass]="phongBanFilter() === ''
+                ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold'
+                : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container'">
+        <span>Tất cả</span>
+        <span class="font-mono text-[11px] opacity-80">{{ danhSachDuAn().length }}</span>
+      </button>
+
+      <button type="button"
+              (click)="phongBanFilter.set('__TOAN_CONG_TY__')"
+              class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0"
+              [ngClass]="phongBanFilter() === '__TOAN_CONG_TY__'
+                ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold'
+                : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container'">
+        <span>Toàn công ty</span>
+        <span class="font-mono text-[11px] opacity-80">{{ demDuAnTheoDonVi(null) }}</span>
+      </button>
+
+      @for (pb of danhSachPhongBan(); track pb.id) {
+        <button type="button"
+                (click)="phongBanFilter.set(pb.id)"
+                class="px-3 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0"
+                [ngClass]="phongBanFilter() === pb.id
+                  ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold'
+                  : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container'">
+          <span>{{ pb.tenPhongBan }}</span>
+          <span class="font-mono text-[11px] opacity-80">{{ demDuAnTheoDonVi(pb.id) }}</span>
         </button>
       }
     </div>
-  </div>
 
-  <!-- Filters Toolbar -->
-  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200/80 mb-8 flex flex-col md:flex-row gap-4 justify-between items-center relative z-10">
-    <!-- Search Bar -->
-    <div class="relative w-full md:w-96">
-      <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
-      <input 
-        class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" 
-        placeholder="Tìm kiếm dự án theo tên..." 
-        type="text" 
-        [ngModel]="searchTerm()" 
-        (ngModelChange)="searchTerm.set($event)" />
-    </div>
-
-    <!-- Status Filter Dropdown -->
-    <div class="w-full md:w-64">
-      <select 
-        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 hover:border-slate-300 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all cursor-pointer" 
-        [ngModel]="statusFilter()" 
-        (ngModelChange)="statusFilter.set($event)">
-        <option [ngValue]="null">Tất cả trạng thái</option>
-        <option [ngValue]="TrangThaiDuAn.KhoiTao">Khởi tạo</option>
-        <option [ngValue]="TrangThaiDuAn.DangThucHien">Đang chạy</option>
-        <option [ngValue]="TrangThaiDuAn.TamDung">Tạm dừng</option>
-        <option [ngValue]="TrangThaiDuAn.HoanThanh">Hoàn thành</option>
-        <option [ngValue]="TrangThaiDuAn.Huy">Đã hủy</option>
-      </select>
-    </div>
-  </div>
-
-  <!-- Loading Skeletons for Grid -->
-  @if (isLoading()) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      @for (item of [1,2,3,4,5,6,7,8]; track item) {
-        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 animate-pulse">
-          <div class="h-6 bg-slate-200 rounded-xl w-3/4 mb-4"></div>
-          <div class="h-4 bg-slate-100 rounded-lg w-full mb-2"></div>
-          <div class="h-4 bg-slate-100 rounded-lg w-5/6 mb-6"></div>
-          <div class="flex justify-between items-center">
-            <div class="h-6 bg-slate-200 rounded-full w-24"></div>
-            <div class="h-8 w-8 bg-slate-200 rounded-full"></div>
-          </div>
+    <!-- 3. Thanh lọc gọn trên 1 hàng: Tìm kiếm + Dropdown Trạng thái + Phạm vi + Chuyển chế độ Lưới thẻ / Danh sách -->
+    <div class="px-5 py-3 border-b border-outline-variant bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full sm:w-64">
+          <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[17px] pointer-events-none">search</span>
+          <input
+            class="form-input !py-1.5 pl-8 text-[13px]"
+            placeholder="Tìm theo tên dự án..."
+            type="text"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)" />
         </div>
-      }
+
+        <select
+          class="form-input !w-auto !py-1.5 text-[13px]"
+          aria-label="Lọc theo trạng thái dự án"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)">
+          <option [ngValue]="null">Tất cả trạng thái ({{ thongKeTrangThai().tatCa }})</option>
+          <option [ngValue]="TrangThaiDuAn.DangThucHien">Đang chạy ({{ thongKeTrangThai().dangChay }})</option>
+          <option [ngValue]="TrangThaiDuAn.KhoiTao">Khởi tạo ({{ thongKeTrangThai().khoiTao }})</option>
+          <option [ngValue]="TrangThaiDuAn.TamDung">Tạm dừng ({{ thongKeTrangThai().tamDung }})</option>
+          <option [ngValue]="TrangThaiDuAn.HoanThanh">Hoàn thành ({{ thongKeTrangThai().hoanThanh }})</option>
+          <option [ngValue]="TrangThaiDuAn.Huy">Đã hủy ({{ thongKeTrangThai().daHuy }})</option>
+        </select>
+
+        <select
+          class="form-input !w-auto !py-1.5 text-[13px]"
+          aria-label="Lọc theo phạm vi truy cập"
+          [ngModel]="loaiDuAnFilter()"
+          (ngModelChange)="loaiDuAnFilter.set($event)">
+          <option [ngValue]="null">Tất cả phạm vi</option>
+          <option [ngValue]="0">Riêng tư</option>
+          <option [ngValue]="1">Công khai</option>
+        </select>
+      </div>
+
+      <div class="inline-flex rounded-md border border-outline-variant bg-surface-container-low p-0.5 text-xs shrink-0 self-end lg:self-auto">
+        <button type="button" (click)="cheDoXem.set('the')"
+                class="px-2.5 py-1 rounded flex items-center gap-1 transition-colors cursor-pointer"
+                [ngClass]="cheDoXem() === 'the' ? 'bg-surface text-primary font-semibold shadow-xs' : 'text-on-surface-variant'">
+          <span class="material-symbols-outlined text-[15px]">grid_view</span>
+          <span>Lưới thẻ</span>
+        </button>
+        <button type="button" (click)="cheDoXem.set('bang')"
+                class="px-2.5 py-1 rounded flex items-center gap-1 transition-colors cursor-pointer"
+                [ngClass]="cheDoXem() === 'bang' ? 'bg-surface text-primary font-semibold shadow-xs' : 'text-on-surface-variant'">
+          <span class="material-symbols-outlined text-[15px]">view_list</span>
+          <span>Danh sách</span>
+        </button>
+      </div>
     </div>
-  }
 
-  <!-- Error State -->
-  @if (!isLoading() && hasError()) {
-    <app-error-state (retry)="loadData()"></app-error-state>
-  }
+    <!-- 4. Vùng nội dung chính lấp đầy chiều cao -->
+    <div class="flex-1 flex flex-col">
 
-  <!-- Empty State -->
-  @if (!isLoading() && !hasError() && filteredDuAn().length === 0) {
-    <app-empty-state 
-      icon="rocket_launch" 
-      title="Không tìm thấy dự án" 
-      description="Chưa có dự án nào khớp với điều kiện tìm kiếm của bạn.">
-    </app-empty-state>
-  }
-
-  <!-- Card Grid -->
-  @if (!isLoading() && !hasError() && filteredDuAn().length > 0) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative z-0">
-      
-      @for (duAn of filteredDuAn(); track duAn.id) {
-        <div [routerLink]="['/du-an', duAn.id]" 
-             class="bg-white rounded-3xl p-6 shadow-md border hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group flex flex-col relative min-h-[190px] border-l-4"
-             [ngClass]="{
-               'border-l-amber-500 border-amber-200/80 bg-amber-50/10': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
-               'border-l-rose-500 border-rose-200/80 bg-rose-50/10': kiemTraHanDuAn(duAn).loai === 'qua_han',
-               'border-l-[#009a44] border-slate-100 hover:border-emerald-500/50': kiemTraHanDuAn(duAn).loai === 'binh_thuong'
-             }">
-          
-          <!-- Badge Thông báo nhỏ Sắp hết hạn (Báo trước 1 ngày) / Quá hạn -->
-          <div *ngIf="kiemTraHanDuAn(duAn).loai !== 'binh_thuong'" class="mb-3">
-            <span *ngIf="kiemTraHanDuAn(duAn).loai === 'sap_het_han'" 
-                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-100/90 text-amber-900 border border-amber-300 animate-pulse shadow-xs">
-              <span class="material-symbols-outlined text-[16px] text-amber-700 animate-bounce">alarm</span>
-              <span>⚠️ {{ kiemTraHanDuAn(duAn).moTa }} (Hạn: {{ duAn.ngayKetThucDuKien | date:'dd/MM HH:mm' }})</span>
-            </span>
-            <span *ngIf="kiemTraHanDuAn(duAn).loai === 'qua_han'" 
-                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-100/90 text-rose-900 border border-rose-300 shadow-xs">
-              <span class="material-symbols-outlined text-[16px] text-rose-700">error</span>
-              <span>⛔ {{ kiemTraHanDuAn(duAn).moTa }} (Hạn: {{ duAn.ngayKetThucDuKien | date:'dd/MM' }})</span>
-            </span>
-          </div>
-
-          <!-- Top Row: Icon + Title -->
-          <div class="flex items-start gap-3.5 mb-4">
-            <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xl transition-all shadow-xs flex-shrink-0"
-              [ngClass]="{
-                'bg-amber-100 text-amber-700 group-hover:bg-amber-600 group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
-                'bg-rose-100 text-rose-700 group-hover:bg-rose-600 group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'qua_han',
-                'bg-emerald-50 text-[#009a44] group-hover:bg-[#009a44] group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'binh_thuong'
-              }">
-              <span class="material-symbols-outlined text-[24px]">rocket_launch</span>
-            </div>
-            <div class="flex-grow pt-0.5">
-              <h3 class="font-bold text-base text-slate-800 line-clamp-2 leading-snug group-hover:text-[#009a44] transition-colors pr-6">
-                {{ duAn.tenDuAn }}
-              </h3>
-            </div>
-            <div class="absolute top-5 right-4 flex items-center gap-1.5 z-10">
-              @if (isAdmin()) {
-                <button 
-                  (click)="xoaDuAn(duAn, $event)" 
-                  title="Xóa dự án"
-                  class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-xs border border-slate-200/60 hover:border-rose-300">
-                  <span class="material-symbols-outlined text-[18px]">delete</span>
-                </button>
-              }
-              <div class="w-8 h-8 rounded-xl bg-slate-50 text-slate-400 group-hover:text-[#009a44] group-hover:bg-emerald-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shadow-xs border border-slate-200/60">
-                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+      <!-- Loading Skeletons -->
+      @if (isLoading()) {
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          @for (item of [1,2,3,4,5,6,7,8]; track item) {
+            <div class="enterprise-panel p-4 min-h-[196px] flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between mb-3">
+                  <div class="skeleton h-9 w-9"></div>
+                  <div class="skeleton h-5 w-20"></div>
+                </div>
+                <div class="skeleton h-5 w-3/4 mb-2"></div>
+                <div class="skeleton h-4 w-full mb-1.5"></div>
+                <div class="skeleton h-4 w-2/3"></div>
+              </div>
+              <div class="pt-3 mt-4 border-t border-outline-variant/70 flex items-center justify-between">
+                <div class="skeleton h-4 w-24"></div>
+                <div class="skeleton h-5 w-16"></div>
               </div>
             </div>
-          </div>
-          
-          <!-- Description -->
-          <p class="text-xs text-slate-500 line-clamp-2 mb-4 flex-grow font-normal leading-relaxed">
-            {{ duAn.moTa || 'Chưa cập nhật mô tả chi tiết cho dự án này.' }}
-          </p>
-
-          <!-- Bottom Row: Time and Status -->
-          <div class="flex items-center justify-between pt-3.5 border-t border-slate-100 text-xs">
-            <div class="flex items-center gap-2 text-slate-400 font-medium flex-wrap">
-              <span class="flex items-center gap-1" title="Ngày bắt đầu">
-                <span class="material-symbols-outlined text-[15px]">schedule</span>
-                {{ duAn.ngayBatDau | date:'dd/MM/yyyy' }}
-              </span>
-              <span *ngIf="duAn.ngayKetThucDuKien" class="flex items-center gap-1 font-semibold"
-                [ngClass]="{
-                  'text-amber-600': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
-                  'text-rose-600': kiemTraHanDuAn(duAn).loai === 'qua_han',
-                  'text-slate-500': kiemTraHanDuAn(duAn).loai === 'binh_thuong'
-                }"
-                title="Hạn chót dự kiến">
-                <span class="material-symbols-outlined text-[14px]">event_busy</span>
-                Hạn: {{ duAn.ngayKetThucDuKien | date:'dd/MM/yyyy' }}
-              </span>
-              <span *ngIf="duAn.loaiDuAn === 0" class="inline-flex items-center gap-0.5 text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded text-[10px] font-semibold border border-amber-200" title="Dự án Riêng tư (Private)">
-                <span class="material-symbols-outlined text-[12px]">lock</span>
-                Riêng tư
-              </span>
-              <span *ngIf="duAn.loaiDuAn === 1" class="inline-flex items-center gap-0.5 text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded text-[10px] font-semibold border border-blue-200" title="Dự án Công khai (Public)">
-                <span class="material-symbols-outlined text-[12px]">public</span>
-                Công khai
-              </span>
-            </div>
-            
-            <span class="px-2.5 py-1 text-[11px] font-bold rounded-full uppercase tracking-wider {{ getTrangThaiClass(duAn.trangThaiDuAn) }}">
-              {{ getTrangThaiLabel(duAn.trangThaiDuAn) }}
-            </span>
-          </div>
-
-        </div>
-      }
-      
-    </div>
-  }
-</div>
-
-<!-- Drawer Tạo Dự Án Mới (Đặt ngoài container animate-fade-in) -->
-<div *ngIf="isDrawerOpen()" class="fixed inset-0 z-[999] flex justify-end">
-  <div class="drawer-overlay" (click)="!isSubmitting() && closeDrawer()"></div>
-  <div class="drawer-container w-full max-w-md bg-white h-screen shadow-2xl animate-slideLeft flex flex-col relative z-50">
-    <!-- Header -->
-    <div class="px-6 py-5 bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white flex items-center justify-between shrink-0 shadow-md">
-      <h3 class="text-base font-bold flex items-center gap-2">
-        <span class="material-symbols-outlined text-[22px] text-amber-300">add_circle</span>
-        Khởi Tạo Dự Án Mới
-      </h3>
-      <button (click)="!isSubmitting() && closeDrawer()" [disabled]="isSubmitting()" class="p-1 rounded-lg hover:bg-white/20 text-white transition-colors disabled:opacity-50 cursor-pointer">
-        <span class="material-symbols-outlined text-[20px]">close</span>
-      </button>
-    </div>
-
-    <!-- Body -->
-    <div class="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar">
-      <form [formGroup]="taoDuAnForm" class="flex flex-col gap-5">
-        
-        <!-- Tên dự án -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Tên dự án <span class="text-red-500">*</span></label>
-          <input type="text" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" formControlName="tenDuAn" placeholder="Nhập tên dự án mới..."
-            [ngClass]="{'border-red-400 bg-red-50/20': taoDuAnForm.get('tenDuAn')?.invalid && taoDuAnForm.get('tenDuAn')?.touched}">
-          @if (taoDuAnForm.get('tenDuAn')?.invalid && taoDuAnForm.get('tenDuAn')?.touched) {
-            <span class="text-xs text-red-500 mt-1.5 flex items-center gap-1 font-medium">
-              <span class="material-symbols-outlined text-[14px]">error</span>
-              Tên dự án không được để trống
-            </span>
           }
         </div>
+      }
 
-        <!-- Mô tả -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Mô tả tóm tắt</label>
-          <textarea class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all min-h-[100px] resize-none" formControlName="moTa" placeholder="Nhập mục tiêu hoặc mô tả ngắn gọn..."></textarea>
+      <!-- Error State -->
+      @if (!isLoading() && hasError()) {
+        <div class="p-5">
+          <app-error-state (retry)="loadData()"></app-error-state>
         </div>
+      }
 
-        <div class="grid grid-cols-2 gap-4">
-          <!-- Ngày bắt đầu -->
-          <div class="form-group">
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Ngày bắt đầu <span class="text-red-500">*</span></label>
-            <input type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" formControlName="ngayBatDau"
-              [ngClass]="{'border-red-400 bg-red-50/20': taoDuAnForm.get('ngayBatDau')?.invalid && taoDuAnForm.get('ngayBatDau')?.touched}">
-          </div>
-
-          <!-- Ngày kết thúc dự kiến -->
-          <div class="form-group">
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Ngày KT dự kiến</label>
-            <input type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" formControlName="ngayKetThucDuKien">
-          </div>
-        </div>
-
-        <!-- Quyền riêng tư dự án (LoaiDuAn) -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Phạm vi & Quyền riêng tư</label>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="border border-slate-200 rounded-xl p-3.5 flex items-start gap-2.5 cursor-pointer transition-all"
-                   [ngClass]="{'border-[#009a44] bg-emerald-50/70 ring-1 ring-[#009a44]': taoDuAnForm.get('loaiDuAn')?.value === 0, 'hover:border-slate-300 bg-slate-50': taoDuAnForm.get('loaiDuAn')?.value !== 0}">
-              <input type="radio" formControlName="loaiDuAn" [value]="0" class="mt-0.5 text-[#009a44] focus:ring-[#009a44]">
-              <div>
-                <span class="text-xs font-bold text-slate-800 block">Riêng tư (Private)</span>
-                <span class="text-[11px] text-slate-500 block leading-tight mt-0.5">Chỉ thành viên trong nhóm mới thấy & thao tác</span>
+      <!-- CHẾ ĐỘ LƯỚI THẺ -->
+      @if (!isLoading() && !hasError() && cheDoXem() === 'the') {
+        @if (filteredDuAn().length === 0) {
+          <div class="flex-1 p-6 flex flex-col justify-center">
+            <div class="max-w-2xl mx-auto w-full text-center mb-6">
+              <div class="w-12 h-12 rounded-lg bg-[#ECFDF5] text-primary border border-[#A7F3D0] flex items-center justify-center mx-auto mb-3">
+                <span class="material-symbols-outlined text-[24px]">folder_open</span>
               </div>
-            </label>
-            <label class="border border-slate-200 rounded-xl p-3.5 flex items-start gap-2.5 cursor-pointer transition-all"
-                   [ngClass]="{'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500': taoDuAnForm.get('loaiDuAn')?.value === 1, 'hover:border-slate-300 bg-slate-50': taoDuAnForm.get('loaiDuAn')?.value !== 1}">
-              <input type="radio" formControlName="loaiDuAn" [value]="1" class="mt-0.5 text-blue-600 focus:ring-blue-500">
-              <div>
-                <span class="text-xs font-bold text-slate-800 block">Công khai (Public)</span>
-                <span class="text-[11px] text-slate-500 block leading-tight mt-0.5">Toàn bộ nhân sự đều có thể xem thông tin</span>
+              <h3 class="text-base font-semibold text-on-surface">Chưa có dự án nào trong "{{ tenDonViDangChon() }}"</h3>
+              <p class="text-[13px] text-on-surface-variant mt-1">
+                Khởi tạo dự án đầu tiên để tổ chức giai đoạn triển khai và phân công công việc cho đội ngũ.
+              </p>
+              @if (coQuyenTaoDuAn()) {
+                <div class="mt-4">
+                  <button type="button" class="btn-primary btn-md" (click)="openDrawer()">
+                    <span class="material-symbols-outlined text-[17px]">add</span>
+                    <span>Tạo dự án mới</span>
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-3xl mx-auto w-full">
+              <div class="p-4 rounded-md border border-outline-variant bg-surface-container-low/70">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="w-6 h-6 rounded-full bg-primary text-white font-mono text-xs font-semibold flex items-center justify-center">1</span>
+                  <span class="text-[13px] font-semibold text-on-surface">Khởi tạo Dự án</span>
+                </div>
+                <p class="text-xs text-on-surface-variant leading-relaxed">
+                  Chọn phòng ban chủ trì (hoặc toàn công ty), ấn định thời hạn và chỉ định Quản lý dự án (PM).
+                </p>
               </div>
-            </label>
+              <div class="p-4 rounded-md border border-outline-variant bg-surface-container-low/70">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="w-6 h-6 rounded-full bg-primary/15 text-primary font-mono text-xs font-semibold flex items-center justify-center">2</span>
+                  <span class="text-[13px] font-semibold text-on-surface">Chia Giai đoạn</span>
+                </div>
+                <p class="text-xs text-on-surface-variant leading-relaxed">
+                  Tách lộ trình dự án thành từng giai đoạn có mục tiêu, ngày bắt đầu – kết thúc và tiến độ riêng.
+                </p>
+              </div>
+              <div class="p-4 rounded-md border border-outline-variant bg-surface-container-low/70">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="w-6 h-6 rounded-full bg-primary/15 text-primary font-mono text-xs font-semibold flex items-center justify-center">3</span>
+                  <span class="text-[13px] font-semibold text-on-surface">Điều phối Công việc</span>
+                </div>
+                <p class="text-xs text-on-surface-variant leading-relaxed">
+                  Giao việc theo từng giai đoạn, theo dõi dạng Bảng/Kanban, duyệt báo cáo và chấm điểm 1–5.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-        
-        <div class="p-4 bg-emerald-50 text-emerald-900 rounded-2xl text-xs border border-emerald-200/80 flex gap-3 mt-2 leading-relaxed shadow-2xs">
-          <span class="material-symbols-outlined text-[#009a44] text-[20px] shrink-0">info</span>
-          <span>Bạn sẽ tự động được gán quyền <strong class="text-emerald-900">Project Manager</strong> cho dự án này ngay sau khi khởi tạo.</span>
-        </div>
-
-      </form>
-    </div>
-
-    <!-- Footer cố định -->
-    <div class="p-5 border-t border-slate-200 bg-white shrink-0 flex justify-end items-center gap-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] relative z-20">
-      <button class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer" (click)="closeDrawer()" [disabled]="isSubmitting()">Hủy bỏ</button>
-      <button class="px-6 py-2.5 bg-[#009a44] hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed" (click)="onSubmit()" [disabled]="isSubmitting() || taoDuAnForm.invalid">
-        @if (isSubmitting()) {
-          <span class="material-symbols-outlined animate-spin text-[18px]">refresh</span>
-          <span>Đang lưu...</span>
         } @else {
-          <span class="material-symbols-outlined text-[18px]">save</span>
-          <span>Khởi tạo ngay</span>
+          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in">
+            @for (duAn of filteredDuAn(); track duAn.id) {
+              <div [routerLink]="['/du-an', duAn.id]"
+                   class="enterprise-card border-t-[3px] cursor-pointer group flex flex-col overflow-hidden min-h-[200px]"
+                   [ngClass]="{
+                     'border-t-error': kiemTraHanDuAn(duAn).loai === 'qua_han',
+                     'border-t-warning': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
+                     'border-t-primary': kiemTraHanDuAn(duAn).loai === 'binh_thuong'
+                   }">
+
+                <div class="p-4 flex-1 flex flex-col">
+                  <div class="flex items-start justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      <span class="w-9 h-9 rounded-md transition-colors duration-200 flex items-center justify-center shrink-0"
+                            [ngClass]="{
+                              'bg-error-container text-error group-hover:bg-error group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'qua_han',
+                              'bg-warning-container text-warning group-hover:bg-warning group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
+                              'bg-primary-container text-primary group-hover:bg-primary group-hover:text-white': kiemTraHanDuAn(duAn).loai === 'binh_thuong'
+                            }">
+                        <span class="material-symbols-outlined text-[20px]">folder_open</span>
+                      </span>
+                      <span class="badge"
+                            [ngClass]="{
+                              'badge-info': duAn.trangThaiDuAn === TrangThaiDuAn.KhoiTao,
+                              'badge-success': duAn.trangThaiDuAn === TrangThaiDuAn.DangThucHien || duAn.trangThaiDuAn === TrangThaiDuAn.HoanThanh,
+                              'badge-warning': duAn.trangThaiDuAn === TrangThaiDuAn.TamDung,
+                              'badge-error': duAn.trangThaiDuAn === TrangThaiDuAn.Huy
+                            }">
+                        {{ getTrangThaiLabel(duAn.trangThaiDuAn) }}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-0.5 -mr-1 -mt-1 shrink-0" (click)="$event.stopPropagation()">
+                      @if (coQuyenXoaDuAn()) {
+                        <button type="button"
+                                (click)="xoaDuAn(duAn, $event)"
+                                title="Xóa dự án"
+                                class="btn-icon hover:text-error hover:bg-error-container">
+                          <span class="material-symbols-outlined text-[17px]">delete</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <div *ngIf="kiemTraHanDuAn(duAn).loai !== 'binh_thuong'" class="mb-2">
+                    <span *ngIf="kiemTraHanDuAn(duAn).loai === 'qua_han'" class="badge badge-error">
+                      {{ kiemTraHanDuAn(duAn).moTa }}
+                    </span>
+                    <span *ngIf="kiemTraHanDuAn(duAn).loai === 'sap_het_han'" class="badge badge-warning">
+                      {{ kiemTraHanDuAn(duAn).moTa }}
+                    </span>
+                  </div>
+
+                  <h3 class="text-[15px] font-semibold text-on-surface group-hover:text-primary transition-colors line-clamp-2 leading-snug"
+                      [title]="duAn.tenDuAn">
+                    {{ duAn.tenDuAn }}
+                  </h3>
+
+                  <div class="mt-1.5 flex items-center gap-1.5 text-xs text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[14px] text-outline">corporate_fare</span>
+                    <span class="truncate">{{ duAn.tenPhongBanChuTri || 'Dự án toàn công ty' }}</span>
+                  </div>
+
+                  <p class="text-[13px] text-on-surface-variant line-clamp-2 mt-1.5 flex-1 leading-relaxed">
+                    {{ (duAn.moTa | vanBanThuan) || 'Chưa cập nhật mô tả chi tiết cho dự án này.' }}
+                  </p>
+                </div>
+
+                <div class="px-4 py-2.5 bg-surface-container-low border-t border-outline-variant/80 flex items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2 font-mono text-on-surface-variant tabular-nums min-w-0 truncate">
+                    <span title="Ngày bắt đầu">{{ duAn.ngayBatDau | date:'dd/MM/yyyy' }}</span>
+                    <ng-container *ngIf="duAn.ngayKetThucDuKien">
+                      <span class="text-outline">→</span>
+                      <span title="Hạn dự kiến"
+                            [ngClass]="{
+                              'text-error font-semibold': kiemTraHanDuAn(duAn).loai === 'qua_han',
+                              'text-warning font-semibold': kiemTraHanDuAn(duAn).loai === 'sap_het_han'
+                            }">
+                        {{ duAn.ngayKetThucDuKien | date:'dd/MM/yyyy' }}
+                      </span>
+                    </ng-container>
+                  </div>
+
+                  <span class="badge shrink-0" [ngClass]="duAn.loaiDuAn === 1 ? 'badge-info' : 'badge-neutral'">
+                    {{ duAn.loaiDuAn === 1 ? 'Công khai' : 'Riêng tư' }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
         }
-      </button>
+      }
+
+      <!-- CHẾ ĐỘ BẢNG DANH SÁCH -->
+      @if (!isLoading() && !hasError() && cheDoXem() === 'bang') {
+        <div class="flex-1 flex flex-col justify-between overflow-x-auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên dự án</th>
+                <th>Đơn vị chủ trì</th>
+                <th class="w-44">Thời gian</th>
+                <th class="w-28">Phạm vi</th>
+                <th class="w-32">Trạng thái</th>
+                <th class="w-24 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (duAn of filteredDuAn(); track duAn.id) {
+                <tr [routerLink]="['/du-an', duAn.id]" class="cursor-pointer">
+                  <td>
+                    <p class="font-medium text-on-surface hover:text-primary">{{ duAn.tenDuAn }}</p>
+                    <p class="text-xs text-outline truncate max-w-md mt-0.5">{{ (duAn.moTa | vanBanThuan) || 'Chưa có mô tả chi tiết.' }}</p>
+                  </td>
+                  <td class="text-[13px] text-on-surface-variant whitespace-nowrap">{{ duAn.tenPhongBanChuTri || 'Toàn công ty' }}</td>
+                  <td class="font-mono text-xs text-on-surface-variant tabular-nums whitespace-nowrap">
+                    {{ duAn.ngayBatDau | date:'dd/MM/yyyy' }}
+                    @if (duAn.ngayKetThucDuKien) { → {{ duAn.ngayKetThucDuKien | date:'dd/MM/yyyy' }} }
+                  </td>
+                  <td class="whitespace-nowrap">
+                    <span class="badge" [ngClass]="duAn.loaiDuAn === 1 ? 'badge-info' : 'badge-neutral'">
+                      {{ duAn.loaiDuAn === 1 ? 'Công khai' : 'Riêng tư' }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap">
+                    <span class="badge"
+                          [ngClass]="{
+                            'badge-info': duAn.trangThaiDuAn === TrangThaiDuAn.KhoiTao,
+                            'badge-success': duAn.trangThaiDuAn === TrangThaiDuAn.DangThucHien || duAn.trangThaiDuAn === TrangThaiDuAn.HoanThanh,
+                            'badge-warning': duAn.trangThaiDuAn === TrangThaiDuAn.TamDung,
+                            'badge-error': duAn.trangThaiDuAn === TrangThaiDuAn.Huy
+                          }">
+                      {{ getTrangThaiLabel(duAn.trangThaiDuAn) }}
+                    </span>
+                  </td>
+                  <td class="text-right whitespace-nowrap" (click)="$event.stopPropagation()">
+                    @if (coQuyenXoaDuAn()) {
+                      <button type="button" (click)="xoaDuAn(duAn, $event)" title="Xóa dự án" class="btn-icon hover:text-error hover:bg-error-container">
+                        <span class="material-symbols-outlined text-[17px]">delete</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (filteredDuAn().length === 0) {
+                <tr>
+                  <td colspan="6" class="py-12 text-center text-sm text-on-surface-variant">
+                    Chưa có dự án nào khớp với bộ lọc hiện tại.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- Dòng thao tác nhanh cố định ở chân khung làm việc -->
+      @if (!isLoading() && !hasError() && coQuyenTaoDuAn()) {
+        <div class="mt-auto px-5 py-2.5 border-t border-outline-variant bg-surface-container-low/60 flex items-center justify-between gap-2">
+          <button type="button"
+                  (click)="openDrawer()"
+                  class="inline-flex items-center gap-1.5 text-[13px] font-medium text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">add_box</span>
+            <span>Thêm dự án mới vào {{ tenDonViDangChon() }}</span>
+          </button>
+          <span class="font-mono text-xs text-outline tabular-nums">Hiển thị {{ filteredDuAn().length }} / {{ danhSachDuAn().length }}</span>
+        </div>
+      }
     </div>
+  </section>
+</div>
+
+<!-- POP-UP 2 CỘT RỘNG: TẠO DỰ ÁN MỚI (QUILL + ĐÍNH KÈM TỆP) -->
+<div *ngIf="isDrawerOpen()" class="fixed inset-0 z-[999] flex items-center justify-center p-3 sm:p-5">
+  <div class="modal-overlay" (click)="!isSubmitting() && closeDrawer()"></div>
+  <div class="bg-surface rounded-xl shadow-modal border border-outline-variant relative z-50 w-full flex flex-col overflow-hidden transition-all duration-200 animate-modal-in"
+       role="dialog"
+       aria-modal="true"
+       [ngClass]="moRongPopupTao() ? 'max-w-[96vw] h-[94vh]' : 'max-w-5xl max-h-[90vh]'">
+
+    <!-- Thanh tiêu đề trên cùng (nút mở rộng + đóng) -->
+    <div class="px-5 py-3 border-b border-outline-variant bg-surface flex items-center justify-between gap-3 shrink-0">
+      <span class="text-sm font-semibold text-on-surface">Khởi tạo Dự án mới</span>
+      <div class="flex items-center gap-1">
+        <button type="button"
+                (click)="moRongPopupTao.set(!moRongPopupTao())"
+                [title]="moRongPopupTao() ? 'Thu nhỏ' : 'Mở rộng'"
+                class="btn-icon text-outline hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]">
+            {{ moRongPopupTao() ? 'close_fullscreen' : 'open_in_full' }}
+          </span>
+        </button>
+        <button type="button" (click)="!isSubmitting() && closeDrawer()" [disabled]="isSubmitting()" class="btn-icon" aria-label="Đóng">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dải hành động + mô tả quy trình -->
+    <div class="px-6 py-3.5 border-b border-outline-variant bg-surface-container-low/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+      <div>
+        <h3 class="text-lg font-semibold text-on-surface">Tạo dự án mới</h3>
+        <p class="text-xs text-on-surface-variant mt-0.5">
+          Dự án / Tạo mới · Mô hình 3 tầng: Đơn vị chủ trì → Dự án → Giai đoạn → Công việc
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" class="btn-secondary btn-md" (click)="closeDrawer()" [disabled]="isSubmitting()">Hủy</button>
+        <button type="button" class="btn-primary btn-md" (click)="onSubmit()" [disabled]="isSubmitting() || taoDuAnForm.invalid">
+          <span *ngIf="isSubmitting()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+          <span *ngIf="!isSubmitting()" class="material-symbols-outlined text-[17px]">send</span>
+          <span>{{ isSubmitting() ? 'Đang tạo...' : 'Tạo dự án' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Nội dung Pop-up chia 2 cột 8:4 -->
+    <form [formGroup]="taoDuAnForm" class="flex-1 overflow-y-auto p-5 sm:p-6 bg-background custom-scrollbar">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- CỘT TRÁI (8 cột): Tên dự án + Mô tả Quill + Tài liệu đính kèm -->
+        <div class="lg:col-span-8 space-y-4">
+          <section class="enterprise-panel p-5 space-y-4">
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant block mb-1.5">
+                Tên dự án <span class="text-error">*</span>
+              </label>
+              <input type="text"
+                     class="form-input text-[15px]"
+                     formControlName="tenDuAn"
+                     placeholder="Nhập tên dự án ngắn gọn, rõ mục tiêu..."
+                     [class.form-input-error]="taoDuAnForm.get('tenDuAn')?.invalid && taoDuAnForm.get('tenDuAn')?.touched" />
+              @if (taoDuAnForm.get('tenDuAn')?.invalid && taoDuAnForm.get('tenDuAn')?.touched) {
+                <p class="text-xs text-error mt-1">Tên dự án không được để trống.</p>
+              }
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant block mb-1.5">
+                Mô tả chi tiết
+              </label>
+              <quill-editor formControlName="moTa"
+                            class="hrm-quill-editor"
+                            placeholder="Mô tả mục tiêu, phạm vi công việc và tiêu chí bàn giao của dự án...">
+              </quill-editor>
+            </div>
+          </section>
+
+          <!-- Khối kéo thả tài liệu đính kèm -->
+          <app-chon-tep-dinh-kem
+            [(danhSachTep)]="tepDinhKemTao"
+            [voHieuHoa]="isSubmitting()">
+          </app-chon-tep-dinh-kem>
+        </div>
+
+        <!-- CỘT PHẢI (4 cột): Thông tin chi tiết & phân công PM -->
+        <aside class="lg:col-span-4 space-y-4">
+          <section class="enterprise-panel p-5 space-y-4">
+            <div class="flex items-center gap-1.5 pb-2.5 border-b border-outline-variant">
+              <span class="material-symbols-outlined text-[17px] text-primary">info</span>
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-on-surface">Thông tin chi tiết</h4>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant block mb-1">
+                Phòng ban chủ trì @if (!quyenDuAn.phamViToanBo()) { <span class="text-error">*</span> }
+              </label>
+              <select class="form-input" formControlName="phongBanChuTriId">
+                @if (quyenDuAn.phamViToanBo()) {
+                  <option [ngValue]="null">Toàn công ty (không gắn phòng ban)</option>
+                } @else {
+                  <option [ngValue]="null">-- Chọn phòng ban chủ trì --</option>
+                }
+                @for (pb of danhSachPhongBan(); track pb.id) {
+                  <option [value]="pb.id">{{ pb.tenPhongBan }}</option>
+                }
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">Quản lý dự án (PM)</label>
+                <span class="font-mono text-xs text-primary font-medium">{{ pmIdsChon().length }} đã chọn</span>
+              </div>
+              <div class="border border-outline-variant rounded-md overflow-hidden bg-surface">
+                <div class="p-2 border-b border-outline-variant bg-surface-container-low">
+                  <input type="text"
+                         class="form-input !py-1 text-xs"
+                         placeholder="Tìm nhân viên làm PM..."
+                         [ngModel]="tuKhoaChonPm()"
+                         [ngModelOptions]="{ standalone: true }"
+                         (ngModelChange)="tuKhoaChonPm.set($event)" />
+                </div>
+                <div class="max-h-36 overflow-y-auto divide-y divide-outline-variant/60 custom-scrollbar">
+                  @for (nv of nhanVienLocPm(); track nv.id) {
+                    <label class="flex items-center gap-2 px-3 py-1.5 text-[13px] cursor-pointer hover:bg-surface-container-low/60">
+                      <input type="checkbox"
+                             class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/20"
+                             [checked]="pmIdsChon().includes(nv.id)"
+                             (change)="chuyenChonPm(nv.id)" />
+                      <span class="truncate flex-1 text-on-surface">{{ nv.hoTen }}</span>
+                      <span class="font-mono text-[11px] text-outline">{{ nv.maNhanVien }}</span>
+                    </label>
+                  }
+                  @if (nhanVienLocPm().length === 0) {
+                    <p class="px-3 py-3 text-center text-xs text-outline">Không tìm thấy nhân viên.</p>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant block mb-1">
+                  Ngày bắt đầu <span class="text-error">*</span>
+                </label>
+                <input type="date"
+                       class="form-input font-mono text-[13px]"
+                       formControlName="ngayBatDau"
+                       [class.form-input-error]="taoDuAnForm.get('ngayBatDau')?.invalid && taoDuAnForm.get('ngayBatDau')?.touched" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant block mb-1">Hạn dự kiến</label>
+                <input type="date" class="form-input font-mono text-[13px]" formControlName="ngayKetThucDuKien" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wide text-on-surface-variant block mb-1.5">Phạm vi truy cập</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="border rounded-md p-2.5 flex items-start gap-2 cursor-pointer transition-colors"
+                       [ngClass]="taoDuAnForm.get('loaiDuAn')?.value === 0 ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                  <input type="radio" formControlName="loaiDuAn" [value]="0" class="mt-0.5 text-primary focus:ring-primary/20" />
+                  <div>
+                    <span class="text-[13px] font-medium text-on-surface block">Riêng tư</span>
+                    <span class="text-[11px] text-on-surface-variant block">Chỉ thành viên</span>
+                  </div>
+                </label>
+                <label class="border rounded-md p-2.5 flex items-start gap-2 cursor-pointer transition-colors"
+                       [ngClass]="taoDuAnForm.get('loaiDuAn')?.value === 1 ? 'border-primary bg-primary-container/40' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                  <input type="radio" formControlName="loaiDuAn" [value]="1" class="mt-0.5 text-primary focus:ring-primary/20" />
+                  <div>
+                    <span class="text-[13px] font-medium text-on-surface block">Công khai</span>
+                    <span class="text-[11px] text-on-surface-variant block">Toàn công ty</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="enterprise-panel p-4 bg-surface-container-low/70 space-y-1.5 text-xs text-on-surface-variant">
+            <div class="flex items-center gap-1.5 font-semibold text-on-surface uppercase tracking-wide">
+              <span class="material-symbols-outlined text-[16px] text-primary">rule</span>
+              <span>Quy tắc khởi tạo</span>
+            </div>
+            <p>• Danh sách PM được tách biệt với người tạo dự án.</p>
+            <p>• Chỉ tài khoản có phạm vi <strong>Toàn bộ</strong> mới được bỏ trống phòng ban chủ trì.</p>
+          </section>
+        </aside>
+      </div>
+    </form>
   </div>
 </div>

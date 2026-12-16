@@ -1,0 +1,161 @@
+<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+  <header class="page-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-headline-lg text-on-surface">Phân quyền hệ thống</h1>
+      <p class="mt-1 text-sm text-on-surface-variant">
+        Cấu hình quyền thao tác Phòng ban, Dự án – Công việc theo vai trò hệ thống và mẫu quyền vai trò nội bộ Dự án.
+      </p>
+    </div>
+
+    @if (tabDangChon() === 'phong-ban') {
+      <div class="flex items-center gap-2.5 shrink-0">
+        <label class="text-[13px] font-medium text-on-surface whitespace-nowrap" for="vaiTro">Vai trò:</label>
+        <select #chonVaiTro
+                id="vaiTro"
+                class="form-input !w-60 bg-surface"
+                [disabled]="dangLuu() || !danhMuc()?.vaiTro?.length"
+                (change)="doiVaiTro(chonVaiTro)">
+          @for (v of danhMuc()?.vaiTro; track v.id) {
+            <option [value]="v.id" [selected]="v.id === id()">{{ v.tenVaiTro }} · {{ v.maVaiTro }}</option>
+          }
+        </select>
+      </div>
+    }
+  </header>
+
+  <!-- Thanh tab 3 phân hệ cấu hình phân quyền -->
+  <div class="mb-5 border-b border-outline-variant flex items-center gap-6 overflow-x-auto">
+    <button type="button"
+            (click)="chonTab('phong-ban')"
+            class="pb-2.5 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer"
+            [ngClass]="tabDangChon() === 'phong-ban' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+      Phòng ban
+    </button>
+    <button type="button"
+            (click)="chonTab('du-an-he-thong')"
+            class="pb-2.5 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer"
+            [ngClass]="tabDangChon() === 'du-an-he-thong' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+      Dự án &amp; Công việc (Vai trò hệ thống)
+    </button>
+    <button type="button"
+            (click)="chonTab('vai-tro-du-an')"
+            class="pb-2.5 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer"
+            [ngClass]="tabDangChon() === 'vai-tro-du-an' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
+      Vai trò nội bộ Dự án
+    </button>
+  </div>
+
+  @if (tabDangChon() === 'du-an-he-thong') {
+    <app-phan-quyen-du-an-he-thong></app-phan-quyen-du-an-he-thong>
+  } @else if (tabDangChon() === 'vai-tro-du-an') {
+    <app-phan-quyen-vai-tro-du-an></app-phan-quyen-vai-tro-du-an>
+  } @else {
+    @if (loi()) {
+    <div role="alert" class="mb-4 px-4 py-3 rounded-md border border-error/25 bg-error-container text-sm text-on-error-container flex items-center justify-between gap-3">
+      <span>{{ loi() }}</span>
+      <button type="button" class="font-medium underline cursor-pointer shrink-0" (click)="id() ? tai(id()) : taiDanhMuc()">
+        Tải lại quyền
+      </button>
+    </div>
+  }
+
+  @if (dangTai()) {
+    <p role="status" class="py-12 text-sm text-on-surface-variant text-center">Đang tải danh sách quyền...</p>
+  } @else if (phongBan() && id() && (!loi() || daSua())) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- CỘT TRÁI (8 cột): Danh sách quyền chi tiết -->
+      <section class="lg:col-span-8 enterprise-panel overflow-hidden">
+        <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3.5 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-[15px] font-semibold text-on-surface">{{ phongBan()?.chucNang?.tenChucNang }}</h2>
+            <p class="mt-0.5 text-[13px] text-on-surface-variant">
+              Chọn quyền Xem trước khi bật các quyền thêm, sửa, xóa hoặc phân công.
+            </p>
+          </div>
+          @if (daSua()) {
+            <span class="badge badge-warning shrink-0">Chưa lưu</span>
+          }
+        </header>
+
+        <fieldset [disabled]="dangLuu() || xungDot()" class="divide-y divide-outline-variant/70">
+          <legend class="sr-only">Quyền Phòng ban</legend>
+          @for (h of phongBan()?.hoatDong; track h.id) {
+            <label class="flex cursor-pointer items-start gap-3.5 px-5 py-3.5 hover:bg-[#F3F8F5] transition-colors">
+              <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-outline-variant text-primary focus:ring-primary/20"
+                     type="checkbox"
+                     [checked]="daChon().includes(h.id)"
+                     [disabled]="h.id !== xem && !daChon().includes(xem)"
+                     (change)="chon(h.id)"
+                     [attr.aria-label]="ten[h.id]" />
+              <span>
+                <strong class="block text-sm font-medium text-on-surface">{{ ten[h.id] }}</strong>
+                <span class="text-[13px] text-on-surface-variant">{{ moTa[h.id] }}</span>
+              </span>
+            </label>
+          }
+        </fieldset>
+
+        <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-3">
+          <span role="status" class="mr-auto text-[13px] font-medium text-primary">{{ thongDiep() }}</span>
+          <button type="button"
+                  class="btn-secondary btn-md"
+                  [disabled]="!daSua() || dangLuu() || xungDot()"
+                  (click)="hoanTac()">
+            Hoàn tác
+          </button>
+          <button type="button"
+                  class="btn-primary btn-md"
+                  [disabled]="!daSua() || dangLuu() || xungDot()"
+                  (click)="luu()">
+            {{ dangLuu() ? 'Đang lưu...' : 'Lưu thay đổi' }}
+          </button>
+        </footer>
+      </section>
+
+      <!-- CỘT PHẢI (4 cột): Tóm tắt & Nguyên tắc áp dụng -->
+      <aside class="lg:col-span-4 space-y-5">
+        <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+            <h3 class="text-sm font-semibold text-on-surface">Tóm tắt phạm vi quyền</h3>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-[13px] text-on-surface-variant">Số quyền đang cấp</span>
+              <span class="font-mono text-lg font-semibold text-primary tabular-nums">
+                {{ daChon().length }} / {{ phongBan()?.hoatDong?.length || 0 }}
+              </span>
+            </div>
+            <div class="w-full h-2 bg-surface-container rounded-sm overflow-hidden">
+              <div class="h-full bg-primary transition-all duration-300"
+                   [style.width.%]="(phongBan()?.hoatDong?.length || 0) ? (daChon().length * 100 / (phongBan()?.hoatDong?.length || 1)) : 0">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="enterprise-panel overflow-hidden">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+            <h3 class="text-sm font-semibold text-on-surface">Nguyên tắc áp dụng</h3>
+          </div>
+          <ul class="p-4 space-y-2.5 text-[13px] text-on-surface-variant leading-relaxed">
+            <li class="flex items-start gap-2">
+              <span class="status-dot bg-primary mt-2"></span>
+              <span>Người có nhiều vai trò vẫn giữ các quyền được cấp từ vai trò khác.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="status-dot bg-primary mt-2"></span>
+              <span>Tài khoản quản trị gốc luôn có đầy đủ quyền và không bị thu hồi qua ma trận này.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="status-dot bg-warning mt-2"></span>
+              <span>Bỏ quyền <strong>Xem</strong> sẽ tự động thu hồi toàn bộ quyền thao tác phụ thuộc bên dưới.</span>
+            </li>
+          </ul>
+        </section>
+      </aside>
+
+    </div>
+  }
+  }
+</div>

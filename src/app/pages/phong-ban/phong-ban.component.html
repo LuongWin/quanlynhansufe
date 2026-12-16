@@ -1,65 +1,47 @@
-<div class="flex-grow max-w-container-max mx-auto w-full px-lg py-xl animate-fade-in">
-  <app-breadcrumb [items]="breadcrumbs"></app-breadcrumb>
-  
-  <!-- Banner Header chuẩn phối màu như Trung Tâm Thông Báo (from-[#008a3c] via-emerald-700 to-[#006e30]) -->
-  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white p-6 sm:p-8 shadow-xl border border-emerald-600/30 mb-8">
-    <!-- Họa tiết bóng quả cầu trang trí nền -->
-    <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-    <div class="absolute right-20 -top-12 w-48 h-48 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
 
-    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-200 border border-white/20 text-xs font-bold tracking-widest uppercase mb-3 shadow-sm">
-          <span class="material-symbols-outlined text-[16px] text-amber-300">star</span>
-          HRM CORE • CƠ CẤU TỔ CHỨC
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
-          Quản Lý Phòng Ban
-        </h1>
-        <p class="text-emerald-100/90 text-sm mt-1.5 font-medium max-w-2xl leading-relaxed">
-          Quản lý sơ đồ tổ chức, phân bổ nhân sự và điều phối hoạt động giữa các phòng ban thuộc doanh nghiệp.
-        </p>
-      </div>
+  <app-page-header
+    title="Phòng ban"
+    description="Quản lý cơ cấu đơn vị tổ chức, trưởng phòng phụ trách và phân bổ nhân viên.">
+    @if (quyen.them()) {
+      <button type="button" class="btn-primary btn-md" (click)="openDrawer()">
+        <span class="material-symbols-outlined text-[17px]">add</span>
+        <span>Thêm phòng ban</span>
+      </button>
+    }
+  </app-page-header>
 
-      @if (isAdmin()) {
-        <!-- Nút Thêm Phòng Ban: Trắng thuần chữ Xanh Emerald sang trọng & thanh lịch -->
-        <button class="px-6 py-3 bg-white hover:bg-emerald-50 text-[#008a3c] font-bold text-sm rounded-2xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap self-start md:self-auto border border-white/40" (click)="openDrawer()">
-          <span class="material-symbols-outlined text-[20px] text-[#008a3c]">add_circle</span>
-          <span>Thêm Phòng Ban</span>
-        </button>
-      }
-    </div>
-  </div>
-
-  <!-- Filters Toolbar -->
-  <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200/80 mb-8 flex flex-col md:flex-row gap-4 justify-between items-center relative z-10">
-    <!-- Search Bar -->
-    <div class="relative w-full md:w-96">
-      <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
-      <input 
-        class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" 
-        placeholder="Tìm kiếm phòng ban..." 
-        type="text" 
-        [ngModel]="searchTerm()" 
+  <!-- Thanh tìm kiếm & tổng số -->
+  <div class="enterprise-panel px-4 py-3 mb-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    <div class="relative w-full sm:w-80">
+      <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">search</span>
+      <input
+        class="form-input pl-8"
+        placeholder="Tìm theo mã hoặc tên phòng ban..."
+        type="text"
+        [ngModel]="searchTerm()"
         (ngModelChange)="searchTerm.set($event)" />
     </div>
 
-    <div class="text-xs font-semibold text-slate-500">
-      Tổng số: <strong class="text-slate-800 font-extrabold text-sm">{{ filteredPhongBan().length }}</strong> phòng ban
+    <div class="text-[13px] text-on-surface-variant tabular-nums">
+      Tổng số: <strong class="font-mono text-on-surface">{{ filteredPhongBan().length }}</strong> phòng ban
     </div>
   </div>
 
-  <!-- Loading Skeletons -->
+  <!-- Loading Skeletons dạng lưới thẻ -->
   @if (isLoading()) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       @for (item of [1,2,3,4,5,6,7,8]; track item) {
-        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 animate-pulse">
-          <div class="h-6 bg-slate-200 rounded-xl w-3/4 mb-4"></div>
-          <div class="h-4 bg-slate-100 rounded-lg w-full mb-2"></div>
-          <div class="h-4 bg-slate-100 rounded-lg w-5/6 mb-6"></div>
-          <div class="flex justify-between items-center">
-            <div class="h-6 bg-slate-200 rounded-full w-24"></div>
-            <div class="h-8 w-8 bg-slate-200 rounded-full"></div>
+        <div class="bg-surface rounded-md p-4 border border-outline-variant min-h-[168px] flex flex-col justify-between">
+          <div>
+            <div class="skeleton h-5 w-16 mb-3"></div>
+            <div class="skeleton h-5 w-3/4 mb-2"></div>
+            <div class="skeleton h-4 w-full mb-1.5"></div>
+            <div class="skeleton h-4 w-2/3"></div>
+          </div>
+          <div class="pt-3 mt-4 border-t border-outline-variant/70 flex items-center justify-between">
+            <div class="skeleton h-4 w-28"></div>
+            <div class="skeleton h-5 w-16"></div>
           </div>
         </div>
       }
@@ -68,204 +50,168 @@
 
   <!-- Error State -->
   @if (!isLoading() && hasError()) {
-    <app-error-state (retry)="loadData()"></app-error-state>
+    <div class="bg-surface border border-outline-variant rounded-md">
+      <app-error-state (retry)="loadData()"></app-error-state>
+    </div>
   }
 
   <!-- Empty State -->
   @if (!isLoading() && !hasError() && filteredPhongBan().length === 0) {
-    <app-empty-state 
-      icon="domain_disabled" 
-      title="Không tìm thấy phòng ban" 
-      description="Chưa có phòng ban nào khớp với từ khóa tìm kiếm của bạn.">
-    </app-empty-state>
+    <div class="bg-surface border border-outline-variant rounded-md">
+      <app-empty-state
+        icon="corporate_fare"
+        title="Không tìm thấy phòng ban"
+        description="Chưa có phòng ban nào khớp với từ khóa tìm kiếm của bạn.">
+        @if (quyen.them()) {
+          <button type="button" class="btn-primary btn-md" (click)="openDrawer()">
+            <span class="material-symbols-outlined text-[17px]">add</span>
+            Thêm phòng ban
+          </button>
+        }
+      </app-empty-state>
+    </div>
   }
 
-  <!-- Card Grid -->
+  <!-- Lưới thẻ Phòng ban (Enterprise Card Grid sắc gọn, có phân tách thân/chân thẻ) -->
   @if (!isLoading() && !hasError() && filteredPhongBan().length > 0) {
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative z-0">
-      
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in">
       @for (pb of filteredPhongBan(); track pb.id) {
-        <div [routerLink]="['/phong-ban', pb.id]" class="bg-white rounded-3xl p-6 shadow-md border border-slate-100 hover:border-emerald-500/50 hover:shadow-xl transition-all duration-300 hover:-translate-y-1.5 cursor-pointer group flex flex-col relative min-h-[180px] border-l-4 border-l-[#009a44]">
-          
-          <!-- Top Row: Icon + Title + Action buttons -->
-          <div class="flex items-start gap-3.5 mb-3">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-[#009a44] flex items-center justify-center font-bold text-xl group-hover:bg-[#009a44] group-hover:text-white transition-all shadow-xs flex-shrink-0">
-              <span class="material-symbols-outlined text-[24px]">corporate_fare</span>
-            </div>
-            
-            <div class="flex-grow pt-0.5 min-w-0 pr-16">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#a04020] bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60 inline-block mb-1">
-                {{ pb.maPhongBan }}
-              </span>
-              <h3 class="font-bold text-base text-slate-800 line-clamp-1 leading-snug group-hover:text-[#009a44] transition-colors" [title]="pb.tenPhongBan">
-                {{ pb.tenPhongBan }}
-              </h3>
+        <div [routerLink]="['/phong-ban', pb.id]"
+             class="enterprise-card border-t-[3px] border-t-primary cursor-pointer group flex flex-col overflow-hidden min-h-[184px]">
+
+          <div class="p-4 flex-1 flex flex-col">
+            <!-- Hàng trên: Biểu tượng + Mã phòng ban + Nút Sửa/Xóa -->
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-md bg-primary-container text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-200 flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]">corporate_fare</span>
+                </span>
+                <span class="badge badge-info font-mono text-xs">{{ pb.maPhongBan }}</span>
+              </div>
+
+              <div class="flex items-center gap-0.5 -mr-1 -mt-1 shrink-0" (click)="$event.stopPropagation()">
+                @if (quyen.sua()) {
+                  <button type="button"
+                          (click)="openEditDrawer(pb, $event)"
+                          title="Chỉnh sửa phòng ban"
+                          class="btn-icon">
+                    <span class="material-symbols-outlined text-[17px]">edit</span>
+                  </button>
+                }
+                @if (quyen.xoa()) {
+                  <button type="button"
+                          (click)="openDeleteDialog(pb, $event)"
+                          title="Xóa phòng ban"
+                          class="btn-icon hover:text-error hover:bg-error-container">
+                    <span class="material-symbols-outlined text-[17px]">delete</span>
+                  </button>
+                }
+              </div>
             </div>
 
-            <!-- Action buttons (Edit / Delete / Navigate) -->
-            <div class="absolute top-5 right-4 flex items-center gap-1">
-              @if (isAdmin()) {
-                <button 
-                  type="button"
-                  (click)="openEditDrawer(pb, $event)" 
-                  title="Chỉnh sửa phòng ban"
-                  class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-400 hover:text-[#009a44] border border-slate-200/60 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-xs">
-                  <span class="material-symbols-outlined text-[17px]">edit</span>
-                </button>
+            <!-- Tên phòng ban -->
+            <h3 class="text-[15px] font-semibold text-on-surface group-hover:text-primary transition-colors line-clamp-1 leading-snug"
+                [title]="pb.tenPhongBan">
+              {{ pb.tenPhongBan }}
+            </h3>
 
-                <button 
-                  type="button"
-                  (click)="openDeleteDialog(pb, $event)" 
-                  title="Xóa phòng ban"
-                  class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-600 border border-slate-200/60 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-xs">
-                  <span class="material-symbols-outlined text-[17px]">delete</span>
-                </button>
-              }
-              
-              <span class="w-8 h-8 flex items-center justify-center text-slate-300 group-hover:text-[#009a44] transition-colors">
-                <span class="material-symbols-outlined text-[20px]">chevron_right</span>
-              </span>
-            </div>
+            <!-- Mô tả chức năng -->
+            <p class="text-[13px] text-on-surface-variant line-clamp-2 mt-1.5 flex-1 leading-relaxed">
+              {{ pb.moTa || 'Chưa cập nhật mô tả chức năng cho phòng ban này.' }}
+            </p>
           </div>
-          
-          <!-- Description -->
-          <p class="text-xs text-slate-500 line-clamp-2 mb-4 flex-grow font-normal leading-relaxed">
-            {{ pb.moTa || 'Chưa cập nhật mô tả nhiệm vụ cho phòng ban này.' }}
-          </p>
 
-          <!-- Bottom Row: Manager & Count -->
-          <div class="flex items-center justify-between pt-3.5 border-t border-slate-100 text-xs">
-            <div class="flex items-center gap-1.5 text-slate-600 font-semibold truncate max-w-[170px]">
-              <span class="material-symbols-outlined text-[16px] text-[#a04020]">person</span>
-              <span class="truncate">{{ pb.tenTruongPhong || 'Chưa có Trưởng phòng' }}</span>
+          <!-- Chân thẻ tách nền nhẹ: Trưởng phòng & Số nhân viên -->
+          <div class="px-4 py-2.5 bg-surface-container-low border-t border-outline-variant/80 flex items-center justify-between gap-2 text-[13px]">
+            <div class="flex items-center gap-1.5 text-on-surface-variant min-w-0">
+              <span class="material-symbols-outlined text-[16px] text-warning shrink-0">person</span>
+              <span class="truncate" [title]="pb.tenTruongPhong || 'Chưa phân công'">
+                {{ pb.tenTruongPhong || 'Chưa phân công' }}
+              </span>
             </div>
-            
-            <span class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-100 text-[#009a44] border border-emerald-200/80 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[13px]">groups</span>
-              {{ pb.soLuongNhanVien || 0 }} NS
+
+            <span class="badge badge-success font-mono tabular-nums shrink-0">
+              {{ pb.soLuongNhanVien || 0 }} NV
             </span>
           </div>
-
         </div>
       }
-      
     </div>
   }
 </div>
 
-<!-- Drawer Tạo/Sửa Phòng Ban -->
+<!-- Drawer phẳng: Tạo / Sửa Phòng Ban -->
 <div *ngIf="isDrawerOpen()" class="fixed inset-0 z-[999] flex justify-end">
   <div class="drawer-overlay" (click)="!isSubmitting() && closeDrawer()"></div>
-  <div class="drawer-container w-full max-w-md bg-white h-screen shadow-2xl animate-slideLeft flex flex-col relative z-50">
-    <!-- Header -->
-    <div class="px-6 py-5 bg-gradient-to-r from-[#008a3c] via-emerald-700 to-[#006e30] text-white flex items-center justify-between shrink-0 shadow-md">
-      <h3 class="text-base font-bold flex items-center gap-2">
-        <span class="material-symbols-outlined text-[22px] text-amber-300">
-          {{ isEditMode() ? 'edit_document' : 'add_circle' }}
-        </span>
-        {{ isEditMode() ? 'Cập Nhật Phòng Ban' : 'Thêm Phòng Ban Mới' }}
-      </h3>
-      <button (click)="!isSubmitting() && closeDrawer()" [disabled]="isSubmitting()" class="p-1 rounded-lg hover:bg-white/20 text-white transition-colors disabled:opacity-50 cursor-pointer">
+  <div class="drawer-container max-w-md">
+    <div class="px-5 py-3.5 border-b border-outline-variant bg-surface flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="text-title-lg text-on-surface">
+          {{ isEditMode() ? 'Cập nhật phòng ban' : 'Thêm phòng ban mới' }}
+        </h3>
+        <p class="text-xs text-on-surface-variant mt-0.5">
+          {{ isEditMode() ? 'Chỉnh sửa thông tin và trưởng phòng phụ trách.' : 'Khai báo đơn vị tổ chức mới trong doanh nghiệp.' }}
+        </p>
+      </div>
+      <button type="button" (click)="!isSubmitting() && closeDrawer()" [disabled]="isSubmitting()" class="btn-icon" aria-label="Đóng">
         <span class="material-symbols-outlined text-[20px]">close</span>
       </button>
     </div>
 
-    <!-- Body -->
-    <div class="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar">
-      <form [formGroup]="phongBanForm" class="flex flex-col gap-5">
-        
-        <!-- Mã Phòng Ban -->
-        <div class="form-group">
-          <div class="flex justify-between items-center mb-2">
-            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">
-              Mã phòng ban <span class="text-red-500">*</span>
-            </label>
+    <div class="flex-1 overflow-y-auto px-5 py-4 custom-scrollbar">
+      <form [formGroup]="phongBanForm" class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="form-label">Mã phòng ban <span class="text-error">*</span></label>
             @if (isEditMode()) {
-              <span class="text-[11px] text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200/50">
-                Không thể sửa mã
-              </span>
+              <span class="text-xs text-outline">Không thể sửa mã</span>
             }
           </div>
-          <input 
-            type="text" 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 uppercase focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all font-mono font-bold disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed" 
-            formControlName="maPhongBan" 
-            placeholder="Ví dụ: PB-IT, PB-NS..."
-            [ngClass]="{'border-red-400 bg-red-50/20': phongBanForm.get('maPhongBan')?.invalid && phongBanForm.get('maPhongBan')?.touched}">
+          <input
+            type="text"
+            class="form-input font-mono uppercase"
+            formControlName="maPhongBan"
+            placeholder="Ví dụ: PB-IT, PB-NS"
+            [class.form-input-error]="phongBanForm.get('maPhongBan')?.invalid && phongBanForm.get('maPhongBan')?.touched" />
           @if (phongBanForm.get('maPhongBan')?.invalid && phongBanForm.get('maPhongBan')?.touched) {
-            <span class="text-xs text-red-500 mt-1.5 flex items-center gap-1 font-medium">
-              <span class="material-symbols-outlined text-[14px]">error</span>
-              Mã phòng ban không được để trống
-            </span>
+            <p class="text-xs text-error mt-1">Mã phòng ban không được để trống.</p>
           }
         </div>
 
-        <!-- Tên Phòng Ban -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-            Tên phòng ban <span class="text-red-500">*</span>
-          </label>
-          <input 
-            type="text" 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" 
-            formControlName="tenPhongBan" 
-            placeholder="Nhập tên phòng ban đầy đủ..."
-            [ngClass]="{'border-red-400 bg-red-50/20': phongBanForm.get('tenPhongBan')?.invalid && phongBanForm.get('tenPhongBan')?.touched}">
+        <div>
+          <label class="form-label block mb-1">Tên phòng ban <span class="text-error">*</span></label>
+          <input
+            type="text"
+            class="form-input"
+            formControlName="tenPhongBan"
+            placeholder="Nhập tên phòng ban đầy đủ"
+            [class.form-input-error]="phongBanForm.get('tenPhongBan')?.invalid && phongBanForm.get('tenPhongBan')?.touched" />
           @if (phongBanForm.get('tenPhongBan')?.invalid && phongBanForm.get('tenPhongBan')?.touched) {
-            <span class="text-xs text-red-500 mt-1.5 flex items-center gap-1 font-medium">
-              <span class="material-symbols-outlined text-[14px]">error</span>
-              Tên phòng ban không được để trống
-            </span>
+            <p class="text-xs text-error mt-1">Tên phòng ban không được để trống.</p>
           }
         </div>
 
-        <!-- Mô tả -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Mô tả chức năng</label>
-          <textarea 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all min-h-[100px] resize-none" 
-            formControlName="moTa" 
-            placeholder="Nhập chức năng, nhiệm vụ chính của phòng ban..."></textarea>
-        </div>
-        
-        <!-- Trưởng phòng -->
-        <div class="form-group">
-          <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Trưởng phòng (Tùy chọn)</label>
-          <select 
-            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:border-[#009a44] focus:bg-white focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all" 
-            formControlName="truongPhongId">
-            <option value="">-- Chưa có trưởng phòng --</option>
-            @for (nv of danhSachNhanVien(); track nv.id) {
-              <option [value]="nv.id">{{ nv.hoTen }} ({{ nv.maNhanVien }})</option>
-            }
-          </select>
+        <div>
+          <label class="form-label block mb-1">Mô tả chức năng</label>
+          <textarea
+            class="form-input min-h-[96px] resize-y"
+            formControlName="moTa"
+            placeholder="Chức năng, nhiệm vụ chính của phòng ban..."></textarea>
         </div>
 
+        @if (quyen.phanCong()) {
+          <app-chon-truong-phong [bieuMau]="phongBanForm" [phongBanId]="editingId()"></app-chon-truong-phong>
+        }
       </form>
     </div>
 
-    <!-- Footer cố định -->
-    <div class="p-5 border-t border-slate-200 bg-white shrink-0 flex justify-end items-center gap-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] relative z-20">
-      <button 
-        type="button"
-        class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer" 
-        (click)="closeDrawer()" 
-        [disabled]="isSubmitting()">
-        Hủy bỏ
+    <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low shrink-0 flex justify-end items-center gap-2">
+      <button type="button" class="btn-secondary btn-md" (click)="closeDrawer()" [disabled]="isSubmitting()">
+        Hủy
       </button>
-
-      <button 
-        type="button"
-        class="px-6 py-2.5 bg-[#009a44] hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed" 
-        (click)="onSubmit()" 
-        [disabled]="isSubmitting() || phongBanForm.invalid">
-        @if (isSubmitting()) {
-          <span class="material-symbols-outlined animate-spin text-[18px]">refresh</span>
-          <span>Đang lưu...</span>
-        } @else {
-          <span class="material-symbols-outlined text-[18px]">save</span>
-          <span>{{ isEditMode() ? 'Lưu Thay Đổi' : 'Khởi Tạo Ngay' }}</span>
-        }
+      <button type="button" class="btn-primary btn-md" (click)="onSubmit()" [disabled]="isSubmitting() || phongBanForm.invalid">
+        <span *ngIf="isSubmitting()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+        <span>{{ isSubmitting() ? 'Đang lưu...' : (isEditMode() ? 'Lưu thay đổi' : 'Tạo phòng ban') }}</span>
       </button>
     </div>
   </div>
@@ -273,75 +219,39 @@
 
 <!-- Modal Xác Nhận Xóa Phòng Ban -->
 <div *ngIf="isDeleteDialogOpen()" class="fixed inset-0 z-[1000] flex items-center justify-center p-4">
-  <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" (click)="!isSubmitting() && closeDeleteDialog()"></div>
-  
-  <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 relative z-10 animate-scaleUp overflow-hidden border border-slate-100">
-    
-    <!-- Top Warning Header -->
-    <div class="flex items-start gap-4 mb-4">
-      <div [ngClass]="(deletingPhongBan()?.soLuongNhanVien || 0) > 0 ? 'bg-amber-100 text-amber-600' : 'bg-red-100 text-red-600'" 
-           class="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0">
-        <span class="material-symbols-outlined text-[28px]">
-          {{ (deletingPhongBan()?.soLuongNhanVien || 0) > 0 ? 'warning' : 'delete_forever' }}
-        </span>
-      </div>
+  <div class="modal-overlay" (click)="!isSubmitting() && closeDeleteDialog()"></div>
 
-      <div class="flex-grow pt-0.5">
-        <h3 class="font-bold text-lg text-slate-900">
-          {{ (deletingPhongBan()?.soLuongNhanVien || 0) > 0 ? 'Không Thể Xóa Phòng Ban' : 'Xác Nhận Xóa Phòng Ban' }}
-        </h3>
-        <p class="text-sm text-slate-500 mt-1">
-          Phòng ban: <strong class="text-slate-800">{{ deletingPhongBan()?.tenPhongBan }}</strong> ({{ deletingPhongBan()?.maPhongBan }})
-        </p>
-      </div>
-    </div>
-
-    <!-- Alert / Condition Content -->
-    @if ((deletingPhongBan()?.soLuongNhanVien || 0) > 0) {
-      <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 mb-6 text-xs text-amber-800 leading-relaxed flex items-start gap-2.5">
-        <span class="material-symbols-outlined text-[18px] text-amber-600 flex-shrink-0 mt-0.5">info</span>
-        <div>
-          Phòng ban này hiện đang có <strong>{{ deletingPhongBan()?.soLuongNhanVien }} nhân viên</strong> trực thuộc. Bạn cần chuyển toàn bộ nhân viên sang phòng ban khác trước khi thực hiện xóa.
-        </div>
-      </div>
-
-      <div class="flex justify-end">
-        <button 
-          type="button"
-          (click)="closeDeleteDialog()"
-          class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition-colors cursor-pointer">
-          Đã hiểu & Đóng
-        </button>
-      </div>
-    } @else {
-      <p class="text-xs text-slate-600 mb-6 bg-slate-50 p-3.5 rounded-xl border border-slate-200/60 leading-relaxed">
-        Bạn có chắc chắn muốn xóa phòng ban này? Dữ liệu phòng ban sẽ được lưu trữ dưới dạng xóa mềm và không còn xuất hiện trong danh sách hoạt động.
+  <div class="modal-container max-w-md">
+    <div class="p-5">
+      <h3 class="text-title-lg text-on-surface mb-1">
+        {{ (deletingPhongBan()?.soLuongNhanVien || 0) > 0 ? 'Không thể xóa phòng ban' : 'Xác nhận xóa phòng ban?' }}
+      </h3>
+      <p class="text-[13px] text-on-surface-variant mb-3">
+        Phòng ban: <strong class="text-on-surface">{{ deletingPhongBan()?.tenPhongBan }}</strong>
+        (<span class="font-mono">{{ deletingPhongBan()?.maPhongBan }}</span>)
       </p>
 
-      <div class="flex justify-end gap-3">
-        <button 
-          type="button"
-          (click)="closeDeleteDialog()" 
-          [disabled]="isSubmitting()"
-          class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50">
-          Hủy bỏ
-        </button>
+      @if ((deletingPhongBan()?.soLuongNhanVien || 0) > 0) {
+        <div class="px-3.5 py-2.5 bg-warning-container border border-[#E8C594] rounded-md text-[13px] text-warning leading-relaxed">
+          Phòng ban này hiện có <strong>{{ deletingPhongBan()?.soLuongNhanVien }} nhân viên</strong> trực thuộc. Vui lòng chuyển toàn bộ nhân viên sang phòng ban khác trước khi xóa.
+        </div>
+      } @else {
+        <p class="text-sm text-on-surface-variant leading-relaxed">
+          Phòng ban sẽ bị ngừng hoạt động và không còn xuất hiện trong danh sách hiện hành.
+        </p>
+      }
+    </div>
 
-        <button 
-          type="button"
-          (click)="confirmDelete()" 
-          [disabled]="isSubmitting()"
-          class="px-5 py-2.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none">
-          @if (isSubmitting()) {
-            <span class="material-symbols-outlined animate-spin text-[18px]">refresh</span>
-            <span>Đang xóa...</span>
-          } @else {
-            <span class="material-symbols-outlined text-[18px]">delete</span>
-            <span>Xác Nhận Xóa</span>
-          }
+    <div class="px-5 py-3 bg-surface-container-low border-t border-outline-variant flex justify-end gap-2">
+      @if ((deletingPhongBan()?.soLuongNhanVien || 0) > 0) {
+        <button type="button" (click)="closeDeleteDialog()" class="btn-secondary btn-md">Đóng</button>
+      } @else {
+        <button type="button" (click)="closeDeleteDialog()" [disabled]="isSubmitting()" class="btn-secondary btn-md">Hủy</button>
+        <button type="button" (click)="confirmDelete()" [disabled]="isSubmitting()" class="btn-danger btn-md">
+          <span *ngIf="isSubmitting()" class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+          <span>{{ isSubmitting() ? 'Đang xóa...' : 'Xác nhận xóa' }}</span>
         </button>
-      </div>
-    }
-
+      }
+    </div>
   </div>
 </div>

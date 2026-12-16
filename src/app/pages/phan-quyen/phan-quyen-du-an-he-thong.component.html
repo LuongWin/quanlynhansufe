@@ -1,0 +1,161 @@
+<div class="space-y-4">
+  <!-- Thanh chọn Vai trò hệ thống -->
+  <div class="enterprise-panel px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <h2 class="text-[15px] font-semibold text-on-surface">Phân quyền Dự án &amp; Công việc theo vai trò hệ thống</h2>
+      <p class="text-[13px] text-on-surface-variant mt-0.5">
+        Thiết lập phạm vi truy cập và các quyền cấp hệ thống cho ADMIN, DIRECTOR, MANAGER, USER.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5 shrink-0">
+      <label class="text-[13px] font-medium text-on-surface whitespace-nowrap" for="vaiTroDuAn">Vai trò:</label>
+      <select #chonVaiTro
+              id="vaiTroDuAn"
+              class="form-input !w-60 bg-surface"
+              [disabled]="dangLuu() || !danhMuc()?.vaiTro?.length"
+              (change)="doiVaiTro(chonVaiTro)">
+        @for (v of danhMuc()?.vaiTro; track v.id) {
+          <option [value]="v.id" [selected]="v.id === vaiTroId()">{{ v.tenVaiTro }} · {{ v.maVaiTro }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (loi()) {
+    <div role="alert" class="px-4 py-3 rounded-md border border-error/25 bg-error-container text-sm text-on-error-container flex items-center justify-between gap-3">
+      <span>{{ loi() }}</span>
+      <button type="button" class="font-medium underline cursor-pointer shrink-0" (click)="vaiTroId() ? taiTheoVaiTro(vaiTroId()) : taiDanhMuc()">
+        Tải lại
+      </button>
+    </div>
+  }
+
+  @if (dangTai()) {
+    <p role="status" class="py-12 text-sm text-on-surface-variant text-center">Đang tải cấu hình phân quyền Dự án...</p>
+  } @else if (vaiTroId() && (!loi() || daSua())) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Cột trái (8 cột): Phạm vi + Ma trận quyền -->
+      <section class="lg:col-span-8 space-y-5">
+
+        <!-- Khối chọn phạm vi dữ liệu -->
+        <div class="enterprise-panel overflow-hidden">
+          <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-on-surface">Phạm vi dữ liệu Dự án</h3>
+              <p class="text-xs text-on-surface-variant mt-0.5">Quyết định tập dự án mà vai trò này được phép nhìn thấy và khởi tạo.</p>
+            </div>
+            @if (daSua()) {
+              <span class="badge badge-warning">Chưa lưu</span>
+            }
+          </header>
+
+          <fieldset [disabled]="dangLuu() || xungDot()" class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+            @for (pv of danhSachPhamVi; track pv.giaTri) {
+              <label class="flex items-start gap-2.5 p-3 rounded-md border cursor-pointer transition-colors"
+                     [ngClass]="phamViChon() === pv.giaTri ? 'border-primary bg-primary-container/50' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
+                <input type="radio"
+                       name="phamViDuAn"
+                       class="mt-0.5 text-primary focus:ring-primary/20"
+                       [checked]="phamViChon() === pv.giaTri"
+                       (change)="chonPhamVi(pv.giaTri)" />
+                <div class="min-w-0">
+                  <span class="block text-[13px] font-semibold text-on-surface">{{ pv.ten }}</span>
+                  <span class="block text-xs text-on-surface-variant mt-0.5 leading-relaxed">{{ pv.moTa }}</span>
+                </div>
+              </label>
+            }
+          </fieldset>
+        </div>
+
+        <!-- Khối danh sách quyền thao tác -->
+        <div class="enterprise-panel overflow-hidden">
+          <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3">
+            <h3 class="text-sm font-semibold text-on-surface">Quyền chức năng Dự án &amp; Công việc</h3>
+          </header>
+
+          <fieldset [disabled]="dangLuu() || xungDot()" class="divide-y divide-outline-variant/70">
+            @for (q of danhSachQuyenDanhMuc(); track q.ma) {
+              <label class="flex cursor-pointer items-start gap-3.5 px-5 py-3 hover:bg-[#F8FAFC] transition-colors">
+                <input type="checkbox"
+                       class="mt-0.5 h-4 w-4 shrink-0 rounded border-outline-variant text-primary focus:ring-primary/20"
+                       [checked]="quyenChon().includes(q.ma)"
+                       (change)="chuyenQuyen(q.ma)" />
+                <span class="min-w-0">
+                  <strong class="block text-sm font-medium text-on-surface">
+                    {{ q.ten }}
+                    @if (q.nhom) {
+                      <span class="ml-1.5 font-mono text-[11px] font-normal text-outline">{{ q.nhom }}</span>
+                    }
+                  </strong>
+                  @if (q.moTa) {
+                    <span class="text-[13px] text-on-surface-variant">{{ q.moTa }}</span>
+                  }
+                </span>
+              </label>
+            }
+          </fieldset>
+
+          <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-3">
+            <span role="status" class="mr-auto text-[13px] font-medium text-primary">{{ thongDiep() }}</span>
+            <button type="button"
+                    class="btn-secondary btn-md"
+                    [disabled]="!daSua() || dangLuu() || xungDot()"
+                    (click)="hoanTac()">
+              Hoàn tác
+            </button>
+            <button type="button"
+                    class="btn-primary btn-md"
+                    [disabled]="!daSua() || dangLuu() || xungDot()"
+                    (click)="luu()">
+              {{ dangLuu() ? 'Đang lưu...' : 'Lưu thay đổi' }}
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- Cột phải (4 cột): Tóm tắt -->
+      <aside class="lg:col-span-4 space-y-5">
+        <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+            <h3 class="text-sm font-semibold text-on-surface">Tóm tắt cấu hình</h3>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 text-[13px]">
+              <span class="text-on-surface-variant shrink-0">Phạm vi áp dụng</span>
+              <span class="badge badge-info truncate">{{ tenPhamViChon() }}</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-[13px] text-on-surface-variant">Số quyền đang bật</span>
+              <span class="font-mono text-lg font-semibold text-primary tabular-nums">
+                {{ quyenChon().length }} / {{ danhSachQuyenDanhMuc().length }}
+              </span>
+            </div>
+            <div class="w-full h-2 bg-surface-container rounded-sm overflow-hidden">
+              <div class="h-full bg-primary transition-all duration-300"
+                   [style.width.%]="danhSachQuyenDanhMuc().length ? (quyenChon().length * 100 / danhSachQuyenDanhMuc().length) : 0">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="enterprise-panel overflow-hidden">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+            <h3 class="text-sm font-semibold text-on-surface">Lưu ý đồng bộ</h3>
+          </div>
+          <ul class="p-4 space-y-2.5 text-[13px] text-on-surface-variant leading-relaxed">
+            <li class="flex items-start gap-2">
+              <span class="status-dot bg-primary mt-2"></span>
+              <span>Mọi thay đổi được kiểm tra phiên bản <code class="font-mono text-xs">If-Match</code> để tránh ghi đè đồng thời.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="status-dot bg-primary mt-2"></span>
+              <span>Menu <strong>Dự án</strong> và <strong>Quản lý công việc</strong> của tài khoản liên quan sẽ cập nhật tự động theo cấu hình này.</span>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

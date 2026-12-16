@@ -1,11 +1,11 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChonTruongPhongComponent } from '../phong-ban/chon-truong-phong.component';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
 import { PhongBanService, PhongBan } from '../../core/services/phong-ban.service';
-import { NhanVienService, NhanVienDto } from '../../core/services/nhan-vien.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
-import { XacThucStore } from '../../store/xac-thuc.store';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar/table-toolbar.component';
 import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcrumb.component';
@@ -16,7 +16,7 @@ import { TableSkeletonComponent } from '../../shared/components/table-skeleton/t
 @Component({
   selector: 'app-phong-ban',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, ReactiveFormsModule, PageHeaderComponent, TableToolbarComponent, BreadcrumbComponent, EmptyStateComponent, ErrorStateComponent, TableSkeletonComponent],
+  imports: [ChonTruongPhongComponent, CommonModule, RouterLink, RouterLinkActive, FormsModule, ReactiveFormsModule, PageHeaderComponent, TableToolbarComponent, BreadcrumbComponent, EmptyStateComponent, ErrorStateComponent, TableSkeletonComponent],
   templateUrl: './phong-ban.component.html',
   styleUrl: './phong-ban.component.css'
 })
@@ -24,10 +24,8 @@ export class PhongBanComponent implements OnInit {
   private phongBanService = inject(PhongBanService);
   private thongBaoService = inject(ThongBaoService);
   private fb = inject(FormBuilder);
-  private nhanVienService = inject(NhanVienService);
-  private authStore = inject(XacThucStore);
+  readonly quyen = inject(PhanQuyenStore);
   
-  danhSachNhanVien = signal<NhanVienDto[]>([]);
   danhSachPhongBan = signal<PhongBan[]>([]);
   searchTerm = signal<string>('');
   isLoading = signal<boolean>(true);
@@ -35,12 +33,13 @@ export class PhongBanComponent implements OnInit {
   hasError = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
 
-  isAdmin = computed(() => {
-    const user = this.authStore.currentUser();
-    if (!user) return false;
-    const role = user.vaiTro || '';
-    return role.includes('Admin') || role.includes('ADMIN') || role.includes('DIRECTOR') || role.includes('HR') || role.includes('Quản trị viên') || role.includes('Giám đốc');
-  });
+  /// Đóng biểu mẫu ngay nếu quyền bị thu hồi ở cửa sổ khác.
+  constructor() {
+    effect(() => {
+      if (this.isDrawerOpen() && !(this.isEditMode() ? this.quyen.sua() : this.quyen.them())) this.closeDrawer();
+      if (this.isDeleteDialogOpen() && !this.quyen.xoa()) this.closeDeleteDialog();
+    }, { allowSignalWrites: true });
+  }
 
   filteredPhongBan = computed(() => {
     const term = this.searchTerm().toLowerCase().trim();
@@ -70,7 +69,7 @@ export class PhongBanComponent implements OnInit {
   deletingPhongBan = signal<PhongBan | null>(null);
 
   phongBanForm: FormGroup = this.fb.group({
-    maPhongBan: ['', [Validators.required, Validators.maxLength(50)]],
+    maPhongBan: ['', [Validators.required, Validators.maxLength(20)]],
     tenPhongBan: ['', [Validators.required, Validators.maxLength(100)]],
     moTa: [''],
     truongPhongId: ['']
@@ -78,10 +77,6 @@ export class PhongBanComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadData();
-    this.nhanVienService.layDanhSachNhanVien().subscribe({
-      next: (res: any) => this.danhSachNhanVien.set(res.danhSach || res),
-      error: (err: any) => console.error('Lỗi lấy danh sách nhân viên', err)
-    });
   }
 
   loadData() {
@@ -114,6 +109,7 @@ export class PhongBanComponent implements OnInit {
   }
 
   openAddDrawer() {
+    if (!this.quyen.them()) return;
     this.isEditMode.set(false);
     this.editingId.set(null);
     this.phongBanForm.reset({
@@ -130,10 +126,11 @@ export class PhongBanComponent implements OnInit {
     if (event) {
       event.stopPropagation();
     }
+    if (!this.quyen.sua()) return;
     this.isEditMode.set(true);
     this.editingId.set(phongBan.id);
     
-    this.phongBanForm.patchValue({
+    this.phongBanForm.reset({
       maPhongBan: phongBan.maPhongBan,
       tenPhongBan: phongBan.tenPhongBan,
       moTa: phongBan.moTa || '',
@@ -151,6 +148,7 @@ export class PhongBanComponent implements OnInit {
   }
 
   onSubmit() {
+    if (this.isSubmitting() || !(this.isEditMode() ? this.quyen.sua() : this.quyen.them())) return;
     if (this.phongBanForm.invalid) {
       this.phongBanForm.markAllAsTouched();
       return;
@@ -164,7 +162,8 @@ export class PhongBanComponent implements OnInit {
       this.phongBanService.capNhatPhongBan(this.editingId()!, {
         tenPhongBan: formValue.tenPhongBan,
         moTa: formValue.moTa || null,
-        truongPhongId: formValue.truongPhongId || null
+        ...(this.quyen.phanCong() && this.phongBanForm.get('truongPhongId')?.dirty
+          ? { truongPhongId: formValue.truongPhongId || null } : {})
       }).subscribe({
         next: () => {
           this.thongBaoService.success('Thành công', 'Cập nhật phòng ban thành công');
@@ -174,7 +173,7 @@ export class PhongBanComponent implements OnInit {
         },
         error: (err) => {
           console.error(err);
-          const msg = err.error?.message || 'Có lỗi xảy ra khi cập nhật phòng ban.';
+          const msg = err.message || err.error?.message || 'Có lỗi xảy ra khi cập nhật phòng ban.';
           this.thongBaoService.error('Lỗi', msg);
           this.isSubmitting.set(false);
         }
@@ -185,7 +184,8 @@ export class PhongBanComponent implements OnInit {
         maPhongBan: formValue.maPhongBan,
         tenPhongBan: formValue.tenPhongBan,
         moTa: formValue.moTa || null,
-        truongPhongId: formValue.truongPhongId || null
+        ...(this.quyen.phanCong() && this.phongBanForm.get('truongPhongId')?.dirty
+          ? { truongPhongId: formValue.truongPhongId || null } : {})
       }).subscribe({
         next: () => {
           this.thongBaoService.success('Thành công', 'Thêm mới phòng ban thành công');
@@ -195,7 +195,7 @@ export class PhongBanComponent implements OnInit {
         },
         error: (err) => {
           console.error(err);
-          const msg = err.error?.message || 'Có lỗi xảy ra khi tạo mới phòng ban.';
+          const msg = err.message || err.error?.message || 'Có lỗi xảy ra khi tạo mới phòng ban.';
           this.thongBaoService.error('Lỗi', msg);
           this.isSubmitting.set(false);
         }
@@ -208,6 +208,7 @@ export class PhongBanComponent implements OnInit {
       event.stopPropagation();
     }
 
+    if (!this.quyen.xoa()) return;
     this.deletingPhongBan.set(item);
     this.deletingId.set(item.id);
     this.isDeleteDialogOpen.set(true);
@@ -221,7 +222,7 @@ export class PhongBanComponent implements OnInit {
 
   confirmDelete() {
     const id = this.deletingId();
-    if (!id) return;
+    if (!id || !this.quyen.xoa() || this.isSubmitting()) return;
 
     const pb = this.deletingPhongBan();
     if (pb && pb.soLuongNhanVien > 0) {
@@ -242,7 +243,7 @@ export class PhongBanComponent implements OnInit {
       },
       error: (err) => {
         console.error(err);
-        const msg = err.error?.message || 'Có lỗi xảy ra khi xóa phòng ban.';
+        const msg = err.message || err.error?.message || 'Có lỗi xảy ra khi xóa phòng ban.';
         this.thongBaoService.error('Lỗi xóa phòng ban', msg);
         this.isSubmitting.set(false);
       }

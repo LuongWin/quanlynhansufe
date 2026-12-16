@@ -69,7 +69,7 @@ export class DangNhapComponent implements OnInit, OnDestroy {
     this.authService.dangNhap(request).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.router.navigate(['/tong-quan']);
+        this.router.navigate([environment.chiNhanSu ? '/nhan-vien' : '/tong-quan']);
       },
       error: (err) => {
         this.isLoading.set(false);
@@ -84,7 +84,7 @@ export class DangNhapComponent implements OnInit, OnDestroy {
     this.authService.dangNhapGoogle(idToken, this.loginForm.value.ghiNhoDangNhap || false).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.router.navigate(['/tong-quan']);
+        this.router.navigate([environment.chiNhanSu ? '/nhan-vien' : '/tong-quan']);
       },
       error: (err) => {
         this.isLoading.set(false);
