@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -57,7 +57,18 @@ function chuyenPhamViSangSo(phamVi: PhamViDuAn): number {
   imports: [CommonModule],
   templateUrl: './phan-quyen-du-an-he-thong.component.html'
 })
-export class PhanQuyenDuAnHeThongComponent implements OnInit {
+export class PhanQuyenDuAnHeThongComponent implements OnInit, OnChanges {
+  @Input() maVaiTroChon = '';
+  readonly hienXacNhan = signal(false);
+  readonly quyenThem = computed(() => this.danhSachQuyenDanhMuc().filter(q => this.quyenChon().includes(q.ma) && !this.quyenGoc().includes(q.ma)));
+  readonly quyenBo = computed(() => this.danhSachQuyenDanhMuc().filter(q => !this.quyenChon().includes(q.ma) && this.quyenGoc().includes(q.ma)));
+  readonly phamViDaDoi = computed(() => this.phamViChon() !== this.phamViGoc());
+
+  /// Chọn cùng mã vai trò với thẻ hệ thống, giữ các bản nháp chưa lưu.
+  ngOnChanges(): void {
+    const vaiTro = this.danhMuc()?.vaiTro.find(v => v.maVaiTro === this.maVaiTroChon);
+    if (vaiTro && vaiTro.id !== this.vaiTroId() && !this.daSua()) this.taiTheoVaiTro(vaiTro.id);
+  }
   private dichVu = inject(PhanQuyenDuAnService);
   private quyenDuAn = inject(PhanQuyenDuAnStore);
   private vongDoi = inject(DestroyRef);
@@ -67,6 +78,17 @@ export class PhanQuyenDuAnHeThongComponent implements OnInit {
   readonly danhMuc = signal<DanhMucPhanQuyenDuAnResponse | null>(null);
   readonly vaiTroId = signal('');
   readonly danhSachQuyenDanhMuc = signal<MucQuyenDuAnDanhMuc[]>([]);
+
+  /// Nhóm các quyền hiện có để trình bày, không thay đổi mã hoặc cách hợp quyền.
+  readonly nhomQuyenHienThi = computed(() => {
+    const nhom = new Map<string, { ten: string; quyen: MucQuyenDuAnDanhMuc[] }>();
+    for (const quyen of this.danhSachQuyenDanhMuc()) {
+      const ma = quyen.ma.split(':')[0];
+      if (!nhom.has(ma)) nhom.set(ma, { ten: TEN_CHUC_NANG[ma] || ma, quyen: [] });
+      nhom.get(ma)!.quyen.push(quyen);
+    }
+    return [...nhom.values()].map(muc => ({ ...muc, soDangBat: muc.quyen.filter(q => this.quyenChon().includes(q.ma)).length }));
+  });
 
   private phamViGoc = signal<PhamViDuAn>('DuAnThamGiaHoacCongKhai');
   private quyenGoc = signal<string[]>([]);
@@ -129,7 +151,7 @@ export class PhanQuyenDuAnHeThongComponent implements OnInit {
           this.dangTai.set(false);
           return;
         }
-        this.taiTheoVaiTro(duLieu.vaiTro[0].id);
+        this.taiTheoVaiTro((duLieu.vaiTro.find(v => v.maVaiTro === this.maVaiTroChon) || duLieu.vaiTro[0]).id);
       },
       error: err => {
         this.dangTai.set(false);
@@ -202,6 +224,7 @@ export class PhanQuyenDuAnHeThongComponent implements OnInit {
 
   luu(): void {
     if (!this.daSua() || !this.phienBan || this.dangLuu() || this.xungDot()) return;
+    this.hienXacNhan.set(false);
     this.dangLuu.set(true);
     this.loi.set('');
     this.thongDiep.set('');

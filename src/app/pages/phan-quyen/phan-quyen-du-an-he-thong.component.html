@@ -1,6 +1,6 @@
 <div class="space-y-4">
   <!-- Thanh chọn Vai trò hệ thống -->
-  <div class="enterprise-panel px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div class="gioi-thieu-quyen px-0 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <h2 class="text-[15px] font-semibold text-on-surface">Phân quyền Dự án &amp; Công việc theo vai trò hệ thống</h2>
       <p class="text-[13px] text-on-surface-variant mt-0.5">
@@ -8,7 +8,7 @@
       </p>
     </div>
 
-    <div class="flex items-center gap-2.5 shrink-0">
+    <div class="flex items-center gap-2.5 shrink-0" [hidden]="!!maVaiTroChon">
       <label class="text-[13px] font-medium text-on-surface whitespace-nowrap" for="vaiTroDuAn">Vai trò:</label>
       <select #chonVaiTro
               id="vaiTroDuAn"
@@ -34,13 +34,13 @@
   @if (dangTai()) {
     <p role="status" class="py-12 text-sm text-on-surface-variant text-center">Đang tải cấu hình phân quyền Dự án...</p>
   } @else if (vaiTroId() && (!loi() || daSua())) {
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="luoi-cau-hinh">
 
       <!-- Cột trái (8 cột): Phạm vi + Ma trận quyền -->
       <section class="lg:col-span-8 space-y-5">
 
         <!-- Khối chọn phạm vi dữ liệu -->
-        <div class="enterprise-panel overflow-hidden">
+        <div class="be-mat-du-lieu bang-quyen overflow-hidden">
           <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3 flex items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-semibold text-on-surface">Phạm vi dữ liệu Dự án</h3>
@@ -51,7 +51,7 @@
             }
           </header>
 
-          <fieldset [disabled]="dangLuu() || xungDot()" class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <fieldset [disabled]="dangLuu() || xungDot()" class="pham-vi-du-lieu">
             @for (pv of danhSachPhamVi; track pv.giaTri) {
               <label class="flex items-start gap-2.5 p-3 rounded-md border cursor-pointer transition-colors"
                      [ngClass]="phamViChon() === pv.giaTri ? 'border-primary bg-primary-container/50' : 'border-outline-variant bg-surface hover:bg-surface-container-low'">
@@ -70,13 +70,15 @@
         </div>
 
         <!-- Khối danh sách quyền thao tác -->
-        <div class="enterprise-panel overflow-hidden">
+        <div class="be-mat-du-lieu bang-quyen overflow-hidden">
           <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3">
             <h3 class="text-sm font-semibold text-on-surface">Quyền chức năng Dự án &amp; Công việc</h3>
           </header>
 
-          <fieldset [disabled]="dangLuu() || xungDot()" class="divide-y divide-outline-variant/70">
-            @for (q of danhSachQuyenDanhMuc(); track q.ma) {
+          <fieldset [disabled]="dangLuu() || xungDot()" class="danh-sach-quyen">
+            @for (nhom of nhomQuyenHienThi(); track nhom.ten) {
+            <section class="nhom-quyen"><h3 class="flex items-center justify-between gap-3"><span>{{ nhom.ten }}</span><span class="font-mono font-normal text-on-surface-variant">{{ nhom.soDangBat }}/{{ nhom.quyen.length }} quyền đang bật</span></h3><div class="luoi-quyen">
+            @for (q of nhom.quyen; track q.ma) {
               <label class="flex cursor-pointer items-start gap-3.5 px-5 py-3 hover:bg-[#F8FAFC] transition-colors">
                 <input type="checkbox"
                        class="mt-0.5 h-4 w-4 shrink-0 rounded border-outline-variant text-primary focus:ring-primary/20"
@@ -95,9 +97,11 @@
                 </span>
               </label>
             }
+            </div></section>
+          }
           </fieldset>
 
-          <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-3">
+          <footer class="chan-cau-hinh">
             <span role="status" class="mr-auto text-[13px] font-medium text-primary">{{ thongDiep() }}</span>
             <button type="button"
                     class="btn-secondary btn-md"
@@ -108,7 +112,7 @@
             <button type="button"
                     class="btn-primary btn-md"
                     [disabled]="!daSua() || dangLuu() || xungDot()"
-                    (click)="luu()">
+                    (click)="hienXacNhan.set(true)">
               {{ dangLuu() ? 'Đang lưu...' : 'Lưu thay đổi' }}
             </button>
           </footer>
@@ -116,7 +120,7 @@
       </section>
 
       <!-- Cột phải (4 cột): Tóm tắt -->
-      <aside class="lg:col-span-4 space-y-5">
+<details class="ghi-chu-quyen"><summary>Tóm tắt và hướng dẫn áp dụng</summary>
         <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
             <h3 class="text-sm font-semibold text-on-surface">Tóm tắt cấu hình</h3>
@@ -140,14 +144,14 @@
           </div>
         </section>
 
-        <section class="enterprise-panel overflow-hidden">
+        <section class="be-mat-du-lieu bang-quyen overflow-hidden">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
             <h3 class="text-sm font-semibold text-on-surface">Lưu ý đồng bộ</h3>
           </div>
           <ul class="p-4 space-y-2.5 text-[13px] text-on-surface-variant leading-relaxed">
             <li class="flex items-start gap-2">
               <span class="status-dot bg-primary mt-2"></span>
-              <span>Mọi thay đổi được kiểm tra phiên bản <code class="font-mono text-xs">If-Match</code> để tránh ghi đè đồng thời.</span>
+              <span>Mỗi lần lưu đều kiểm tra phiên bản để tránh ghi đè thay đổi của người khác.</span>
             </li>
             <li class="flex items-start gap-2">
               <span class="status-dot bg-primary mt-2"></span>
@@ -155,7 +159,11 @@
             </li>
           </ul>
         </section>
-      </aside>
+      </details>
     </div>
   }
 </div>
+
+@if (hienXacNhan()) {
+<div class="fixed inset-0 z-[9999] flex items-center justify-center p-4"><div class="modal-overlay" (click)="hienXacNhan.set(false)"></div><section class="modal-container max-w-xl p-6 flex flex-col max-h-[90vh]" role="dialog" aria-modal="true" aria-label="Xác nhận thay đổi quyền"><h2 class="text-title-lg mb-4">Xác nhận thay đổi · {{ vaiTroDangChon()?.tenVaiTro }}</h2><div class="overflow-y-auto space-y-3">@for (q of quyenThem(); track q.ma) { <p class="text-sm">+ Thêm {{ q.ten }}</p> }@for (q of quyenBo(); track q.ma) { <p class="text-sm text-warning">− Bỏ {{ q.ten }}</p> }@if (phamViDaDoi()) { <p class="text-sm">Phạm vi mới · {{ tenPhamViChon() }}</p> }<p class="text-xs text-on-surface-variant">Áp dụng theo phạm vi và cơ chế đồng bộ hiện có. Người có nhiều vai trò có thể vẫn nhận quyền từ nguồn khác.</p></div><footer class="flex justify-end gap-2 mt-5"><button type="button" class="btn-secondary btn-md" (click)="hienXacNhan.set(false)">Quay lại chỉnh</button><button type="button" class="btn-primary btn-md" [disabled]="dangLuu()" (click)="luu()">Xác nhận lưu</button></footer></section></div>
+}

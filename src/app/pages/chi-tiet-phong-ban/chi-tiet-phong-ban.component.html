@@ -1,4 +1,4 @@
-<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+<div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
 
   <div *ngIf="isLoadingPhongBan()" class="py-16 flex flex-col items-center justify-center gap-2 text-on-surface-variant">
     <span class="material-symbols-outlined text-[24px] animate-spin text-primary">progress_activity</span>
@@ -78,7 +78,7 @@
       <div class="lg:col-span-8 space-y-5">
 
         <!-- Khối Mô tả chức năng & nhiệm vụ -->
-        <section class="enterprise-panel overflow-hidden">
+        <section class="enterprise-panel be-mat-du-lieu overflow-hidden">
           <div class="px-5 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
             <h2 class="text-[15px] font-semibold text-on-surface">Chức năng &amp; Nhiệm vụ</h2>
             <button *ngIf="quyen.sua() && phongBan()?.moTa"
@@ -114,7 +114,7 @@
         </section>
 
         <!-- Khối Nhân sự trực thuộc (thu gọn) -->
-        <section *ngIf="quyen.xemNhanSu(phongBanId())" class="enterprise-panel overflow-hidden">
+        <section *ngIf="quyen.xemNhanSu(phongBanId())" class="enterprise-panel be-mat-du-lieu overflow-hidden">
           <div class="px-5 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h2 class="text-[15px] font-semibold text-on-surface">Nhân sự trực thuộc</h2>
@@ -180,7 +180,7 @@
       <div class="lg:col-span-4 space-y-5">
 
         <!-- Thẻ Trưởng phòng phụ trách (Actionable) -->
-        <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
+        <section class="enterprise-panel be-mat-du-lieu overflow-hidden border-t-[3px] border-t-primary">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
             <h2 class="text-sm font-semibold text-on-surface">Trưởng phòng phụ trách</h2>
             <button *ngIf="quyen.sua() && quyen.phanCong() && phongBan()?.tenTruongPhong"
@@ -219,7 +219,7 @@
         </section>
 
         <!-- Thẻ Chỉ số hoạt động nhanh -->
-        <section class="enterprise-panel overflow-hidden">
+        <section class="enterprise-panel be-mat-du-lieu overflow-hidden">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
             <h2 class="text-sm font-semibold text-on-surface">Chỉ số đơn vị</h2>
           </div>
@@ -249,7 +249,7 @@
         </section>
 
         <!-- Thông báo gần đây của phòng ban -->
-        <section *ngIf="moThongBao" class="enterprise-panel overflow-hidden">
+        <section *ngIf="moThongBao" class="enterprise-panel be-mat-du-lieu overflow-hidden">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
             <h2 class="text-sm font-semibold text-on-surface">Thông báo gần đây</h2>
             <button type="button" (click)="switchTab('thong-bao')" class="text-xs font-medium text-primary hover:underline cursor-pointer">
@@ -279,7 +279,7 @@
 
     <!-- TAB 2: DANH SÁCH NHÂN VIÊN -->
     <div *ngIf="activeTab() === 'nhan-su' && quyen.xemNhanSu(phongBanId())"
-         class="enterprise-panel overflow-hidden">
+         class="enterprise-panel be-mat-du-lieu overflow-hidden">
       <div class="px-5 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
         <h2 class="text-[15px] font-semibold text-on-surface">Nhân viên trực thuộc phòng ban</h2>
         <span class="font-mono text-xs text-on-surface-variant tabular-nums">{{ nhanSuList().length }} nhân viên</span>

@@ -1,0 +1,20 @@
+<section class="be-mat-du-lieu p-5 space-y-4">
+  <div><h2 class="text-title-lg">Quyền truy cập theo nhân sự</h2><p class="text-sm text-on-surface-variant mt-1">Vai trò hệ thống, phân công phụ trách và vai trò trong các dự án được phép xem.</p></div>
+  <label class="block"><span class="sr-only">Tìm nhân sự</span><input class="form-input" placeholder="Tìm theo tên hoặc mã nhân viên…" [(ngModel)]="tuKhoa" (ngModelChange)="timNguoi()"></label>
+  @if (loi()) { <p role="alert" class="text-error">{{ loi() }} <button class="underline" (click)="taiDanhSach(trang())">Thử lại</button></p> }
+  @if (dangTai()) { <p role="status">Đang tải nhân sự…</p> }
+  @for (nv of danhSach(); track nv.id) {
+    <div class="flex flex-wrap items-center gap-3 border-b border-outline-variant py-3"><span class="w-9 h-9 rounded-full bg-primary-container text-primary flex items-center justify-center">{{ nv.hoTen.substring(0, 1) }}</span><div class="flex-1 min-w-0"><strong>{{ nv.hoTen }}</strong><p class="text-xs text-on-surface-variant">{{ nv.maNhanVien }} · {{ nv.tenPhongBan || 'Chưa có phòng ban' }}</p></div><button type="button" class="btn-secondary btn-md" (click)="moQuyen(nv)">Quyền truy cập</button></div>
+  } @empty { @if (!dangTai() && !loi()) { <p class="text-on-surface-variant">Không có nhân sự phù hợp.</p> } }
+  <footer class="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{{ tong() }} nhân sự · Trang {{ trang() }}</span><div class="flex gap-2"><button class="btn-secondary btn-sm" [disabled]="trang() <= 1 || dangTai()" (click)="taiDanhSach(trang() - 1)">Trước</button><button class="btn-secondary btn-sm" [disabled]="trang() * 10 >= tong() || dangTai()" (click)="taiDanhSach(trang() + 1)">Sau</button></div></footer>
+</section>
+@if (nhanVien(); as nv) {
+  <div class="fixed inset-0 z-[9999] flex justify-end"><div class="drawer-overlay" (click)="nhanVien.set(null)"></div><section class="drawer-container max-w-xl" role="dialog" aria-modal="true" aria-labelledby="tieuDeQuyenNhanSu">
+    <header class="p-5 border-b border-outline-variant flex justify-between items-center"><div><h2 id="tieuDeQuyenNhanSu" class="text-title-lg">Quyền truy cập</h2><p class="text-sm text-on-surface-variant">{{ nv.hoTen }} · {{ nv.maNhanVien }}</p></div><button class="btn-icon" aria-label="Đóng quyền truy cập" (click)="nhanVien.set(null)"><span class="material-symbols-outlined">close</span></button></header>
+    <div class="p-5 overflow-y-auto space-y-6"><section><h3 class="font-semibold">Vai trò hệ thống</h3><p class="text-sm mt-2">{{ (nv.vaiTros || []).join(', ') || 'Chưa gán vai trò' }}</p><p class="text-xs text-on-surface-variant">Chức vụ {{ nv.tenChucVu || 'Chưa có' }}</p></section>
+      <section><h3 class="font-semibold">Phòng đang phụ trách</h3><p class="text-sm mt-2">{{ nv.laTruongPhong ? (nv.tenPhongBan || 'Có phân công trưởng phòng') : 'Không có phân công trưởng phòng trong hồ sơ này' }}</p><p class="text-xs text-on-surface-variant">Thông tin theo hồ sơ hiện có, không phải kết luận về mọi phạm vi quản lý.</p></section>
+      <section><h3 class="font-semibold">Dự án & vai trò</h3>@if (dangTaiDuAn()) { <p role="status" class="mt-2 text-sm">Đang đọc quan hệ dự án…</p> }@if (loiDuAn()) { <p role="alert" class="mt-2 text-sm text-warning">{{ loiDuAn() }}</p> }@for (da of vaiTroDuAn(); track da.id) { <a [routerLink]="['/du-an', da.id]" class="flex justify-between gap-3 py-3 border-b border-outline-variant hover:text-primary"><span>{{ da.ten }}</span><span class="badge badge-neutral">{{ da.vaiTro }}</span></a> }@empty { @if (!dangTaiDuAn()) { <p class="text-sm text-on-surface-variant mt-2">Chưa có quan hệ thành viên trong dữ liệu dự án đọc được.</p> } }</section>
+      <p class="text-xs text-on-surface-variant">Đây là tóm tắt các quan hệ phân quyền. Thao tác thực tế phụ thuộc cấu hình quyền, phạm vi và trạng thái nghiệp vụ. Dự án công khai không tự cấp vai trò thành viên.</p>
+    </div>
+  </section></div>
+}

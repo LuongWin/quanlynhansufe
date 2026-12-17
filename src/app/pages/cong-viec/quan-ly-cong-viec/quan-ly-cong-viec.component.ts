@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'app-quan-ly-cong-viec',
   standalone: true,
-  imports: [CommonModule, FormsModule, QuillEditorComponent, PageHeaderComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
+  imports: [RouterLink, CommonModule, FormsModule, QuillEditorComponent, PageHeaderComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
   templateUrl: './quan-ly-cong-viec.component.html'
 })
 export class QuanLyCongViecComponent implements OnInit {

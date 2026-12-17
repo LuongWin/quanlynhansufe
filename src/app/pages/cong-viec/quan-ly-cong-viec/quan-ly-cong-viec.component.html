@@ -1,4 +1,4 @@
-<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
+<div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
 
   <app-page-header
     title="Quản lý & Giao việc"
@@ -13,34 +13,35 @@
     </button>
   </app-page-header>
 
+  <section class="be-mat-du-lieu khung-cong-viec" aria-label="Danh sách và bộ lọc công việc">
   <!-- Dải chỉ số trạng thái tương tác nhanh -->
-  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+  <div class="dai-trang-thai">
     <button type="button" (click)="locTrangThai.set(''); taiDanhSach()"
-            class="enterprise-panel px-4 py-3 text-left transition-colors cursor-pointer"
+            class="nut-trang-thai px-4 py-3 text-left transition-colors cursor-pointer"
             [ngClass]="locTrangThai() === '' ? 'border-primary bg-[#ECFDF5]/40' : 'hover:bg-surface-container-low'">
       <p class="text-xs text-on-surface-variant">Tổng công việc</p>
       <p class="font-mono text-xl font-semibold text-on-surface mt-0.5 tabular-nums">{{ thongKe().tong }}</p>
     </button>
     <button type="button" (click)="locTrangThai.set('ChuaNhan'); taiDanhSach()"
-            class="enterprise-panel px-4 py-3 text-left transition-colors cursor-pointer"
+            class="nut-trang-thai px-4 py-3 text-left transition-colors cursor-pointer"
             [ngClass]="locTrangThai() === 'ChuaNhan' ? 'border-primary bg-[#ECFDF5]/40' : 'hover:bg-surface-container-low'">
       <p class="text-xs text-on-surface-variant">Chưa nhận</p>
       <p class="font-mono text-xl font-semibold text-on-surface mt-0.5 tabular-nums">{{ thongKe().chuaNhan }}</p>
     </button>
     <button type="button" (click)="locTrangThai.set('DangLam'); taiDanhSach()"
-            class="enterprise-panel px-4 py-3 text-left transition-colors cursor-pointer"
+            class="nut-trang-thai px-4 py-3 text-left transition-colors cursor-pointer"
             [ngClass]="locTrangThai() === 'DangLam' ? 'border-primary bg-[#ECFDF5]/40' : 'hover:bg-surface-container-low'">
       <p class="text-xs text-on-surface-variant">Đang làm</p>
       <p class="font-mono text-xl font-semibold text-secondary mt-0.5 tabular-nums">{{ thongKe().dangLam }}</p>
     </button>
     <button type="button" (click)="locTrangThai.set('DanhGia'); taiDanhSach()"
-            class="enterprise-panel px-4 py-3 text-left transition-colors cursor-pointer"
+            class="nut-trang-thai px-4 py-3 text-left transition-colors cursor-pointer"
             [ngClass]="locTrangThai() === 'DanhGia' ? 'border-primary bg-[#ECFDF5]/40' : 'hover:bg-surface-container-low'">
       <p class="text-xs text-on-surface-variant">Chờ duyệt</p>
       <p class="font-mono text-xl font-semibold text-warning mt-0.5 tabular-nums">{{ thongKe().choDuyet }}</p>
     </button>
     <button type="button" (click)="locTrangThai.set('HoanThanh'); taiDanhSach()"
-            class="enterprise-panel px-4 py-3 text-left transition-colors cursor-pointer col-span-2 lg:col-span-1"
+            class="nut-trang-thai px-4 py-3 text-left transition-colors cursor-pointer col-span-2 lg:col-span-1"
             [ngClass]="locTrangThai() === 'HoanThanh' ? 'border-primary bg-[#ECFDF5]/40' : 'hover:bg-surface-container-low'">
       <p class="text-xs text-on-surface-variant">Hoàn thành / Đóng</p>
       <p class="font-mono text-xl font-semibold text-primary mt-0.5 tabular-nums">{{ thongKe().hoanThanh }}</p>
@@ -48,7 +49,7 @@
   </div>
 
   <!-- Thanh lọc đa chiều + chuyển chế độ Danh sách / Kanban -->
-  <div class="enterprise-panel px-4 py-3 mb-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+  <div class="thanh-bo-loc px-4 py-3 mb-0 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2">
       <div class="relative w-full sm:w-56">
         <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[17px] pointer-events-none">search</span>
@@ -84,7 +85,7 @@
       }
 
       <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locTrangThai()" (ngModelChange)="locTrangThai.set($event); taiDanhSach()">
-        <option value="">Tất cả trạng thái</option>
+        <option value="">Trạng thái chi tiết</option>
         @for (tt of danhSachTrangThai; track tt.giaTri) {
           <option [value]="tt.giaTri">{{ tt.nhan }}</option>
         }
@@ -120,7 +121,7 @@
       <span class="text-sm">Đang tải danh sách công việc...</span>
     </div>
   } @else if (cheDoHienThi() === 'danh-sach') {
-    <div class="enterprise-panel overflow-hidden flex flex-col min-h-[420px]">
+    <div class="bang-lien-mach overflow-hidden flex flex-col min-h-[280px]">
       <div class="overflow-x-auto flex-1">
         <table class="data-table">
           <thead>
@@ -265,6 +266,7 @@
       }
     </div>
   }
+</section>
 </div>
 
 <!-- POP-UP 2 CỘT RỘNG: GIAO CÔNG VIỆC MỚI (QUILL + ĐÍNH KÈM TỆP) -->
@@ -599,6 +601,7 @@
         }
       </div>
       <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low flex justify-end">
+        @if (cvCt.duAnId) { <a class="btn-secondary btn-md mr-2" [routerLink]="['/du-an', cvCt.duAnId]" [queryParams]="{ giaiDoan: cvCt.giaiDoanId, congViec: cvCt.id }">Mở dự án / giai đoạn gốc</a> }
         <button type="button" (click)="congViecChiTiet.set(null)" class="btn-secondary btn-md">Đóng</button>
       </div>
     </div>

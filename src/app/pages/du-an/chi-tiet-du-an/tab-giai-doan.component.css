@@ -1,0 +1,57 @@
+:host { display: block; }
+.khung-giai-doan { display: grid; gap: 18px; }
+.chi-tiet-giai-doan { display: grid; gap: 0; min-width: 0; }
+.chuyen-giai-doan { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 0 0 14px; border-bottom: 1px solid rgb(var(--sys-color-outline-variant) / .65); }
+.chuyen-giai-doan button { border: 0; box-shadow: none; padding: 8px 12px; border-radius: 7px; font-size: 12px; }
+.chuyen-giai-doan .ve-giai-doan { display: inline-flex; align-items: center; gap: 6px; color: rgb(var(--sys-color-on-surface-variant)); background: transparent; margin-right: 4px; }
+.ve-giai-doan .material-symbols-outlined { font-size: 17px; }
+.chuyen-giai-doan button:hover { background: rgb(var(--sys-color-primary-container)); }
+.tom-tat-giai-doan { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 20px 2px; }
+.tom-tat-giai-doan .badge { border: 0; font-size: 11px; padding: 4px 8px; }
+.tom-tat-giai-doan h3 { font-size: 17px; }
+.nut-them-thao-tac { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; background: transparent; border-radius: 7px; color: rgb(var(--sys-color-on-surface-variant)); }
+.nut-them-thao-tac:hover, .nut-them-thao-tac[aria-expanded="true"] { background: rgb(var(--sys-color-surface-container-high)); color: rgb(var(--sys-color-on-surface)); }
+.menu-giai-doan { display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid rgb(var(--sys-color-outline-variant)); border-radius: 10px; background: rgb(var(--sys-color-surface)); color: rgb(var(--sys-color-on-surface)); box-shadow: 0 10px 30px rgb(var(--sys-color-on-surface) / .12); }
+.menu-giai-doan button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; border: 0; border-radius: 6px; background: transparent; font-size: 13px; cursor: pointer; }
+.menu-giai-doan button:hover, .menu-giai-doan button:focus { background: rgb(var(--sys-color-surface-container)); }
+.menu-giai-doan .material-symbols-outlined { font-size: 18px; color: rgb(var(--sys-color-on-surface-variant)); }
+.menu-giai-doan .muc-xoa, .menu-giai-doan .muc-xoa .material-symbols-outlined { color: rgb(var(--sys-color-error)); }
+.menu-giai-doan .muc-xoa:hover, .menu-giai-doan .muc-xoa:focus { background: rgb(var(--sys-color-error-container)); }
+.ngan-menu { height: 1px; margin: 5px 6px; background: rgb(var(--sys-color-outline-variant)); }
+.vung-nhiem-vu { min-width: 0; background: rgb(var(--sys-color-surface)); border: 1px solid rgb(var(--sys-color-outline-variant) / .8); border-radius: 12px; }
+.hang-dieu-khien { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px 10px; }
+.trang-thai-nhiem-vu { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.trang-thai-nhiem-vu button { border: 0; background: transparent; color: rgb(var(--sys-color-on-surface-variant)); border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+.trang-thai-nhiem-vu button[aria-pressed="true"] { background: rgb(var(--sys-color-primary-container)); color: rgb(var(--sys-color-on-primary-container)); font-weight: 600; }
+.trang-thai-nhiem-vu button:hover { background: rgb(var(--sys-color-surface-container)); }
+.trang-thai-nhiem-vu button span { opacity: .8; font-size: 11px; }
+.goc-nhin-nhiem-vu { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.goc-nhin-nhiem-vu > div { border: 0; padding: 3px; border-radius: 7px; background: rgb(var(--sys-color-surface-container-low)); }
+.goc-nhin-nhiem-vu button { border-radius: 5px; padding: 5px 9px; font-size: 12px; box-shadow: none; }
+.bo-loc-nhiem-vu { padding: 0 16px 14px; border-bottom: 1px solid rgb(var(--sys-color-outline-variant) / .7); }
+.bo-loc-nhiem-vu .form-input { background: rgb(var(--sys-color-surface-container-low)); border-color: transparent; border-radius: 7px; font-size: 12px; }
+.bo-loc-nhiem-vu .form-input:hover { border-color: rgb(var(--sys-color-outline-variant)); }
+.bang-nhiem-vu { border: 0; box-shadow: none; border-radius: 0 0 12px 12px; overflow: hidden; }
+.bang-nhiem-vu .data-table thead { background: rgb(var(--sys-color-surface-container-low)); }
+.bang-nhiem-vu .data-table th { font-size: 10px; letter-spacing: .065em; padding-top: 12px; padding-bottom: 12px; color: rgb(var(--sys-color-on-surface-variant)); }
+.bang-nhiem-vu .badge { border: 0; }
+.luoi-kanban { padding: 16px; }
+.luoi-kanban > section { border: 0; box-shadow: none; background: rgb(var(--sys-color-surface-container-low)); }
+.luoi-kanban > section > div:first-child { border: 0; background: transparent; }
+@media (max-width: 1100px) {
+  .goc-nhin-nhiem-vu { margin-left: 0; }
+  .hang-dieu-khien { align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .tom-tat-giai-doan { gap: 12px; padding: 16px 0; }
+  .chuyen-giai-doan { gap: 4px; }
+  .chuyen-giai-doan button { padding: 8px 10px; }
+  .hang-dieu-khien { padding: 12px; gap: 10px; }
+  .bo-loc-nhiem-vu { padding: 0 12px 12px; }
+  .bo-loc-nhiem-vu select { flex: 1; min-width: 0; }
+  .trang-thai-nhiem-vu button { padding: 8px; }
+}
+@media (pointer: coarse) {
+  .nut-them-thao-tac, .menu-giai-doan button, .chuyen-giai-doan button, .trang-thai-nhiem-vu button, .goc-nhin-nhiem-vu button { min-height: 44px; }
+  .nut-them-thao-tac { min-width: 44px; }
+}

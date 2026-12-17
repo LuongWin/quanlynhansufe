@@ -1,10 +1,10 @@
 <div class="space-y-4">
   <!-- Thanh chọn Vai trò nội bộ + nút Đồng bộ -->
-  <div class="enterprise-panel px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+  <div class="gioi-thieu-quyen px-0 py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
     <div>
       <h2 class="text-[15px] font-semibold text-on-surface">Mẫu quyền vai trò nội bộ Dự án</h2>
       <p class="text-[13px] text-on-surface-variant mt-0.5">
-        Cấu hình bộ quyền mặc định cho từng vai trò tham gia dự án (PM, TeamLead, Member, QA, BA) và đồng bộ xuống các dự án đang hoạt động.
+        Cấu hình bộ quyền dùng chung cho PM, TeamLead, Member, QA và BA, áp dụng cho các dự án đang sử dụng vai trò tương ứng.
       </p>
     </div>
 
@@ -14,18 +14,18 @@
               [disabled]="dangDongBo() || dangTai() || dangLuu()"
               (click)="dongBoToanBoDuAn()">
         <span class="material-symbols-outlined text-[17px]" [class.animate-spin]="dangDongBo()">sync</span>
-        <span>{{ dangDongBo() ? 'Đang đồng bộ...' : 'Đồng bộ toàn bộ dự án' }}</span>
+        <span>{{ dangDongBo() ? 'Đang đồng bộ...' : 'Đồng bộ quyền hệ thống từ Nhân sự' }}</span>
       </button>
     </div>
   </div>
 
   <!-- Thanh pill chọn vai trò nội bộ -->
   @if (danhSachVaiTro().length > 0) {
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="danh-sach-vai-tro">
       @for (vt of danhSachVaiTro(); track vt.vaiTro) {
         <button type="button"
                 (click)="chonVaiTro(vt.vaiTro)"
-                class="px-3.5 py-2 rounded-md text-sm font-medium border transition-colors cursor-pointer"
+                class="the-vai-tro" [attr.aria-pressed]="laVaiTroDangChon(vt.vaiTro)"
                 [ngClass]="laVaiTroDangChon(vt.vaiTro)
                   ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold'
                   : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'">
@@ -47,10 +47,10 @@
   @if (dangTai()) {
     <p role="status" class="py-12 text-sm text-on-surface-variant text-center">Đang tải mẫu quyền vai trò nội bộ...</p>
   } @else if (vaiTroDangChon() && (!loi() || daSua())) {
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="luoi-cau-hinh">
 
       <!-- Cột trái (8 cột): Danh sách cờ quyền nội bộ -->
-      <section class="lg:col-span-8 enterprise-panel overflow-hidden">
+      <section class="be-mat-du-lieu bang-quyen overflow-hidden">
         <header class="border-b border-outline-variant bg-surface-container-low px-5 py-3.5 flex items-center justify-between gap-3">
           <div>
             <h3 class="text-[15px] font-semibold text-on-surface">
@@ -65,8 +65,10 @@
           }
         </header>
 
-        <fieldset [disabled]="dangLuu() || xungDot()" class="divide-y divide-outline-variant/70">
-          @for (muc of danhSachMucQuyen(); track muc.ma) {
+        <fieldset [disabled]="dangLuu() || xungDot()" class="danh-sach-quyen">
+          @for (nhom of nhomQuyenHienThi(); track nhom.ten) {
+            <section class="nhom-quyen"><h3 class="flex items-center justify-between gap-3"><span>{{ nhom.ten }}</span><span class="font-mono font-normal text-on-surface-variant">{{ nhom.soDangBat }}/{{ nhom.quyen.length }} quyền đang bật</span></h3><div class="luoi-quyen">
+            @for (muc of nhom.quyen; track muc.ma) {
             <label class="flex cursor-pointer items-start gap-3.5 px-5 py-3 hover:bg-[#F8FAFC] transition-colors">
               <input type="checkbox"
                      class="mt-0.5 h-4 w-4 shrink-0 rounded border-outline-variant text-primary focus:ring-primary/20"
@@ -80,9 +82,11 @@
               </span>
             </label>
           }
+            </div></section>
+          }
         </fieldset>
 
-        <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-3">
+        <footer class="chan-cau-hinh">
           <span role="status" class="mr-auto text-[13px] font-medium text-primary">{{ thongDiep() }}</span>
           <button type="button"
                   class="btn-secondary btn-md"
@@ -93,14 +97,14 @@
           <button type="button"
                   class="btn-primary btn-md"
                   [disabled]="!daSua() || dangLuu() || xungDot()"
-                  (click)="luu()">
-            {{ dangLuu() ? 'Đang lưu...' : 'Lưu mẫu quyền' }}
+                  (click)="hienXacNhan.set(true)">
+            {{ dangLuu() ? 'Đang lưu...' : 'Lưu quyền vai trò' }}
           </button>
         </footer>
       </section>
 
       <!-- Cột phải (4 cột): Thống kê & hướng dẫn đồng bộ -->
-      <aside class="lg:col-span-4 space-y-5">
+<details class="ghi-chu-quyen"><summary>Tóm tắt và hướng dẫn áp dụng</summary>
         <section class="enterprise-panel overflow-hidden border-t-[3px] border-t-primary">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
             <h3 class="text-sm font-semibold text-on-surface">Mức độ cấp quyền</h3>
@@ -120,22 +124,26 @@
           </div>
         </section>
 
-        <section class="enterprise-panel overflow-hidden">
+        <section class="be-mat-du-lieu bang-quyen overflow-hidden">
           <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
             <h3 class="text-sm font-semibold text-on-surface">Quy tắc đồng bộ</h3>
           </div>
           <ul class="p-4 space-y-2.5 text-[13px] text-on-surface-variant leading-relaxed">
             <li class="flex items-start gap-2">
               <span class="status-dot bg-primary mt-2"></span>
-              <span>Lưu mẫu quyền sẽ áp dụng mặc định cho các dự án khởi tạo mới.</span>
+              <span>Lưu quyền vai trò cập nhật bộ quyền dùng chung, bao gồm các dự án đang sử dụng vai trò này.</span>
             </li>
             <li class="flex items-start gap-2">
               <span class="status-dot bg-warning mt-2"></span>
-              <span>Nhấn <strong>Đồng bộ toàn bộ dự án</strong> để đẩy cấu hình mới xuống các dự án đang vận hành qua RabbitMQ/hệ thống.</span>
+              <span><strong>Đồng bộ quyền hệ thống từ Nhân sự</strong> cập nhật snapshot tài khoản, cơ cấu và quyền hệ thống vào Dự án. Đây là thao tác riêng với lưu quyền vai trò nội bộ.</span>
             </li>
           </ul>
         </section>
-      </aside>
+      </details>
     </div>
   }
 </div>
+
+@if (hienXacNhan()) {
+<div class="fixed inset-0 z-[9999] flex items-center justify-center p-4"><div class="modal-overlay" (click)="hienXacNhan.set(false)"></div><section class="modal-container max-w-xl p-6 flex flex-col max-h-[90vh]" role="dialog" aria-modal="true" aria-label="Xác nhận thay đổi quyền"><h2 class="text-title-lg mb-4">Xác nhận thay đổi · {{ thongTinVaiTro()?.tenVaiTro }}</h2><div class="overflow-y-auto space-y-3">@for (q of quyenThem(); track q.ma) { <p class="text-sm">+ Thêm {{ q.ten }}</p> }@for (q of quyenBo(); track q.ma) { <p class="text-sm text-warning">− Bỏ {{ q.ten }}</p> }<p class="text-xs text-on-surface-variant">Thay đổi bộ quyền dùng chung, gồm các dự án đang sử dụng vai trò này. Người có nhiều vai trò có thể vẫn nhận quyền từ nguồn khác.</p></div><footer class="flex justify-end gap-2 mt-5"><button type="button" class="btn-secondary btn-md" (click)="hienXacNhan.set(false)">Quay lại chỉnh</button><button type="button" class="btn-primary btn-md" [disabled]="dangLuu()" (click)="luu()">Xác nhận lưu</button></footer></section></div>
+}

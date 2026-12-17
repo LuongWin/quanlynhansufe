@@ -73,6 +73,25 @@ export class DanhSachDuAnComponent implements OnInit {
   phongBanFilter = signal<string>('');
   loaiDuAnFilter = signal<number | null>(null);
   cheDoXem = signal<'the' | 'bang'>('the');
+  readonly phongThuGon = signal<string[]>([]);
+
+  /// Nhóm đúng các dự án API cho phép xem, không suy ra quyền từ phòng ban.
+  readonly nhomDuAn = computed(() => {
+    const nhom = new Map<string, { id: string; ten: string; duAn: DuAn[] }>();
+    for (const duAn of this.filteredDuAn()) {
+      const id = duAn.phongBanChuTriId || '__TOAN_CONG_TY__';
+      const ten = duAn.tenPhongBanChuTri || this.danhSachPhongBan().find(p => p.id === id)?.tenPhongBan ||
+        (duAn.phongBanChuTriId ? 'Dự án được truy cập' : 'Toàn công ty');
+      if (!nhom.has(id)) nhom.set(id, { id, ten, duAn: [] });
+      nhom.get(id)!.duAn.push(duAn);
+    }
+    return [...nhom.values()];
+  });
+
+  /// Thu gọn nhóm trình bày mà không thay đổi bộ lọc hoặc dữ liệu dự án.
+  doiThuGonPhong(id: string): void {
+    this.phongThuGon.update(ds => ds.includes(id) ? ds.filter(x => x !== id) : [...ds, id]);
+  }
 
   /// <summary>Quyền tạo dự án mới theo phân quyền động từ Backend.</summary>
   coQuyenTaoDuAn = computed(() => this.quyenDuAn.taoDuAn() || this.isAdmin());

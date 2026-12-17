@@ -18,7 +18,7 @@
   </div>
 </div>
 
-<div class="max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter" (click)="closeMenu()">
+<div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter" (click)="closeMenu()">
 
   <!-- Đầu trang phẳng -->
   <app-page-header
@@ -52,10 +52,10 @@
   </app-page-header>
 
   <!-- Dải 4 ô chỉ số gọn tương tác lọc nhanh (có màu sắc phân loại rõ ràng) -->
-  <div *ngIf="!isUser()" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  <div *ngIf="!isUser()" class="dai-thong-ke grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
     <button type="button"
             (click)="chonTheThongKe('tat-ca')"
-            class="enterprise-card border-t-[3px] border-t-[#1E40AF] px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+            class="enterprise-card the-du-lieu border-t-[3px] border-t-[#1E40AF] px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
             [ngClass]="theDangChon() === 'tat-ca' ? 'ring-2 ring-[#1E40AF]/25 border-[#1E40AF]/60 bg-[#F7FAFF]' : ''">
       <div>
         <p class="text-xs font-medium text-on-surface-variant">Tổng nhân viên</p>
@@ -68,7 +68,7 @@
 
     <button type="button"
             (click)="chonTheThongKe('hoat-dong')"
-            class="enterprise-card border-t-[3px] border-t-primary px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+            class="enterprise-card the-du-lieu border-t-[3px] border-t-primary px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
             [ngClass]="theDangChon() === 'hoat-dong' ? 'ring-2 ring-primary/25 border-primary/60 bg-[#F4FBF7]' : ''">
       <div>
         <p class="text-xs font-medium text-on-surface-variant">Đang hoạt động</p>
@@ -81,7 +81,7 @@
 
     <button type="button"
             (click)="chonTheThongKe('da-khoa')"
-            class="enterprise-card border-t-[3px] border-t-error px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+            class="enterprise-card the-du-lieu border-t-[3px] border-t-error px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
             [ngClass]="theDangChon() === 'da-khoa' ? 'ring-2 ring-error/25 border-error/60 bg-[#FFF8F7]' : ''">
       <div>
         <p class="text-xs font-medium text-on-surface-variant">Đã khóa</p>
@@ -94,7 +94,7 @@
 
     <button type="button"
             (click)="chonTheThongKe('quan-tri-vien')"
-            class="enterprise-card border-t-[3px] border-t-warning px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+            class="enterprise-card the-du-lieu border-t-[3px] border-t-warning px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
             [ngClass]="theDangChon() === 'quan-tri-vien' ? 'ring-2 ring-warning/25 border-warning/60 bg-[#FFFCF5]' : ''">
       <div>
         <p class="text-xs font-medium text-on-surface-variant">Quản trị viên</p>
@@ -107,7 +107,7 @@
   </div>
 
   <!-- Bề mặt bảng dữ liệu mật độ cao -->
-  <section class="enterprise-panel">
+  <section class="enterprise-panel be-mat-du-lieu">
 
     <!-- Dải 2: Thanh công cụ tìm kiếm + lọc Phòng ban (Dropdown gọn) -->
     <app-table-toolbar *ngIf="!isUser()">

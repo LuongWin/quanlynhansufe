@@ -1,10 +1,10 @@
-<div class="max-w-container-max mx-auto w-full px-5 py-4 animate-page-enter">
+<div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-4 animate-page-enter">
 
   <!-- Khung làm việc Dự án toàn chiều rộng, lấp đầy chiều cao màn hình (chỉ 1 cột nội dung bên phải Sidebar) -->
-  <section class="enterprise-panel flex flex-col overflow-hidden min-h-[calc(100vh-88px)]">
+  <section class="enterprise-panel be-mat-du-lieu flex flex-col overflow-hidden">
 
     <!-- 1. Đầu trang gọn: Breadcrumb + Tiêu đề + Chỉ số nhanh + Nút thao tác -->
-    <div class="px-5 py-4 border-b border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="tieu-de-du-an px-5 py-4 border-b border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <div class="flex items-center gap-1.5 text-xs text-on-surface-variant mb-1">
           <span class="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] font-medium">Dự án</span>
@@ -12,7 +12,7 @@
           <span class="font-medium text-on-surface">{{ tenDonViDangChon() }}</span>
         </div>
         <div class="flex items-baseline gap-3 flex-wrap">
-          <h1 class="text-headline-lg text-on-surface">Quản lý Dự án</h1>
+          <h1 class="text-headline-lg text-on-surface">Dự án trong tổ chức</h1>
           <span class="text-xs text-on-surface-variant font-mono tabular-nums">
             {{ thongKeTrangThai().tatCa }} dự án · {{ thongKeTrangThai().dangChay }} đang chạy · {{ thongKeTrangThai().hoanThanh }} hoàn thành
             @if (thongKeTrangThai().quaHan > 0) {
@@ -37,7 +37,7 @@
     </div>
 
     <!-- 2. Thanh chọn nhanh Đơn vị chủ trì dạng thẻ ngang (thay cột phụ) -->
-    <div class="px-5 py-2.5 border-b border-outline-variant bg-surface-container-low/70 flex items-center gap-2 overflow-x-auto custom-scrollbar">
+    <div class="thanh-pham-vi px-5 py-2.5 border-b border-outline-variant bg-surface-container-low/70 flex items-center gap-2 overflow-x-auto custom-scrollbar">
       <span class="text-[11px] font-semibold uppercase tracking-wider text-outline shrink-0 mr-1">Đơn vị:</span>
 
       <button type="button"
@@ -74,7 +74,7 @@
     </div>
 
     <!-- 3. Thanh lọc gọn trên 1 hàng: Tìm kiếm + Dropdown Trạng thái + Phạm vi + Chuyển chế độ Lưới thẻ / Danh sách -->
-    <div class="px-5 py-3 border-b border-outline-variant bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+    <div class="thanh-bo-loc px-5 py-3 border-b border-outline-variant bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative w-full sm:w-64">
           <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[17px] pointer-events-none">search</span>
@@ -133,7 +133,7 @@
       @if (isLoading()) {
         <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           @for (item of [1,2,3,4,5,6,7,8]; track item) {
-            <div class="enterprise-panel p-4 min-h-[196px] flex flex-col justify-between">
+            <div class="enterprise-panel be-mat-du-lieu p-4 min-h-[196px] flex flex-col justify-between">
               <div>
                 <div class="flex justify-between mb-3">
                   <div class="skeleton h-9 w-9"></div>
@@ -212,10 +212,18 @@
             </div>
           </div>
         } @else {
-          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-fade-in">
-            @for (duAn of filteredDuAn(); track duAn.id) {
+          <div class="p-5 space-y-6 animate-fade-in">
+          @for (nhom of nhomDuAn(); track nhom.id) {
+            <section>
+              <button type="button" (click)="doiThuGonPhong(nhom.id)" [attr.aria-expanded]="!phongThuGon().includes(nhom.id)" class="flex items-center gap-2 text-on-surface mb-4 w-full text-left">
+                <span class="material-symbols-outlined">{{ phongThuGon().includes(nhom.id) ? 'chevron_right' : 'expand_more' }}</span>
+                <h2 class="text-title-lg">{{ nhom.ten }}</h2><span class="text-xs text-on-surface-variant ml-auto">{{ nhom.duAn.length }} dự án</span>
+              </button>
+              @if (!phongThuGon().includes(nhom.id)) {
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            @for (duAn of nhom.duAn; track duAn.id) {
               <div [routerLink]="['/du-an', duAn.id]"
-                   class="enterprise-card border-t-[3px] cursor-pointer group flex flex-col overflow-hidden min-h-[200px]"
+                   class="enterprise-card the-du-lieu border-t-[3px] cursor-pointer group flex flex-col overflow-hidden min-h-[200px]"
                    [ngClass]="{
                      'border-t-error': kiemTraHanDuAn(duAn).loai === 'qua_han',
                      'border-t-warning': kiemTraHanDuAn(duAn).loai === 'sap_het_han',
@@ -280,6 +288,9 @@
                   </p>
                 </div>
 
+                @if (duAn.phanTramTienDo !== undefined && duAn.phanTramTienDo !== null) {
+                  <div class="px-4 pb-4 space-y-2"><div class="flex justify-between text-xs text-on-surface-variant"><span>{{ duAn.soViecDaDong || 0 }}/{{ duAn.tongSoViec || 0 }} nhiệm vụ đã đóng</span><strong class="text-primary">{{ duAn.phanTramTienDo }}%</strong></div><div class="h-1.5 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-primary" [style.width.%]="duAn.phanTramTienDo"></div></div></div>
+                }
                 <div class="px-4 py-2.5 bg-surface-container-low border-t border-outline-variant/80 flex items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-2 font-mono text-on-surface-variant tabular-nums min-w-0 truncate">
                     <span title="Ngày bắt đầu">{{ duAn.ngayBatDau | date:'dd/MM/yyyy' }}</span>
@@ -301,6 +312,10 @@
                 </div>
               </div>
             }
+              </div>
+              }
+            </section>
+          }
           </div>
         }
       }

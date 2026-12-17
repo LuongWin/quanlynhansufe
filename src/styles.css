@@ -1,3 +1,6 @@
+@import '@angular/cdk/overlay-prebuilt.css';
+@import './styles/giao-dien-nghiep-vu.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -220,9 +223,9 @@ body {
     @apply px-4 py-3 text-sm text-on-surface align-middle transition-shadow duration-150;
   }
 
-  /* Thanh tiêu đề đầu trang nền trắng sáng sạch có đường nhấn Emerald mảnh */
+  /* Tiêu đề mở giúp các màn nghiệp vụ dùng chung nhịp bố cục. */
   .page-banner {
-    @apply bg-surface border border-outline-variant border-l-[3px] border-l-primary rounded-md px-5 py-4 mb-5 shadow-card;
+    @apply px-0 pt-1 pb-4 mb-3;
   }
 
   /* Khung bề mặt dữ liệu có đổ bóng mềm tinh tế */
@@ -574,3 +577,6 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #9CA3AF;
 }
+
+/* Các khối giữ bản nháp khi chuyển góc nhìn vẫn tuân theo thuộc tính ẩn. */
+[hidden] { display: none !important; }

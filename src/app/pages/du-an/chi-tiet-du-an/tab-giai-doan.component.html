@@ -1,11 +1,37 @@
-<div class="space-y-4">
+<div class="khung-giai-doan">
 
+  @if (hienTongQuanGiaiDoan() && !anThanhGiaiDoan()) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 class="text-title-lg">Giai đoạn & nhiệm vụ</h2><p class="text-sm text-on-surface-variant">Chọn giai đoạn để theo dõi và xử lý nhiệm vụ trong đúng bối cảnh.</p></div>
+      @if (coQuyenQuanLyGiaiDoan) { <button type="button" class="btn-primary btn-md" (click)="moModalTaoGiaiDoan()">+ Tạo giai đoạn</button> }
+    </div>
+    <div class="enterprise-panel p-5 flex items-center justify-between gap-3"><span>{{ tienDoDuAn().hoanThanh }}/{{ tienDoDuAn().tong }} công việc hoàn thành</span><strong class="text-primary">{{ tienDoDuAn().phanTram }}%</strong></div>
+    @if (dangTaiGiaiDoan()) { <p role="status" class="text-on-surface-variant">Đang tải giai đoạn…</p> }
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      @for (gd of danhSachGiaiDoan(); track gd.id) {
+        <article class="enterprise-panel p-5 space-y-4" *ngIf="thongKeGiaiDoan(gd) as tk">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs text-on-surface-variant">GIAI ĐOẠN {{ gd.thuTu }}</span><span class="badge badge-neutral">{{ NhanTrangThaiGiaiDoan(gd.trangThai) }}</span></div>
+          <button type="button" class="text-title-lg text-left hover:text-primary" (click)="moChiTietGiaiDoan(gd)">{{ gd.tenGiaiDoan }} →</button>
+          <p class="text-xs text-on-surface-variant">Hạn {{ (gd.ngayKetThucDuKien | date:'dd/MM/yyyy') || 'Chưa đặt' }}</p>
+          <div class="flex justify-between text-xs"><span>{{ tk.hoanThanh }}/{{ tk.tong }} hoàn thành</span><strong>{{ tk.phanTram }}%</strong></div>
+          <div class="h-1.5 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-primary" [style.width.%]="tk.phanTram"></div></div>
+          <button type="button" class="btn-secondary btn-md" (click)="moChiTietGiaiDoan(gd)">Xem nhiệm vụ</button>
+        </article>
+      } @empty { @if (!dangTaiGiaiDoan()) { <p class="text-sm text-on-surface-variant">Chưa có giai đoạn. Các chức năng tạo vẫn theo quyền hiện tại.</p> } }
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="btn-secondary btn-md" (click)="moChiTietGiaiDoan('tat-ca')">Tất cả công việc</button>
+      @if (congViecChuaXep().length) { <button type="button" class="btn-secondary btn-md" (click)="moChiTietGiaiDoan('chua-xep')">Chưa phân giai đoạn ({{ congViecChuaXep().length }})</button> }
+    </div>
+  }
+  <div [hidden]="hienTongQuanGiaiDoan() && !anThanhGiaiDoan()">
   <!-- ==================== GIAO DIỆN PHẲNG KIỂU QLCV-CNDN: THANH GIAI ĐOẠN NGANG + BẢNG CÔNG VIỆC ==================== -->
-  <div class="space-y-4 animate-fade-in">
+  <div class="chi-tiet-giai-doan animate-fade-in">
 
     <!-- 1. Thanh tab Giai đoạn cuộn ngang + nút + Giai đoạn -->
     @if (!anThanhGiaiDoan()) {
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+      <nav class="chuyen-giai-doan" aria-label="Chuyển giai đoạn">
+        <button type="button" class="ve-giai-doan" (click)="quayLaiTongQuanGiaiDoan()"><span class="material-symbols-outlined" aria-hidden="true">grid_view</span>Giai đoạn</button>
         <button type="button"
                 (click)="moChiTietGiaiDoan('tat-ca')"
                 class="px-3.5 py-2 rounded-md text-xs font-medium border whitespace-nowrap transition-colors cursor-pointer shrink-0 flex items-center gap-2"
@@ -56,11 +82,11 @@
             <span>Tạo giai đoạn</span>
           </button>
         }
-      </div>
+      </nav>
     }
 
     <!-- 2. Banner ngữ cảnh (Tổng thể dự án HOẶC Giai đoạn đang chọn) + Tiến độ + Nút + Tạo Task -->
-    <div class="enterprise-panel px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="tom-tat-giai-doan">
       @if (giaiDoanDangXem(); as gdXem) {
         @if (gdXem === 'tat-ca') {
           <div class="min-w-0">
@@ -136,26 +162,20 @@
             </div>
 
             @if (coQuyenQuanLyGiaiDoan) {
-              <button type="button" (click)="moModalSuaGiaiDoan(gdXem, $event)" title="Sửa giai đoạn" class="btn-secondary btn-sm">
-                <span class="material-symbols-outlined text-[15px]">edit</span>
-                <span class="hidden xl:inline">Sửa</span>
-              </button>
-              @if (ctx.tt === 'DangThucHien' || ctx.tt === 'ChuaBatDau') {
-                <button type="button" (click)="moModalLyDoGiaiDoan(gdXem, 'tam-dung', $event)" title="Tạm dừng" class="btn-secondary btn-sm text-warning">
-                  <span class="material-symbols-outlined text-[15px]">pause_circle</span>
-                </button>
-                <button type="button" (click)="dongGiaiDoan(gdXem, $event)" title="Đóng giai đoạn" class="btn-secondary btn-sm text-primary">
-                  <span class="material-symbols-outlined text-[15px]">check_circle</span>
-                </button>
-              } @else {
-                <button type="button" (click)="moModalLyDoGiaiDoan(gdXem, 'mo-lai', $event)" title="Mở lại giai đoạn" class="btn-secondary btn-sm text-primary">
-                  <span class="material-symbols-outlined text-[15px]">replay</span>
-                  <span class="hidden xl:inline">Mở lại</span>
-                </button>
-              }
-              <button type="button" (click)="xoaGiaiDoan(gdXem, $event)" title="Xóa mềm giai đoạn" class="btn-secondary btn-sm text-error">
-                <span class="material-symbols-outlined text-[15px]">delete</span>
-              </button>
+              <button type="button" class="nut-them-thao-tac" [cdkMenuTriggerFor]="menuGiaiDoan" aria-label="Thao tác giai đoạn"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></button>
+              <ng-template #menuGiaiDoan>
+                <div cdkMenu class="menu-giai-doan" aria-label="Thao tác giai đoạn">
+                  <button type="button" cdkMenuItem (click)="moModalSuaGiaiDoan(gdXem, $event)"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Sửa giai đoạn</button>
+                  @if (ctx.tt === 'DangThucHien' || ctx.tt === 'ChuaBatDau') {
+                    <button type="button" cdkMenuItem (click)="moModalLyDoGiaiDoan(gdXem, 'tam-dung', $event)"><span class="material-symbols-outlined" aria-hidden="true">pause_circle</span>Tạm dừng giai đoạn</button>
+                    <button type="button" cdkMenuItem (click)="dongGiaiDoan(gdXem, $event)"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Đóng giai đoạn</button>
+                  } @else {
+                    <button type="button" cdkMenuItem (click)="moModalLyDoGiaiDoan(gdXem, 'mo-lai', $event)"><span class="material-symbols-outlined" aria-hidden="true">replay</span>Mở lại giai đoạn</button>
+                  }
+                  <div class="ngan-menu" role="separator"></div>
+                  <button type="button" cdkMenuItem class="muc-xoa" (click)="xoaGiaiDoan(gdXem, $event)"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Xóa giai đoạn</button>
+                </div>
+              </ng-template>
             }
 
             @if (coQuyenGiaoViec && giaiDoanDangChonChoPhepTaoViec) {
@@ -169,70 +189,38 @@
       }
     </div>
 
+    <section class="vung-nhiem-vu" aria-label="Nhiệm vụ trong giai đoạn">
+      <div class="hang-dieu-khien">
     <!-- 3. Hàng Status Pills đếm số kiểu qlcv-cndn -->
-    <div class="flex flex-wrap items-center gap-1.5 text-xs">
-      <button type="button" (click)="locTrangThai.set('')"
+    <div class="trang-thai-nhiem-vu" aria-label="Lọc trạng thái">
+      <button type="button" (click)="locTrangThai.set('')" [attr.aria-pressed]="locTrangThai() === ''"
               class="px-3 py-1 rounded-full border transition-colors cursor-pointer"
               [ngClass]="!locTrangThai() ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold' : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
         Tất cả <span class="font-mono ml-1">{{ thongKeTrangThai().tatCa }}</span>
       </button>
-      <button type="button" (click)="locTrangThai.set('ChuaNhan')"
+      <button type="button" (click)="locTrangThai.set('ChuaNhan')" [attr.aria-pressed]="locTrangThai() === 'ChuaNhan'"
               class="px-3 py-1 rounded-full border transition-colors cursor-pointer"
               [ngClass]="locTrangThai() === 'ChuaNhan' ? 'bg-surface-container border-outline text-on-surface font-semibold' : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
         Chưa nhận <span class="font-mono ml-1">{{ thongKeTrangThai().chuaNhan }}</span>
       </button>
-      <button type="button" (click)="locTrangThai.set('DangLam')"
+      <button type="button" (click)="locTrangThai.set('DangLam')" [attr.aria-pressed]="locTrangThai() === 'DangLam'"
               class="px-3 py-1 rounded-full border transition-colors cursor-pointer"
               [ngClass]="locTrangThai() === 'DangLam' ? 'bg-secondary-container border-secondary text-on-secondary-container font-semibold' : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
         Đang làm <span class="font-mono ml-1">{{ thongKeTrangThai().dangLam }}</span>
       </button>
-      <button type="button" (click)="locTrangThai.set('DanhGia')"
+      <button type="button" (click)="locTrangThai.set('DanhGia')" [attr.aria-pressed]="locTrangThai() === 'DanhGia'"
               class="px-3 py-1 rounded-full border transition-colors cursor-pointer"
               [ngClass]="locTrangThai() === 'DanhGia' ? 'bg-warning-container border-warning text-warning font-semibold' : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
         Chờ duyệt <span class="font-mono ml-1">{{ thongKeTrangThai().danhGia }}</span>
       </button>
-      <button type="button" (click)="locTrangThai.set('DaDong')"
+      <button type="button" (click)="locTrangThai.set('DaDong')" [attr.aria-pressed]="locTrangThai() === 'DaDong'"
               class="px-3 py-1 rounded-full border transition-colors cursor-pointer"
               [ngClass]="locTrangThai() === 'DaDong' ? 'bg-[#ECFDF5] border-primary text-[#065F46] font-semibold' : 'bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-low'">
         Hoàn thành / Đã đóng <span class="font-mono ml-1">{{ thongKeTrangThai().daDong }}</span>
       </button>
     </div>
 
-      <!-- Thanh lọc nhanh + Chuyển chế độ Danh sách / Kanban -->
-      <div class="enterprise-panel px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative w-full sm:w-56">
-            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[17px] pointer-events-none">search</span>
-            <input type="text"
-                   class="form-input !py-1.5 pl-8 text-[13px]"
-                   placeholder="Tìm công việc..."
-                   [ngModel]="tuKhoa()"
-                   (ngModelChange)="tuKhoa.set($event)" />
-          </div>
-
-          <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locTrangThai()" (ngModelChange)="locTrangThai.set($event)">
-            <option value="">Tất cả trạng thái</option>
-            @for (tt of danhSachTrangThai; track tt.giaTri) {
-              <option [value]="tt.giaTri">{{ tt.nhan }}</option>
-            }
-          </select>
-
-          <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locUuTien()" (ngModelChange)="locUuTien.set($event)">
-            <option [ngValue]="null">Tất cả ưu tiên</option>
-            <option [ngValue]="3">Cao</option>
-            <option [ngValue]="2">Trung bình</option>
-            <option [ngValue]="1">Thấp</option>
-          </select>
-
-          <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locNguoiThucHien()" (ngModelChange)="locNguoiThucHien.set($event)">
-            <option value="">Tất cả người thực hiện</option>
-            @for (tv of thanhVien; track tv.nhanVienId) {
-              <option [value]="tv.nhanVienId">{{ tv.hoTen || tv.tenNhanVien }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="goc-nhin-nhiem-vu">
           <div class="inline-flex rounded-md border border-outline-variant bg-surface-container-low p-0.5 text-xs">
             <button type="button"
                     (click)="chiCuaToi.set(false)"
@@ -267,9 +255,40 @@
         </div>
       </div>
 
+      <!-- Thanh lọc nhanh + Chuyển chế độ Danh sách / Kanban -->
+      <div class="bo-loc-nhiem-vu">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative w-full sm:w-56">
+            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[17px] pointer-events-none">search</span>
+            <input type="text"
+                   class="form-input !py-1.5 pl-8 text-[13px]"
+                   placeholder="Tìm công việc..."
+                   [ngModel]="tuKhoa()"
+                   (ngModelChange)="tuKhoa.set($event)" />
+          </div>
+
+
+          <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locUuTien()" (ngModelChange)="locUuTien.set($event)">
+            <option [ngValue]="null">Tất cả ưu tiên</option>
+            <option [ngValue]="3">Cao</option>
+            <option [ngValue]="2">Trung bình</option>
+            <option [ngValue]="1">Thấp</option>
+          </select>
+
+          <select class="form-input !w-auto !py-1.5 text-[13px]" [ngModel]="locNguoiThucHien()" (ngModelChange)="locNguoiThucHien.set($event)">
+            <option value="">Tất cả người thực hiện</option>
+            @for (tv of thanhVien; track tv.nhanVienId) {
+              <option [value]="tv.nhanVienId">{{ tv.hoTen || tv.tenNhanVien }}</option>
+            }
+          </select>
+        </div>
+
+
+      </div>
+
       <!-- CHẾ ĐỘ BẢNG DANH SÁCH -->
       @if (cheDoHienThi() === 'danh-sach') {
-        <div class="enterprise-panel overflow-hidden">
+        <div class="bang-nhiem-vu">
           <div class="overflow-x-auto">
             <table class="data-table">
               <thead>
@@ -369,7 +388,7 @@
 
       <!-- CHẾ ĐỘ KANBAN -->
       @if (cheDoHienThi() === 'kanban') {
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+        <div class="luoi-kanban grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
           @for (cot of cotKanban; track cot.ma) {
             <section *ngIf="layCongViecTheoCotKanban(cot.ma) as dsCot" class="enterprise-panel border-t-[3px] overflow-hidden" [ngClass]="cot.lop">
               <div class="px-3.5 py-2.5 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
@@ -424,8 +443,10 @@
           }
         </div>
       }
+    </section>
     </div>
 
+  </div>
   <!-- ==================== MODAL TẠO / SỬA GIAI ĐOẠN ==================== -->
   @if (hienModalGiaiDoan()) {
     <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
@@ -752,16 +773,16 @@
 
   <!-- ==================== MODAL XEM CHI TIẾT CÔNG VIỆC (ẨN BÁO CÁO/ĐIỂM/NHẬN XÉT KHI laViewer) ==================== -->
   @if (congViecChiTiet(); as cvCt) {
-    <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-      <div class="modal-overlay" (click)="congViecChiTiet.set(null)"></div>
-      <div class="modal-container max-w-2xl flex flex-col max-h-[85vh] animate-modal-in">
+    <div class="fixed inset-0 z-[9999] flex justify-end">
+      <div class="drawer-overlay" (click)="congViecChiTiet.set(null)"></div>
+      <div class="drawer-container max-w-2xl">
         <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between">
           <h3 class="text-title-lg text-on-surface">{{ cvCt.tieuDe }}</h3>
           <button type="button" (click)="congViecChiTiet.set(null)" class="btn-icon">
             <span class="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
-        <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar">
+        <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1 min-h-0">
           <div *ngIf="cvCt.moTa" class="noi-dung-rich-text" [innerHTML]="cvCt.moTa"></div>
           <p *ngIf="!cvCt.moTa" class="text-sm text-on-surface-variant">Không có mô tả chi tiết.</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 border border-outline-variant rounded-md divide-y sm:divide-y-0 sm:divide-x divide-outline-variant text-xs">
@@ -794,7 +815,13 @@
             }
           }
         </div>
-        <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low flex justify-end">
+        <div class="px-5 py-3 border-t border-outline-variant bg-surface-container-low flex flex-wrap justify-end gap-2 shrink-0">
+          @if (!laViewer && laNguoiThucHien(cvCt) && cvCt.trangThaiViec === 'ChuaNhan') { <button type="button" class="btn-primary btn-md" (click)="congViecChiTiet.set(null); nhanViec(cvCt)">Nhận việc</button> }
+          @if (!laViewer && laNguoiThucHien(cvCt) && cvCt.trangThaiViec === 'DangLam') { <button type="button" class="btn-primary btn-md" (click)="congViecChiTiet.set(null); moModalNopBaoCao(cvCt)">Nộp báo cáo</button> }
+          @if (coQuyenDuyetViec && !laNguoiThucHien(cvCt) && cvCt.trangThaiViec === 'DanhGia') {
+            <button type="button" class="btn-secondary btn-md" (click)="congViecChiTiet.set(null); moModalTraLai(cvCt)">Yêu cầu làm lại</button>
+            <button type="button" class="btn-primary btn-md" (click)="congViecChiTiet.set(null); moModalDuyet(cvCt)">Duyệt & đóng việc</button>
+          }
           <button type="button" (click)="congViecChiTiet.set(null)" class="btn-secondary btn-md">Đóng</button>
         </div>
       </div>

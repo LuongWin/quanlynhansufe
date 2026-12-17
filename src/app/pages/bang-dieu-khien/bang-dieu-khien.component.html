@@ -1,4 +1,4 @@
-<div class="max-w-container-max mx-auto w-full px-5 py-5 space-y-5 animate-page-enter">
+<div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-5 space-y-5 animate-page-enter">
 
   <!-- ==================== 1. HERO BANNER ĐỘNG + ĐỒNG HỒ THỜI GIAN THỰC ==================== -->
   <section class="bdk-hero rounded-xl text-white shadow-soft">
@@ -107,7 +107,7 @@
 
     <!-- KPI 1: Nhân sự (Quản lý) hoặc Phòng ban & Đơn vị (Nhân viên) -->
     <a [routerLink]="laQuanLy() ? '/nhan-vien' : '/thong-tin-ca-nhan'"
-       class="bdk-stagger-1 bdk-kpi-card enterprise-panel p-4 border-t-[3px] border-t-primary flex flex-col justify-between gap-3">
+       class="bdk-stagger-1 bdk-kpi-card enterprise-panel be-mat-du-lieu p-4 border-t-[3px] border-t-primary flex flex-col justify-between gap-3">
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -142,7 +142,7 @@
 
     <!-- KPI 2: Dự án đang chạy -->
     <a routerLink="/du-an"
-       class="bdk-stagger-2 bdk-kpi-card enterprise-panel p-4 border-t-[3px] border-t-secondary flex flex-col justify-between gap-3">
+       class="bdk-stagger-2 bdk-kpi-card enterprise-panel be-mat-du-lieu p-4 border-t-[3px] border-t-secondary flex flex-col justify-between gap-3">
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Dự án đang chạy</p>
@@ -168,7 +168,7 @@
 
     <!-- KPI 3: Công việc & Tỷ lệ hoàn thành -->
     <a [routerLink]="laQuanLy() && quyenDuAn.coCongViecQuanLy() ? '/cong-viec/quan-ly' : '/cong-viec/ca-nhan'"
-       class="bdk-stagger-3 bdk-kpi-card enterprise-panel p-4 border-t-[3px] border-t-teal-600 flex flex-col justify-between gap-3">
+       class="bdk-stagger-3 bdk-kpi-card enterprise-panel be-mat-du-lieu p-4 border-t-[3px] border-t-teal-600 flex flex-col justify-between gap-3">
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -196,7 +196,7 @@
 
     <!-- KPI 4: Chờ phê duyệt (Quản lý) hoặc Đơn từ & Thông báo (Nhân viên) -->
     <a [routerLink]="laQuanLy() ? '/don-tu' : '/thong-bao'"
-       class="bdk-stagger-4 bdk-kpi-card enterprise-panel p-4 border-t-[3px] border-t-warning flex flex-col justify-between gap-3">
+       class="bdk-stagger-4 bdk-kpi-card enterprise-panel be-mat-du-lieu p-4 border-t-[3px] border-t-warning flex flex-col justify-between gap-3">
       <div class="flex items-start justify-between gap-2">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -227,7 +227,7 @@
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
     <!-- BIỂU ĐỒ 1 (5 cột): Donut Chart phân bổ trạng thái Công việc -->
-    <article class="lg:col-span-5 enterprise-panel p-5 flex flex-col justify-between">
+    <article class="lg:col-span-5 enterprise-panel be-mat-du-lieu p-5 flex flex-col justify-between">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-[15px] font-semibold text-on-surface">Phân bổ trạng thái Công việc</h2>
@@ -286,7 +286,7 @@
     </article>
 
     <!-- BIỂU ĐỒ 2 (7 cột): Horizontal Bar Chart — Tiến độ từng Dự án -->
-    <article class="lg:col-span-7 enterprise-panel p-5 flex flex-col">
+    <article class="lg:col-span-7 enterprise-panel be-mat-du-lieu p-5 flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-[15px] font-semibold text-on-surface">Tiến độ các Dự án</h2>
@@ -332,7 +332,7 @@
     </article>
 
     <!-- BIỂU ĐỒ 3 (6 cột): Vertical Bar Chart — Nhân sự theo Phòng ban (QL) hoặc Đơn từ (NV) -->
-    <article class="lg:col-span-6 enterprise-panel p-5 flex flex-col">
+    <article class="lg:col-span-6 enterprise-panel be-mat-du-lieu p-5 flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-[15px] font-semibold text-on-surface">
@@ -374,7 +374,7 @@
     </article>
 
     <!-- BIỂU ĐỒ 4 (6 cột): Area / Line Trend Chart — Xu hướng Công việc & Đơn từ 6 tháng -->
-    <article class="lg:col-span-6 enterprise-panel p-5 flex flex-col">
+    <article class="lg:col-span-6 enterprise-panel be-mat-du-lieu p-5 flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
           <h2 class="text-[15px] font-semibold text-on-surface">Xu hướng 6 tháng gần nhất</h2>
@@ -447,7 +447,7 @@
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
     <!-- Việc cần làm của tôi & Sắp đến hạn -->
-    <article class="enterprise-panel overflow-hidden" [ngClass]="laQuanLy() ? 'lg:col-span-5' : 'lg:col-span-7'">
+    <article class="enterprise-panel be-mat-du-lieu overflow-hidden" [ngClass]="laQuanLy() ? 'lg:col-span-5' : 'lg:col-span-7'">
       <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[18px] text-primary">upcoming</span>
@@ -491,7 +491,7 @@
 
     <!-- Khối Phê duyệt nhanh (chỉ hiện với Quản lý) -->
     @if (laQuanLy()) {
-      <article class="lg:col-span-4 enterprise-panel overflow-hidden">
+      <article class="lg:col-span-4 enterprise-panel be-mat-du-lieu overflow-hidden">
         <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-[18px] text-warning">fact_check</span>
@@ -548,7 +548,7 @@
     }
 
     <!-- Thông báo mới nhất -->
-    <article class="enterprise-panel overflow-hidden" [ngClass]="laQuanLy() ? 'lg:col-span-3' : 'lg:col-span-5'">
+    <article class="enterprise-panel be-mat-du-lieu overflow-hidden" [ngClass]="laQuanLy() ? 'lg:col-span-3' : 'lg:col-span-5'">
       <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[18px] text-primary">campaign</span>

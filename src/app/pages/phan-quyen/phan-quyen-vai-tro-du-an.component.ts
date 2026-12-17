@@ -47,6 +47,9 @@ const NHAN_HOAT_DONG: Record<number, { ten: string; moTa: string }> = {
   templateUrl: './phan-quyen-vai-tro-du-an.component.html'
 })
 export class PhanQuyenVaiTroDuAnComponent implements OnInit {
+  readonly hienXacNhan = signal(false);
+  readonly quyenThem = computed(() => this.danhSachMucQuyen().filter(q => this.quyenChon().includes(q.ma) && !this.quyenGoc().includes(q.ma)));
+  readonly quyenBo = computed(() => this.danhSachMucQuyen().filter(q => !this.quyenChon().includes(q.ma) && this.quyenGoc().includes(q.ma)));
   private dichVu = inject(PhanQuyenDuAnService);
   private thongBao = inject(ThongBaoService);
   private vongDoi = inject(DestroyRef);
@@ -56,6 +59,17 @@ export class PhanQuyenVaiTroDuAnComponent implements OnInit {
   readonly danhSachVaiTro = signal<MauQuyenVaiTroDuAnResponse[]>([]);
   readonly vaiTroDangChon = signal<string>('');
   readonly danhSachMucQuyen = signal<MucQuyenNoiBo[]>([]);
+
+  /// Nhóm các quyền hiện có để trình bày, không thay đổi mã hoặc cách hợp quyền.
+  readonly nhomQuyenHienThi = computed(() => {
+    const nhom = new Map<string, { ten: string; quyen: MucQuyenNoiBo[] }>();
+    for (const quyen of this.danhSachMucQuyen()) {
+      const ma = quyen.ma.split(':')[0];
+      if (!nhom.has(ma)) nhom.set(ma, { ten: TEN_CHUC_NANG[ma] || ma, quyen: [] });
+      nhom.get(ma)!.quyen.push(quyen);
+    }
+    return [...nhom.values()].map(muc => ({ ...muc, soDangBat: muc.quyen.filter(q => this.quyenChon().includes(q.ma)).length }));
+  });
 
   private quyenGoc = signal<string[]>([]);
   readonly quyenChon = signal<string[]>([]);
@@ -190,6 +204,7 @@ export class PhanQuyenVaiTroDuAnComponent implements OnInit {
 
   luu(): void {
     if (!this.daSua() || !this.phienBan || this.dangLuu() || this.xungDot()) return;
+    this.hienXacNhan.set(false);
     this.dangLuu.set(true);
     this.loi.set('');
     this.thongDiep.set('');

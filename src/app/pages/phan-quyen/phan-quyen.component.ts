@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { QuyenTruyCapNhanSuComponent } from './quyen-truy-cap-nhan-su.component';
+import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpResponse } from '@angular/common/http';
@@ -11,10 +12,17 @@ import { PhanQuyenVaiTroDuAnComponent } from './phan-quyen-vai-tro-du-an.compone
 
 @Component({
   standalone: true,
-  imports: [CommonModule, PhanQuyenDuAnHeThongComponent, PhanQuyenVaiTroDuAnComponent],
+  imports: [QuyenTruyCapNhanSuComponent, CommonModule, PhanQuyenDuAnHeThongComponent, PhanQuyenVaiTroDuAnComponent],
   templateUrl: './phan-quyen.component.html'
 })
 export class PhanQuyenComponent implements OnInit {
+  @ViewChild(PhanQuyenDuAnHeThongComponent) quyenHeThong?: PhanQuyenDuAnHeThongComponent;
+  readonly nhomQuyenDangXem = signal<'phong-ban' | 'du-an'>('phong-ban');
+  readonly manQuyen = signal<'nguoi-dung' | 'he-thong' | 'du-an'>('he-thong');
+  readonly moChiTietQuyen = signal(false);
+  readonly hienXacNhan = signal(false);
+  readonly quyenThem = computed(() => this.daChon().filter(h => !this.banGoc().includes(h)).map(h => this.ten[h]));
+  readonly quyenBo = computed(() => this.banGoc().filter(h => !this.daChon().includes(h)).map(h => this.ten[h]));
   readonly tabDangChon = signal<'phong-ban' | 'du-an-he-thong' | 'vai-tro-du-an'>('phong-ban');
   private dichVu = inject(PhanQuyenService);
   private quyen = inject(PhanQuyenStore);
@@ -84,6 +92,17 @@ export class PhanQuyenComponent implements OnInit {
     });
   }
 
+  /// Chọn thẻ vai trò và giữ xác nhận khi chuyển bản nháp chưa lưu.
+  chonTheVaiTro(id: string): void {
+    if (this.dangLuu() || this.quyenHeThong?.dangLuu()) return;
+    if (id !== this.id() && (this.daSua() || this.quyenHeThong?.daSua())) {
+      if (!confirm('Bỏ các thay đổi chưa lưu để chuyển vai trò?')) return;
+      this.quyenHeThong?.hoanTac();
+    }
+    if (id !== this.id()) this.tai(id);
+    this.moChiTietQuyen.set(true);
+  }
+
   /// Hỏi trước khi bỏ lựa chọn chưa lưu của vai trò hiện tại.
   doiVaiTro(chon: HTMLSelectElement) {
     if (this.daSua() && !confirm('Bỏ các thay đổi chưa lưu để chuyển vai trò?')) {
@@ -144,6 +163,7 @@ export class PhanQuyenComponent implements OnInit {
   luu() {
     if (!this.daSua() || !this.phienBan || this.dangLuu() || this.xungDot()) return;
     if (!this.daChon().length && !confirm('Thu hồi toàn bộ quyền Phòng ban của vai trò ' + this.vaiTro()?.tenVaiTro + '?')) return;
+    this.hienXacNhan.set(false);
     this.dangLuu.set(true);
     this.loi.set('');
     const ds = this.daChon().map(hoatDong => ({ maChucNang: PHONG_BAN, hoatDong }));

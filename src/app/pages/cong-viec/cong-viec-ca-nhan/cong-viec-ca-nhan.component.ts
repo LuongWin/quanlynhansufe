@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import {
 @Component({
   selector: 'app-cong-viec-ca-nhan',
   standalone: true,
-  imports: [CommonModule, FormsModule, QuillEditorComponent, PageHeaderComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
+  imports: [RouterLink, CommonModule, FormsModule, QuillEditorComponent, PageHeaderComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
   templateUrl: './cong-viec-ca-nhan.component.html'
 })
 export class CongViecCaNhanComponent implements OnInit {

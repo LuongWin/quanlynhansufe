@@ -1,5 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CdkMenuModule } from '@angular/cdk/menu';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { GiaiDoanService } from '../../../core/services/giai-doan.service';
 import { CongViecService } from '../../../core/services/cong-viec.service';
@@ -29,8 +31,9 @@ import { QuyenThaoTacDuAn, ThanhVienDuAn } from '../../../models/du-an.model';
 @Component({
   selector: 'app-tab-giai-doan',
   standalone: true,
-  imports: [CommonModule, FormsModule, QuillEditorComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
-  templateUrl: './tab-giai-doan.component.html'
+  imports: [CdkMenuModule, CommonModule, FormsModule, QuillEditorComponent, ChonTepDinhKemComponent, TepDinhKemComponent],
+  templateUrl: './tab-giai-doan.component.html',
+  styleUrl: './tab-giai-doan.component.css'
 })
 export class TabGiaiDoanComponent implements OnChanges {
   readonly apiUrl = environment.apiUrl;
@@ -39,6 +42,8 @@ export class TabGiaiDoanComponent implements OnChanges {
   private tepTinService = inject(TepTinService);
   private thongBao = inject(ThongBaoService);
   private xacThuc = inject(XacThucStore);
+  private readonly duongDan = inject(ActivatedRoute);
+  private readonly dieuHuong = inject(Router);
 
   @Input({ required: true }) duAnId = '';
   @Input() tenDuAn = '';
@@ -50,6 +55,7 @@ export class TabGiaiDoanComponent implements OnChanges {
   readonly danhSachGiaiDoan = signal<GiaiDoanDto[]>([]);
   readonly dangTaiGiaiDoan = signal(false);
   readonly anThanhGiaiDoan = signal(false);
+  readonly hienTongQuanGiaiDoan = signal(true);
   private readonly congViecInput = signal<CongViecDto[]>([]);
   readonly giaiDoanDangXem = signal<GiaiDoanDto | 'tat-ca' | 'chua-xep'>('tat-ca');
   readonly cheDoHienThi = signal<'danh-sach' | 'kanban'>('danh-sach');
@@ -251,9 +257,12 @@ export class TabGiaiDoanComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['congViecDuAn']) {
       this.congViecInput.set(Array.isArray(this.congViecDuAn) ? this.congViecDuAn : []);
+      const idViec = this.duongDan.snapshot.queryParamMap.get('congViec');
+      if (idViec) this.congViecChiTiet.set(this.congViecInput().find(cv => cv.id === idViec) || null);
     }
     if (changes['duAnId'] && this.duAnId) {
       this.giaiDoanDangXem.set('tat-ca');
+      this.hienTongQuanGiaiDoan.set(true);
       this.anThanhGiaiDoan.set(false);
       this.taiGiaiDoan();
     }
@@ -267,6 +276,12 @@ export class TabGiaiDoanComponent implements OnChanges {
       next: ds => {
         const sapXep = [...ds].sort((a, b) => (a.thuTu ?? 0) - (b.thuTu ?? 0));
         this.danhSachGiaiDoan.set(sapXep);
+        const idGiaiDoan = this.duongDan.snapshot.queryParamMap.get('giaiDoan');
+        const tuDuongDan = sapXep.find(gd => gd.id === idGiaiDoan);
+        if (tuDuongDan) {
+          this.giaiDoanDangXem.set(tuDuongDan);
+          this.hienTongQuanGiaiDoan.set(false);
+        }
         this.anThanhGiaiDoan.set(false);
         const hienTai = this.giaiDoanDangXem();
         if (hienTai !== 'tat-ca' && hienTai !== 'chua-xep') {
@@ -300,12 +315,18 @@ export class TabGiaiDoanComponent implements OnChanges {
 
   /// <summary>Chọn tab Giai đoạn trên thanh ngang (1 click chuyển ngữ cảnh ngay).</summary>
   moChiTietGiaiDoan(gd: GiaiDoanDto | 'tat-ca' | 'chua-xep'): void {
+    this.hienTongQuanGiaiDoan.set(false);
     this.giaiDoanDangXem.set(gd);
     this.locTrangThai.set('');
+    this.dieuHuong.navigate([], { relativeTo: this.duongDan, queryParamsHandling: 'merge', replaceUrl: true,
+      queryParams: { giaiDoan: typeof gd === 'string' ? null : gd.id, congViec: null } });
   }
 
   quayLaiTongQuanGiaiDoan(): void {
+    this.hienTongQuanGiaiDoan.set(true);
     this.giaiDoanDangXem.set('tat-ca');
+    this.dieuHuong.navigate([], { relativeTo: this.duongDan, queryParamsHandling: 'merge', replaceUrl: true,
+      queryParams: { giaiDoan: null, congViec: null } });
   }
 
   /// <summary>Lấy danh sách công việc theo từng cột Kanban.</summary>

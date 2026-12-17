@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -6,224 +6,481 @@ import { firstValueFrom } from 'rxjs';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../../environments/environment';
 import { XacThucStore } from '../../store/xac-thuc.store';
-
-interface Contact { taiKhoanId: string; hoTen: string; }
-interface Member extends Contact { vaiTro: number; xemLichSuCu: boolean; }
-interface Message {
-  id: string; cuocTroChuyenId: string; nguoiGuiId: string; tenNguoiGui: string;
-  noiDung: string; thoiGianGui: string; daThuHoi: boolean; daChinhSua: boolean;
-  thuTu: number; traLoiId?: string; trichDan?: string; tepId?: string; fileName?: string;
-}
-interface Conversation {
-  id: string; tenCuocTroChuyen: string; mieuTa?: string; loaiCuocTroChuyen: number;
-  thanhVien: Member[]; vaiTroCuaToi: number; daLuuTru: boolean; chiQuanTriNhanTin: boolean;
-  soTinNhanChuaDoc: number; tinNhanMoiNhat?: Message;
-}
+import { BanNhapChat, DuocDanhDauDoc, HoiThoaiChat, HopNhatTin, LienHeChat, ThanhVienChat,
+  TinChoGuiChat, TinNhanChat, TrangDongBoChat, TrangHoiThoaiChat } from './mo-hinh-tro-chuyen';
 
 @Component({
   selector: 'app-tro-chuyen', standalone: true, imports: [CommonModule, FormsModule],
   templateUrl: './tro-chuyen.component.html', styleUrl: './tro-chuyen.component.css'
 })
 export class TroChuyenComponent implements OnInit, OnDestroy {
-  @ViewChild('messageList') messageList?: ElementRef<HTMLDivElement>;
-  private scrollRequested = true;
+  @ViewChild('danhSachTin') danhSachTin?: ElementRef<HTMLDivElement>;
+  @ViewChild('oSoanTin') oSoanTin?: ElementRef<HTMLTextAreaElement>;
   private http = inject(HttpClient);
-  private auth = inject(XacThucStore);
-  private api = environment.apiUrl + '/chat';
-  private hub?: signalR.HubConnection;
-  private timer?: ReturnType<typeof setInterval>;
-  private stopped = false;
-  private refreshing = false;
-  private seen = new Set<string>();
-  private pending?: { body: string; key: string };
-  conversations: Conversation[] = [];
-  selected?: Conversation;
-  messages: Message[] = [];
-  text = ''; error = ''; busy = false; connected = false; hasOlder = false;
-  reply?: Message; editing?: Message; attachment?: { tepId: string; fileName: string };
-  mode: '' | 'direct' | 'group' | 'add' = '';
-  contacts: Contact[] = []; picked = new Map<string, Contact>(); search = ''; groupName = ''; description = '';
-  allowHistory = false; settings = false; successor = '';
-  get myId() { return this.auth.currentUser()?.taiKhoanId; }
-  get canSend() { return !!this.selected && !this.selected.daLuuTru && (!this.selected.chiQuanTriNhanTin || this.selected.vaiTroCuaToi > 0); }
-  role(n: number) { return ['Thành viên', 'Phó nhóm', 'Trưởng nhóm'][n] || 'Thành viên'; }
-  mine(m: Message) { return m.nguoiGuiId.toLowerCase() === this.myId?.toLowerCase(); }
-  canEdit(m: Message) { const age = Date.now() - new Date(m.thoiGianGui).getTime(); return this.canSend && this.mine(m) && !m.daThuHoi && age >= 0 && age <= 15 * 60000; }
-  track(_: number, item: { id: string }) { return item.id; }
+  private xacThuc = inject(XacThucStore);
+  private diaChi = environment.apiUrl + '/chat';
+  private ketNoi?: signalR.HubConnection;
+  private boHen?: ReturnType<typeof setInterval>;
+  private henTim?: ReturnType<typeof setTimeout>;
+  private daDung = false;
+  private phienChon = 0;
+  private phienTim = 0;
+  private phienDanhSach = 0;
+  private phienBanDaTai = '';
+  private luotLamMoi?: Promise<void>;
+  private canLamMoi = false;
+  private dangDoiCuon = false;
+  private khoaDaDoc = new Set<string>();
+  private suKienDaNhan = new Set<string>();
+  private banNhapTheoNhom = new Map<string, BanNhapChat>();
+  hoiThoai: HoiThoaiChat[] = [];
+  dangChon?: HoiThoaiChat;
+  tinNhan: TinNhanChat[] = [];
+  banNhap: BanNhapChat = { noiDung: '' };
+  hangDoi: TinChoGuiChat[] = [];
+  loi = ''; dangThaoTac = false; daKetNoi = false; dangTaiTin = false; dangTaiDanhSach = false;
+  conTinCu = false; conHoiThoai = false; soTrangDaTai = 30; soTinMoi = 0;
+  tuKhoaHoiThoai = ''; chiChuaDoc = false; moThongTin = false; tabThongTin = 'thanh-vien';
+  mocChuaDoc = 0; coTinChuaDoc = false; menuTin = '';
+  cheDo: '' | 'truc-tiep' | 'tao-nhom' | 'them-nguoi' = '';
+  lienHe: LienHeChat[] = []; daChon = new Map<string, LienHeChat>(); dangTim = false;
+  tuKhoaLienHe = ''; tenNhomMoi = ''; moTaNhomMoi = ''; choXemLichSu = false;
+  tenNhom = ''; moTaNhom = ''; nguoiKeNhiem = '';
+  anhXem?: { id: string; url: string; ten: string };
+  dangMoTep = '';
+  xacNhan?: { tieuDe: string; noiDung: string; nut: string; nguyHiem: boolean; thucHien: () => Promise<void> };
 
+  get taiKhoanId() { return this.xacThuc.currentUser()?.taiKhoanId; }
+  get duocGui() { return !!this.dangChon && !this.dangChon.daLuuTru && (!this.dangChon.chiQuanTriNhanTin || this.dangChon.vaiTroCuaToi > 0); }
+  get hoiThoaiHienThi() { return this.hoiThoai.filter(nhom => !this.chiChuaDoc || nhom.soTinNhanChuaDoc > 0); }
+  get tinChoGui() { return this.hangDoi.filter(tin => tin.yeuCau.cuocTroChuyenId === this.dangChon?.id); }
+  get tepTrongHoiThoai() { return this.tinNhan.filter(tin => tin.tepId && !tin.daThuHoi).slice().reverse(); }
+
+  /// Khởi tạo kết nối và đọc bù qua API khi mất tín hiệu thời gian thực.
   async ngOnInit() {
-    await this.refresh();
-    this.hub = new signalR.HubConnectionBuilder().withUrl(environment.apiUrl.replace(/\/api\/?$/, '') + '/chathub', { withCredentials: true })
+    await this.LamMoiAsync();
+    if (this.daDung) return;
+    this.ketNoi = new signalR.HubConnectionBuilder()
+      .withUrl(environment.apiUrl.replace(/\/api\/?$/, '') + '/chathub', { withCredentials: true })
       .withAutomaticReconnect([0, 2000, 5000, 10000]).build();
-    this.hub.on('ChatCapNhat', (e: { maSuKien: string; tinNhanId?: string; hanhDong: string }) => {
-      if (this.seen.has(e.maSuKien)) return;
-      if (this.seen.size > 200) this.seen.clear();
-      this.seen.add(e.maSuKien); void this.updateEvent(e);
+    this.ketNoi.on('ChatCapNhat', (suKien: { maSuKien: string }) => {
+      if (this.suKienDaNhan.has(suKien.maSuKien)) return;
+      if (this.suKienDaNhan.size > 200) this.suKienDaNhan.clear();
+      this.suKienDaNhan.add(suKien.maSuKien); void this.LamMoiAsync();
     });
-    this.hub.onreconnecting(() => this.connected = false);
-    this.hub.onclose(() => this.connected = false);
-    this.hub.onreconnected(() => { this.connected = true; void this.refresh(); });
-    try { await this.hub.start(); this.connected = true; } catch { this.connected = false; }
-    if (this.stopped) { await this.hub.stop(); return; }
-    this.timer = setInterval(() => {
-      void this.refresh();
-      if (this.hub?.state === signalR.HubConnectionState.Disconnected) void this.hub.start().then(() => this.connected = true).catch(() => {});
-    }, 15000);
+    this.ketNoi.onreconnecting(() => this.daKetNoi = false);
+    this.ketNoi.onclose(() => this.daKetNoi = false);
+    this.ketNoi.onreconnected(() => { this.daKetNoi = true; void this.LamMoiAsync(); });
+    await this.KetNoiAsync();
+    if (this.daDung) { void this.ketNoi.stop(); return; }
+    this.boHen = setInterval(() => { void this.LamMoiAsync(); void this.KetNoiAsync(); }, 15000);
   }
-  ngOnDestroy() { this.stopped = true; if (this.timer) clearInterval(this.timer); void this.hub?.stop(); }
-  private fail(e: any) { this.error = e?.error?.message || 'Không thực hiện được thao tác. Vui lòng thử lại.'; }
-  private async updateEvent(e: { tinNhanId?: string; hanhDong: string }) {
-    if (e.tinNhanId && this.messages.some(m => m.id === e.tinNhanId)) {
-      try {
-        const tin = await firstValueFrom(this.http.get<Message>(`${this.api}/tin-nhan/${e.tinNhanId}`));
-        if (this.selected?.id === tin.cuocTroChuyenId) this.messages = this.messages.map(m => m.id === tin.id ? tin :
-          m.traLoiId === tin.id ? { ...m, trichDan: tin.daThuHoi ? 'Tin nhắn đã thu hồi' : tin.noiDung.slice(0, 120) } : m);
-      } catch { /* Đọc lại hội thoại bên dưới để thu hồi quyền nếu đã bị xóa khỏi nhóm. */ }
-    }
-    await this.refresh();
+
+  /// Giải phóng kết nối, bộ hẹn giờ và ảnh tạm khi rời màn hình.
+  ngOnDestroy() {
+    this.daDung = true; this.phienChon++;
+    if (this.boHen) clearInterval(this.boHen);
+    if (this.henTim) clearTimeout(this.henTim);
+    void this.ketNoi?.stop(); this.DongAnh();
   }
-  async refresh() {
-    if (this.refreshing || this.stopped) return;
-    this.refreshing = true;
-    try {
-      const ds = await firstValueFrom(this.http.get<Conversation[]>(this.api + '/cuoc-tro-chuyen'));
-      if (this.stopped) return;
-      this.conversations = ds;
-      if (this.selected) {
-        const id = this.selected.id;
+
+  /// Kết nối lại sau khi SignalR đã kết thúc chuỗi tự thử.
+  private async KetNoiAsync() {
+    if (this.daDung || this.ketNoi?.state !== signalR.HubConnectionState.Disconnected) return;
+    try { await this.ketNoi.start(); this.daKetNoi = true; await this.LamMoiAsync(); }
+    catch { this.daKetNoi = false; }
+  }
+
+  /// Gộp yêu cầu làm mới nhưng không bỏ mất sự kiện đến giữa một lượt đọc.
+  async LamMoiAsync() {
+    if (this.daDung) return;
+    this.canLamMoi = true;
+    if (this.luotLamMoi) return this.luotLamMoi;
+    this.luotLamMoi = (async () => {
+      do {
+        this.canLamMoi = false;
         try {
-          const detail = await firstValueFrom(this.http.get<Conversation>(`${this.api}/cuoc-tro-chuyen/${id}`));
-          if (this.selected?.id === id) { this.selected = detail; await this.loadMessages(id); }
-        } catch (e: any) {
-          if ([403, 404].includes(e?.status)) { this.selected = undefined; this.messages = []; this.settings = false; }
-          else throw e;
-        }
-      }
-    } catch (e) { this.fail(e); } finally { this.refreshing = false; }
+          await this.TaiDanhSachAsync();
+          const nhom = this.dangChon, phien = this.phienChon;
+          if (nhom) await this.TaiHoiThoaiAsync(nhom.id, phien);
+        } catch (loi) { if (!this.daDung) this.BaoLoi(loi); }
+      } while (this.canLamMoi && !this.daDung);
+    })();
+    try { await this.luotLamMoi; } finally { this.luotLamMoi = undefined; }
   }
-  async select(c: Conversation) {
-    this.scrollRequested = true;
-    this.selected = c; this.messages = []; this.reply = undefined; this.editing = undefined; this.text = '';
-    this.attachment = undefined; this.pending = undefined; this.settings = false; this.successor = '';
-    this.groupName = c.tenCuocTroChuyen; this.description = c.mieuTa || ''; this.error = '';
+
+  /// Nạp lại số trang đã mở; loại bản trả về cũ khi đổi từ khóa tìm kiếm.
+  async TaiDanhSachAsync() {
+    const phien = ++this.phienDanhSach, tuKhoa = this.tuKhoaHoiThoai;
+    const ketQua: HoiThoaiChat[] = [];
+    let boQua = 0, conTiep = true;
+    this.dangTaiDanhSach = true;
     try {
-      const detail = await firstValueFrom(this.http.get<Conversation>(`${this.api}/cuoc-tro-chuyen/${c.id}`));
-      if (this.selected?.id !== c.id) return;
-      this.selected = detail; await this.loadMessages(c.id);
-    } catch (e) { this.fail(e); }
+      while (conTiep && boQua < this.soTrangDaTai) {
+        const trang = await firstValueFrom(this.http.get<TrangHoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/phan-trang`,
+          { params: { boQua, soLuong: 30, q: tuKhoa } }));
+        if (this.daDung || phien !== this.phienDanhSach) return;
+        ketQua.push(...trang.duLieu); conTiep = trang.conTiep;
+        if (trang.boQuaTiep <= boQua) break;
+        boQua = trang.boQuaTiep;
+      }
+      this.hoiThoai = [...new Map(ketQua.map(nhom => [nhom.id, nhom])).values()]; this.conHoiThoai = conTiep;
+    } finally { if (phien === this.phienDanhSach) this.dangTaiDanhSach = false; }
   }
-  private async loadMessages(id: string) {
-    const ds = await firstValueFrom(this.http.get<Message[]>(`${this.api}/cuoc-tro-chuyen/${id}/tin-nhan?take=50`));
-    if (this.stopped || this.selected?.id !== id) return;
-    // Giữ phần lịch sử đã tải, cập nhật trang mới nhất sau chỉnh sửa/thu hồi.
-    const node = this.messageList?.nativeElement;
-    const scroll = this.scrollRequested || !node || node.scrollHeight - node.scrollTop - node.clientHeight < 80;
-    if (!this.messages.length) this.hasOlder = ds.length === 50;
-    const map = new Map(this.messages.map(m => [m.id, m])); ds.forEach(m => map.set(m.id, m));
-    this.messages = [...map.values()].sort((a, b) => a.thuTu - b.thuTu);
-    this.scrollRequested = false;
-    if (scroll) setTimeout(() => { const el = this.messageList?.nativeElement; if (el) el.scrollTop = el.scrollHeight; });
-    const max = ds[0]?.thuTu;
-    if (max) {
-      await firstValueFrom(this.http.post(`${this.api}/cuoc-tro-chuyen/${id}/danh-dau-da-doc?den=${max}`, {}));
-      const c = this.conversations.find(c => c.id === id); if (c) c.soTinNhanChuaDoc = 0;
+
+  /// Đợi người dùng ngừng gõ rồi tìm trên toàn bộ hội thoại của họ.
+  TimHoiThoai() {
+    this.phienDanhSach++; this.soTrangDaTai = 30;
+    if (this.henTim) clearTimeout(this.henTim);
+    this.henTim = setTimeout(() => void this.LamMoiAsync(), 250);
+  }
+
+  /// Mở thêm một trang danh sách mà không bỏ các hội thoại đã tải.
+  async ThemHoiThoaiAsync() { this.soTrangDaTai += 30; await this.LamMoiAsync(); }
+
+  /// Lưu bản nháp riêng từng hội thoại và chặn phản hồi từ lượt chọn cũ.
+  async ChonHoiThoaiAsync(nhom: HoiThoaiChat) {
+    if (this.dangChon?.id === nhom.id) return;
+    if (this.dangChon) this.banNhapTheoNhom.set(this.dangChon.id, this.banNhap);
+    const phien = ++this.phienChon;
+    this.DongAnh(); this.dangChon = nhom; this.tinNhan = []; this.phienBanDaTai = '';
+    this.banNhap = this.banNhapTheoNhom.get(nhom.id) || { noiDung: '' };
+    this.moThongTin = false; this.tabThongTin = 'thanh-vien'; this.menuTin = ''; this.soTinMoi = 0; this.conTinCu = false; this.dangDoiCuon = false;
+    this.tenNhom = nhom.tenCuocTroChuyen; this.moTaNhom = nhom.mieuTa || ''; this.nguoiKeNhiem = ''; this.loi = '';
+    this.mocChuaDoc = nhom.daDocDen; this.coTinChuaDoc = nhom.soTinNhanChuaDoc > 0;
+    this.dangTaiTin = false; await this.TaiHoiThoaiAsync(nhom.id, phien);
+  }
+
+  /// Kiểm tra cả ID và lượt chọn để bảo vệ tình huống A → B → A.
+  private ConDangXem(id: string, phien: number) { return !this.daDung && this.dangChon?.id === id && this.phienChon === phien; }
+
+  /// Lỗi của hội thoại cũ không được đóng hội thoại mới đang xem.
+  private async TaiHoiThoaiAsync(id: string, phien: number) {
+    try {
+      for (let lan = 0; lan < 3; lan++) {
+        const nhom = await firstValueFrom(this.http.get<HoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/${id}`));
+        if (!this.ConDangXem(id, phien)) return;
+        this.dangChon = nhom;
+        try { await this.DongBoTinAsync(nhom, phien); return; }
+        catch (loi: any) { if (loi?.status !== 409 || lan === 2) throw loi; }
+      }
+    } catch (loi: any) {
+      if (!this.ConDangXem(id, phien)) return;
+      if ([403, 404].includes(loi?.status)) { this.QuayLaiDanhSach(); this.loi = 'Bạn không còn quyền truy cập hội thoại này.'; }
+      else this.BaoLoi(loi);
     }
   }
-  async older() {
-    if (!this.selected || !this.messages.length || this.busy) return;
-    this.busy = true;
+
+  /// Giữ phần lịch sử đã tải, cập nhật trang mới nhất sau chỉnh sửa/thu hồi.
+  /// Chỉ thay cửa sổ lịch sử sau khi nhận đủ các trang cùng phiên bản để không thiếu đoạn giữa.
+  private async DongBoTinAsync(nhom: HoiThoaiChat, phien: number) {
+    if (this.dangTaiTin || this.phienBanDaTai === nhom.phienBan) return;
+    this.dangTaiTin = true;
+    const tu = this.tinNhan[0]?.thuTu, cuoiCu = this.tinNhan.at(-1)?.thuTu || 0;
+    const cuonXuong = !this.tinNhan.length || this.GanCuoi();
+    let sau: number | undefined, trang: TrangDongBoChat;
+    const danhSach: TinNhanChat[] = [];
     try {
-      const id = this.selected.id;
-      const ds = await firstValueFrom(this.http.get<Message[]>(`${this.api}/cuoc-tro-chuyen/${id}/tin-nhan?take=50&truoc=${this.messages[0].thuTu}`));
-      if (this.selected?.id === id) {
-        const node = this.messageList?.nativeElement; const oldHeight = node?.scrollHeight || 0;
-        const map = new Map([...ds.reverse(), ...this.messages].map(m => [m.id, m]));
-        this.messages = [...map.values()].sort((a, b) => a.thuTu - b.thuTu); this.hasOlder = ds.length === 50;
-        setTimeout(() => { if (node) node.scrollTop += node.scrollHeight - oldHeight; });
-      }
-    } catch (e) { this.fail(e); } finally { this.busy = false; }
+      do {
+        const thamSo: Record<string, string | number> = { soLuong: 100, phienBan: nhom.phienBan };
+        if (tu !== undefined) thamSo['tu'] = tu;
+        if (sau !== undefined) thamSo['sau'] = sau;
+        trang = await firstValueFrom(this.http.get<TrangDongBoChat>(`${this.diaChi}/cuoc-tro-chuyen/${nhom.id}/dong-bo`, { params: thamSo }));
+        if (!this.ConDangXem(nhom.id, phien)) return;
+        if (trang.phienBan !== nhom.phienBan) throw { status: 409 };
+        danhSach.push(...trang.duLieu);
+        if (trang.conTiep && (trang.sau == null || sau !== undefined && trang.sau <= sau)) throw new Error('Mốc đồng bộ không tiến lên.');
+        sau = trang.sau;
+      } while (trang.conTiep);
+      if (!this.ConDangXem(nhom.id, phien)) return;
+      this.tinNhan = HopNhatTin([], danhSach); this.conTinCu = trang.conTinCu; this.phienBanDaTai = trang.phienBan;
+      // Đối chiếu khóa gửi khi máy chủ đã nhận nhưng phản hồi POST bị mất.
+      const khoaDaNhan = new Set(danhSach.filter(tin => this.CuaToi(tin)).map(tin => tin.maYeuCau));
+      this.hangDoi = this.hangDoi.filter(tin => tin.yeuCau.cuocTroChuyenId !== nhom.id || !khoaDaNhan.has(tin.khoa));
+      if (this.anhXem && !this.tinNhan.some(tin => tin.id === this.anhXem?.id && !tin.daThuHoi)) this.DongAnh();
+      this.KiemTraBanNhap();
+      if (cuonXuong) this.CuonCuoi();
+      else this.soTinMoi += danhSach.filter(tin => tin.thuTu > cuoiCu && !this.CuaToi(tin)).length;
+    } finally { if (this.ConDangXem(nhom.id, phien)) this.dangTaiTin = false; }
   }
-  async send() {
-    if (!this.selected || !this.canSend || !this.text.trim() || this.busy) return;
-    this.busy = true; this.error = '';
-    const id = this.selected.id;
+
+  /// Nạp lịch sử trước tin đầu và giữ nguyên vị trí đang đọc.
+  async TaiTinCuAsync() {
+    if (!this.dangChon || !this.tinNhan.length || this.dangTaiTin) return;
+    const id = this.dangChon.id, phien = this.phienChon; this.dangTaiTin = true;
     try {
-      if (this.editing) await firstValueFrom(this.http.put(`${this.api}/tin-nhan/${this.editing.id}`, { noiDung: this.text }));
-      else {
-        const req = { cuocTroChuyenId: id, noiDung: this.text, loaiNoiDung: this.attachment ? 'file' : 'text', traLoiId: this.reply?.id, tepId: this.attachment?.tepId };
-        const body = JSON.stringify(req);
-        if (this.pending?.body !== body) this.pending = { body, key: crypto.randomUUID() };
-        await firstValueFrom(this.http.post(`${this.api}/tin-nhan`, req, { headers: { 'Idempotency-Key': this.pending!.key } }));
-      }
-      if (this.selected?.id === id) { this.text = ''; this.reply = undefined; this.editing = undefined; this.attachment = undefined; this.pending = undefined; }
-      this.scrollRequested = true;
-      await this.refresh();
-    } catch (e) { this.fail(e); } finally { this.busy = false; }
+      const danhSach = await firstValueFrom(this.http.get<TinNhanChat[]>(`${this.diaChi}/cuoc-tro-chuyen/${id}/tin-nhan`,
+        { params: { take: 50, truoc: this.tinNhan[0].thuTu } }));
+      if (!this.ConDangXem(id, phien)) return;
+      const nut = this.danhSachTin?.nativeElement, caoCu = nut?.scrollHeight || 0;
+      this.tinNhan = HopNhatTin(danhSach, this.tinNhan); this.conTinCu = danhSach.length === 50; this.phienBanDaTai = '';
+      setTimeout(() => { if (nut && this.ConDangXem(id, phien)) nut.scrollTop += nut.scrollHeight - caoCu; });
+    } catch (loi) { if (this.ConDangXem(id, phien)) this.BaoLoi(loi); }
+    finally { if (this.ConDangXem(id, phien)) this.dangTaiTin = false; }
   }
-  edit(m: Message) { this.editing = m; this.reply = undefined; this.attachment = undefined; this.text = m.noiDung; }
-  cancelCompose() { this.editing = undefined; this.reply = undefined; this.attachment = undefined; this.text = ''; this.pending = undefined; }
-  async recall(m: Message) {
-    if (!confirm('Thu hồi tin nhắn này?')) return;
-    await this.mutate(() => firstValueFrom(this.http.delete(`${this.api}/tin-nhan/${m.id}`)));
-  }
-  async upload(event: Event) {
-    const input = event.target as HTMLInputElement; const file = input.files?.[0];
-    if (!file || !this.selected || !this.canSend || this.busy) return;
-    if (file.size > 25 * 1024 * 1024) { this.error = 'Tệp tối đa 25 MB.'; input.value = ''; return; }
-    const id = this.selected.id;
-    await this.mutate(async () => {
-      const form = new FormData(); form.append('file', file); form.append('conversationId', id);
-      const meta = await firstValueFrom(this.http.post<{ tepId: string; fileName: string }>(this.api + '/upload', form));
-      if (this.selected?.id === id) { this.attachment = meta; this.editing = undefined; if (!this.text.trim()) this.text = 'Đã gửi tệp: ' + meta.fileName; }
-    }, false);
-    input.value = '';
-  }
-  async download(m: Message) {
-    if (!m.tepId) return;
-    try {
-      const blob = await firstValueFrom(this.http.get(`${this.api}/cuoc-tro-chuyen/${m.cuocTroChuyenId}/tep/${m.tepId}`, { responseType: 'blob' }));
-      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = m.fileName || 'tep'; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) { this.fail(e); }
-  }
-  async openPicker(mode: 'direct' | 'group' | 'add') { this.mode = mode; this.picked.clear(); this.search = ''; this.allowHistory = false; if (mode === 'group') { this.groupName = ''; this.description = ''; } await this.findContacts(); }
-  async findContacts() {
-    try { this.contacts = (await firstValueFrom(this.http.get<Contact[]>(this.api + '/danh-ba', { params: { q: this.search } }))).filter(c => c.taiKhoanId !== this.myId); }
-    catch (e) { this.fail(e); }
-  }
-  toggle(c: Contact) { this.picked.has(c.taiKhoanId) ? this.picked.delete(c.taiKhoanId) : this.picked.set(c.taiKhoanId, c); }
-  async direct(c: Contact) {
-    await this.mutate(async () => { const h = await firstValueFrom(this.http.post<Conversation>(this.api + '/cuoc-tro-chuyen/truc-tiep', { receiverId: c.taiKhoanId })); this.mode = ''; await this.select(h); });
-  }
-  async savePicked() {
-    if (!this.picked.size) return;
-    await this.mutate(async () => {
-      const ids = [...this.picked.keys()];
-      const h = this.mode === 'group' ? await firstValueFrom(this.http.post<Conversation>(this.api + '/cuoc-tro-chuyen/nhom', { tenNhom: this.groupName, mieuTa: this.description, thanhVienIds: ids })) :
-        await firstValueFrom(this.http.post<Conversation>(`${this.api}/cuoc-tro-chuyen/${this.selected!.id}/thanh-vien`, { thanhVienIds: ids, xemLichSuCu: this.allowHistory }));
-      this.mode = ''; await this.select(h);
+
+  /// Tính vị trí đọc trong vùng chat, độc lập với cuộn trang bên ngoài.
+  private GanCuoi() { const nut = this.danhSachTin?.nativeElement; return !!nut && nut.scrollHeight - nut.scrollTop - nut.clientHeight < 80; }
+
+  /// Cuộn sau khi Angular dựng tin mới, kiểm tra lại hội thoại trước khi đánh dấu đọc.
+  CuonCuoi() {
+    const id = this.dangChon?.id, phien = this.phienChon; this.dangDoiCuon = true;
+    setTimeout(() => {
+      if (!id || !this.ConDangXem(id, phien)) return;
+      const nut = this.danhSachTin?.nativeElement; if (nut) nut.scrollTop = nut.scrollHeight;
+      this.soTinMoi = 0; this.dangDoiCuon = false; void this.DanhDauDocAsync();
     });
   }
-  async groupAction(action: string, member?: Member, role?: number) {
-    if (!this.selected) return;
-    const h = this.selected; const base = `${this.api}/cuoc-tro-chuyen/${h.id}`;
-    if (['delete', 'leave', 'disband'].includes(action) && !confirm('Xác nhận ' + ({ delete: 'xóa thành viên khỏi nhóm', leave: 'rời nhóm (trưởng nhóm sẽ chuyển quyền cho người kế nhiệm)', disband: 'giải tán nhóm, mọi thành viên sẽ mất quyền truy cập' } as any)[action] + '?')) return;
-    if (action === 'role' && role === 2 && !confirm('Chuyển quyền trưởng nhóm? Bạn sẽ trở thành thành viên.')) return;
-    await this.mutate(async () => {
-      if (action === 'delete') await firstValueFrom(this.http.delete(`${base}/thanh-vien/${member!.taiKhoanId}`));
-      if (action === 'role') await firstValueFrom(this.http.put(`${base}/thanh-vien/${member!.taiKhoanId}/vai-tro`, { vaiTro: role }));
-      if (action === 'name') await firstValueFrom(this.http.put(base, { tenNhom: this.groupName, mieuTa: this.description }));
-      if (action === 'archive') await firstValueFrom(this.http.put(base + '/luu-tru', { bat: !h.daLuuTru }));
-      if (action === 'only') await firstValueFrom(this.http.put(base + '/chi-quan-tri-nhan-tin', { bat: !h.chiQuanTriNhanTin }));
-      if (action === 'leave') await firstValueFrom(this.http.post(base + '/roi-nhom', { nguoiKeNhiemId: this.successor || null }));
-      if (action === 'disband') await firstValueFrom(this.http.delete(base));
-      if (['leave', 'disband'].includes(action)) { this.selected = undefined; this.messages = []; this.settings = false; }
+
+  /// Cập nhật mốc đọc khi người dùng thực sự cuộn tới cuối.
+  KhiCuon() { if (this.GanCuoi()) { this.soTinMoi = 0; void this.DanhDauDocAsync(); } }
+
+  /// Tab ẩn không được tự xóa số chưa đọc; đọc lại khi quay về cửa sổ.
+  @HostListener('window:focus') @HostListener('document:visibilitychange')
+  KhiQuayLai() { if (!document.hidden) { void this.LamMoiAsync(); void this.DanhDauDocAsync(); } }
+
+  /// Chỉ xác nhận mốc đã hiển thị, không ghi nhận các tin đến sau yêu cầu.
+  private async DanhDauDocAsync() {
+    const nhom = this.dangChon, nut = this.danhSachTin?.nativeElement, cuoi = this.tinNhan.at(-1)?.thuTu;
+    if (!nhom || !nut || !cuoi || this.dangDoiCuon || this.dangTaiTin || cuoi <= nhom.daDocDen ||
+      !DuocDanhDauDoc(!document.hidden, document.hasFocus(), nut.scrollHeight - nut.scrollTop - nut.clientHeight)) return;
+    const khoa = `${nhom.id}:${cuoi}`, phien = this.phienChon;
+    if (this.khoaDaDoc.has(khoa)) return;
+    this.khoaDaDoc.add(khoa);
+    try {
+      await firstValueFrom(this.http.post(`${this.diaChi}/cuoc-tro-chuyen/${nhom.id}/danh-dau-da-doc`, {}, { params: { den: cuoi } }));
+      if (!this.ConDangXem(nhom.id, phien)) return;
+      this.dangChon!.daDocDen = Math.max(this.dangChon!.daDocDen, cuoi);
+      if ((this.dangChon!.tinNhanMoiNhat?.thuTu || 0) <= cuoi) {
+        this.dangChon!.soTinNhanChuaDoc = 0;
+        const trongDanhSach = this.hoiThoai.find(nhomCu => nhomCu.id === nhom.id);
+        if (trongDanhSach) trongDanhSach.soTinNhanChuaDoc = 0;
+      }
+    } catch { /* Giữ mốc cũ để thử lại khi có lần đọc tiếp theo. */ }
+    finally { this.khoaDaDoc.delete(khoa); }
+  }
+
+  /// Đưa bản gửi vào hàng đợi, giữ nội dung lỗi để thử lại với cùng khóa.
+  async GuiAsync() {
+    const nhom = this.dangChon, banNhap = this.banNhap;
+    if (!nhom || !this.duocGui || !banNhap.noiDung.trim() || this.dangThaoTac) return;
+    if (banNhap.dangSua) {
+      await this.ThaoTacAsync(async () => {
+        await firstValueFrom(this.http.put(`${this.diaChi}/tin-nhan/${banNhap.dangSua!.id}`, { noiDung: banNhap.noiDung }));
+        if (this.banNhap === banNhap) this.HuySoan();
+      }); return;
+    }
+    const tin: TinChoGuiChat = { khoa: crypto.randomUUID(), trangThai: 'dang-gui', yeuCau: {
+      cuocTroChuyenId: nhom.id, noiDung: banNhap.noiDung, loaiNoiDung: banNhap.tep ? 'file' : 'text',
+      traLoiId: banNhap.traLoi?.id, tepId: banNhap.tep?.tepId } };
+    this.hangDoi.push(tin); this.banNhap = { noiDung: '' }; this.banNhapTheoNhom.set(nhom.id, this.banNhap);
+    this.CuonCuoi(); await this.GuiLaiAsync(tin);
+  }
+
+  /// Dùng lại Idempotency-Key khi phản hồi mạng bị mất để không nhân đôi tin.
+  async GuiLaiAsync(tin: TinChoGuiChat) {
+    if (tin.dangGui) return;
+    tin.dangGui = true; tin.trangThai = 'dang-gui'; tin.loi = '';
+    try {
+      const daGui = await firstValueFrom(this.http.post<TinNhanChat>(`${this.diaChi}/tin-nhan`, tin.yeuCau, { headers: { 'Idempotency-Key': tin.khoa } }));
+      this.hangDoi = this.hangDoi.filter(cho => cho !== tin);
+      if (this.dangChon?.id === daGui.cuocTroChuyenId) {
+        const ganCuoi = this.GanCuoi(); this.tinNhan = HopNhatTin(this.tinNhan, [daGui]); this.phienBanDaTai = '';
+        if (ganCuoi) this.CuonCuoi();
+      }
+      await this.LamMoiAsync();
+    } catch (loi) { tin.trangThai = 'loi'; tin.loi = this.NoiDungLoi(loi); }
+    finally { tin.dangGui = false; }
+  }
+
+  /// Bỏ bản lỗi theo lựa chọn người dùng, không xóa tin trên máy chủ.
+  BoTinLoi(tin: TinChoGuiChat) { this.hangDoi = this.hangDoi.filter(cho => cho !== tin); }
+  /// Chọn tin để trả lời và đưa tiêu điểm về ô nhập.
+  TraLoi(tin: TinNhanChat) { this.banNhap.traLoi = tin; this.banNhap.dangSua = undefined; this.menuTin = ''; this.oSoanTin?.nativeElement.focus(); }
+  /// Đưa nội dung tin đủ điều kiện vào form chỉnh sửa.
+  SuaTin(tin: TinNhanChat) { this.banNhap = { noiDung: tin.noiDung, dangSua: tin }; this.menuTin = ''; this.oSoanTin?.nativeElement.focus(); }
+  /// Hủy nội dung đang soạn cho đúng hội thoại hiện tại.
+  HuySoan() { this.banNhap = { noiDung: '' }; if (this.dangChon) this.banNhapTheoNhom.set(this.dangChon.id, this.banNhap); }
+
+  /// Bỏ liên kết soạn khi tin gốc đã bị thu hồi trong lúc đang nhập.
+  private KiemTraBanNhap() {
+    for (const truong of ['traLoi', 'dangSua'] as const) {
+      const id = this.banNhap[truong]?.id, moi = this.tinNhan.find(tin => tin.id === id);
+      if (moi?.daThuHoi) {
+        // Không biến nội dung đang sửa thành một tin mới sau khi tin gốc đã bị thu hồi.
+        if (truong === 'dangSua') this.HuySoan(); else this.banNhap.traLoi = undefined;
+        this.loi = 'Tin đang được trả lời hoặc chỉnh sửa đã bị thu hồi.';
+      }
+      else if (moi) this.banNhap[truong] = moi;
+    }
+  }
+
+  /// Xác nhận trước khi thu hồi tin của chính người dùng.
+  ThuHoi(tin: TinNhanChat) {
+    this.menuTin = ''; this.xacNhan = { tieuDe: 'Thu hồi tin nhắn?', noiDung: 'Nội dung và tệp của tin này sẽ không còn được hiển thị cho thành viên.',
+      nut: 'Thu hồi', nguyHiem: true, thucHien: () => this.ThaoTacAsync(() => firstValueFrom(this.http.delete(`${this.diaChi}/tin-nhan/${tin.id}`))) };
+  }
+
+  /// Kiểm tra đúng giới hạn ảnh và tài liệu trước khi tải lên hội thoại đã chọn.
+  async TaiTepAsync(suKien: Event) {
+    const oNhap = suKien.target as HTMLInputElement, tep = oNhap.files?.[0], nhom = this.dangChon;
+    if (!tep || !nhom || !this.duocGui || this.dangThaoTac) return;
+    const laAnh = /\.(jpe?g|png|webp)$/i.test(tep.name);
+    if (tep.size > (laAnh ? 5 : 25) * 1024 * 1024) { this.loi = laAnh ? 'Ảnh tối đa 5 MB.' : 'Tài liệu tối đa 25 MB.'; oNhap.value = ''; return; }
+    const phien = this.phienChon;
+    await this.ThaoTacAsync(async () => {
+      const duLieu = new FormData(); duLieu.append('file', tep); duLieu.append('conversationId', nhom.id);
+      const ketQua = await firstValueFrom(this.http.post<{ tepId: string; fileName: string; fileSize: number }>(`${this.diaChi}/upload`, duLieu));
+      if (!this.ConDangXem(nhom.id, phien)) return;
+      this.banNhap.tep = ketQua; this.banNhap.dangSua = undefined;
+      if (!this.banNhap.noiDung.trim()) this.banNhap.noiDung = 'Đã gửi tệp: ' + ketQua.fileName;
+    }, false); oNhap.value = '';
+  }
+
+  /// Xem ảnh hoặc tải tệp qua endpoint xác thực, không dùng URL tệp công khai.
+  async MoTepAsync(tin: TinNhanChat, xemAnh = false) {
+    if (!tin.tepId || tin.daThuHoi || this.dangMoTep) return;
+    this.dangMoTep = tin.id; const phien = this.phienChon;
+    try {
+      const tep = await firstValueFrom(this.http.get(`${this.diaChi}/cuoc-tro-chuyen/${tin.cuocTroChuyenId}/tep/${tin.tepId}`, { responseType: 'blob' }));
+      if (!this.ConDangXem(tin.cuocTroChuyenId, phien) || this.tinNhan.find(moi => moi.id === tin.id)?.daThuHoi) return;
+      const duongDan = URL.createObjectURL(tep);
+      if (xemAnh && ['image/jpeg', 'image/png', 'image/webp'].includes(tep.type)) { this.DongAnh(); this.anhXem = { id: tin.id, url: duongDan, ten: tin.fileName || 'Ảnh' }; }
+      else { const lienKet = document.createElement('a'); lienKet.href = duongDan; lienKet.download = tin.fileName || 'tep'; lienKet.click(); setTimeout(() => URL.revokeObjectURL(duongDan), 1000); }
+    } catch (loi) { if (this.phienChon === phien) this.BaoLoi(loi); }
+    finally { this.dangMoTep = ''; }
+  }
+
+  /// Thu hồi URL ảnh tạm sau khi đóng hoặc mất quyền xem.
+  DongAnh() { if (this.anhXem) URL.revokeObjectURL(this.anhXem.url); this.anhXem = undefined; }
+
+  /// Tách dữ liệu tạo nhóm khỏi form sửa nhóm đang mở, giữ nguyên các trường hiện tại.
+  async MoDanhBaAsync(cheDo: 'truc-tiep' | 'tao-nhom' | 'them-nguoi') {
+    this.cheDo = cheDo; this.daChon.clear(); this.tuKhoaLienHe = ''; this.choXemLichSu = false;
+    if (cheDo === 'tao-nhom') { this.tenNhomMoi = ''; this.moTaNhomMoi = ''; }
+    await this.TimLienHeAsync();
+  }
+
+  /// Chặn kết quả tìm cũ ghi đè và loại người đã có trong nhóm khi thêm.
+  async TimLienHeAsync() {
+    const phien = ++this.phienTim; this.dangTim = true;
+    try {
+      const danhSach = await firstValueFrom(this.http.get<LienHeChat[]>(`${this.diaChi}/danh-ba`, { params: { q: this.tuKhoaLienHe } }));
+      if (phien !== this.phienTim || !this.cheDo) return;
+      this.lienHe = danhSach.filter(nguoi => nguoi.taiKhoanId !== this.taiKhoanId &&
+        (this.cheDo !== 'them-nguoi' || !this.dangChon?.thanhVien.some(tv => tv.taiKhoanId === nguoi.taiKhoanId)));
+    } catch (loi) { if (phien === this.phienTim) this.BaoLoi(loi); }
+    finally { if (phien === this.phienTim) this.dangTim = false; }
+  }
+
+  /// Chọn hoặc bỏ chọn đồng nghiệp trong form nhóm.
+  ChonLienHe(nguoi: LienHeChat) { this.daChon.has(nguoi.taiKhoanId) ? this.daChon.delete(nguoi.taiKhoanId) : this.daChon.set(nguoi.taiKhoanId, nguoi); }
+
+  /// Mở hội thoại riêng duy nhất do máy chủ quản lý.
+  async MoChatRiengAsync(nguoi: LienHeChat) {
+    await this.ThaoTacAsync(async () => {
+      const nhom = await firstValueFrom(this.http.post<HoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/truc-tiep`, { receiverId: nguoi.taiKhoanId }));
+      this.cheDo = ''; await this.ChonHoiThoaiAsync(nhom);
     });
   }
-  private async mutate(work: () => Promise<unknown>, reload = true) {
-    if (this.busy) return;
-    this.busy = true; this.error = '';
-    try { await work(); if (reload) await this.refresh(); }
-    catch (e) { this.fail(e); } finally { this.busy = false; }
+
+  /// Giữ payload tạo nhóm, thêm thành viên và tùy chọn xem lịch sử cũ.
+  async LuuNguoiChonAsync() {
+    if (!this.daChon.size) return;
+    const cheDo = this.cheDo, id = this.dangChon?.id;
+    if (cheDo !== 'tao-nhom' && (cheDo !== 'them-nguoi' || !id)) return;
+    await this.ThaoTacAsync(async () => {
+      const thanhVienIds = [...this.daChon.keys()];
+      const nhom = cheDo === 'tao-nhom'
+        ? await firstValueFrom(this.http.post<HoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/nhom`, { tenNhom: this.tenNhomMoi, mieuTa: this.moTaNhomMoi, thanhVienIds }))
+        : await firstValueFrom(this.http.post<HoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/${id}/thanh-vien`, { thanhVienIds, xemLichSuCu: this.choXemLichSu }));
+      this.cheDo = ''; if (cheDo === 'tao-nhom') await this.ChonHoiThoaiAsync(nhom);
+    });
   }
+
+  /// Xác nhận thao tác nhạy cảm; giữ nguyên vai trò và endpoint nghiệp vụ.
+  async ThaoTacNhomAsync(hanhDong: string, nguoi?: ThanhVienChat, vaiTro?: number, daXacNhan = false) {
+    const nhom = this.dangChon; if (!nhom) return;
+    const nguoiNhan = nhom.thanhVien.find(tv => tv.taiKhoanId === this.nguoiKeNhiem);
+    const noiDungRoi = nhom.thanhVien.length === 1
+      ? 'Bạn là thành viên cuối cùng. Rời nhóm sẽ giải tán nhóm và không thể hoàn tác trong giao diện.'
+      : nhom.vaiTroCuaToi === 2
+        ? (nguoiNhan ? `Quyền trưởng nhóm sẽ chuyển cho ${nguoiNhan.hoTen}. Bạn sẽ mất quyền truy cập nhóm.`
+          : 'Quyền trưởng nhóm sẽ tự chuyển cho phó nhóm hoặc thành viên hợp lệ theo quy tắc hiện tại. Bạn sẽ mất quyền truy cập nhóm.')
+        : 'Bạn sẽ mất quyền đọc và gửi trong nhóm này. Người quản trị nhóm có thể mời bạn tham gia lại.';
+    const moTa: Record<string, [string, string]> = {
+      'xoa': ['Xóa thành viên?', `${nguoi?.hoTen} sẽ mất quyền đọc và gửi trong nhóm này.`],
+      'roi': [nhom.thanhVien.length === 1 ? 'Rời và giải tán nhóm?' : 'Rời nhóm?', noiDungRoi],
+      'giai-tan': ['Giải tán nhóm?', 'Mọi thành viên sẽ mất quyền truy cập hội thoại này.'],
+      'chuyen': ['Chuyển trưởng nhóm?', `${nguoi?.hoTen} sẽ trở thành trưởng nhóm. Bạn sẽ trở thành thành viên.`]
+    };
+    const canHoi = moTa[hanhDong === 'vai-tro' && vaiTro === 2 ? 'chuyen' : hanhDong];
+    if (canHoi && !daXacNhan) {
+      this.xacNhan = { tieuDe: canHoi[0], noiDung: canHoi[1], nut: 'Xác nhận', nguyHiem: hanhDong !== 'vai-tro',
+        thucHien: async () => { if (this.dangChon?.id === nhom.id) await this.ThaoTacNhomAsync(hanhDong, nguoi, vaiTro, true); } }; return;
+    }
+    const goc = `${this.diaChi}/cuoc-tro-chuyen/${nhom.id}`, phien = this.phienChon;
+    await this.ThaoTacAsync(async () => {
+      if (hanhDong === 'xoa') await firstValueFrom(this.http.delete(`${goc}/thanh-vien/${nguoi!.taiKhoanId}`));
+      if (hanhDong === 'vai-tro') await firstValueFrom(this.http.put(`${goc}/thanh-vien/${nguoi!.taiKhoanId}/vai-tro`, { vaiTro }));
+      if (hanhDong === 'ten') await firstValueFrom(this.http.put(goc, { tenNhom: this.tenNhom, mieuTa: this.moTaNhom }));
+      if (hanhDong === 'luu-tru') await firstValueFrom(this.http.put(goc + '/luu-tru', { bat: !nhom.daLuuTru }));
+      if (hanhDong === 'che-do') await firstValueFrom(this.http.put(goc + '/chi-quan-tri-nhan-tin', { bat: !nhom.chiQuanTriNhanTin }));
+      if (hanhDong === 'roi') await firstValueFrom(this.http.post(goc + '/roi-nhom', { nguoiKeNhiemId: this.nguoiKeNhiem || null }));
+      if (hanhDong === 'giai-tan') await firstValueFrom(this.http.delete(goc));
+      if (['roi', 'giai-tan'].includes(hanhDong) && this.ConDangXem(nhom.id, phien)) this.QuayLaiDanhSach();
+    });
+  }
+
+  /// Đóng hộp thoại trước khi chạy để chống bấm xác nhận nhiều lần.
+  async XacNhanAsync() { const luaChon = this.xacNhan; this.xacNhan = undefined; if (luaChon) await luaChon.thucHien(); }
+
+  /// Bao thao tác ghi và đọc lại dữ liệu từ máy chủ sau thành công.
+  private async ThaoTacAsync(thucHien: () => Promise<unknown>, taiLai = true) {
+    if (this.dangThaoTac) return;
+    this.dangThaoTac = true; this.loi = '';
+    try { await thucHien(); if (taiLai) await this.LamMoiAsync(); }
+    catch (loi) { this.BaoLoi(loi); }
+    finally { this.dangThaoTac = false; }
+  }
+
+  /// Trở về danh sách trên màn hình nhỏ và vô hiệu các phản hồi đang chờ.
+  QuayLaiDanhSach() {
+    if (this.dangChon) this.banNhapTheoNhom.set(this.dangChon.id, this.banNhap);
+    this.phienChon++; this.dangChon = undefined; this.tinNhan = []; this.dangTaiTin = false;
+    this.dangDoiCuon = false; this.moThongTin = false; this.xacNhan = undefined; this.DongAnh();
+  }
+
+  /// Đóng lớp nổi bằng Escape mà không mất bản nháp đang soạn.
+  @HostListener('document:keydown.escape')
+  DongLopNoi() { this.menuTin = ''; if (this.anhXem) this.DongAnh(); else if (this.xacNhan) this.xacNhan = undefined; else if (this.cheDo) this.cheDo = ''; else this.moThongTin = false; }
+  /// Đóng menu tin nhắn khi bấm ra ngoài vùng thao tác.
+  @HostListener('document:click')
+  DongMenuTin() { this.menuTin = ''; }
+  /// Trả thông báo nghiệp vụ và dự phòng khi mất mạng.
+  private NoiDungLoi(loi: any): string { return loi?.error?.message || loi?.error?.detail || 'Không thực hiện được thao tác. Vui lòng thử lại.'; }
+  /// Hiển thị lỗi ở vùng thông báo chung.
+  private BaoLoi(loi: unknown) { this.loi = this.NoiDungLoi(loi); }
+  /// Xác định tin của người dùng hiện tại.
+  CuaToi(tin: TinNhanChat) { return tin.nguoiGuiId.toLowerCase() === this.taiKhoanId?.toLowerCase(); }
+  /// Giữ quy tắc sửa hoặc thu hồi tin của mình trong 15 phút.
+  DuocSua(tin: TinNhanChat) { const tuoi = Date.now() - new Date(tin.thoiGianGui).getTime(); return this.duocGui && this.CuaToi(tin) && !tin.daThuHoi && tuoi >= 0 && tuoi <= 15 * 60000; }
+  /// Hiển thị vai trò nhóm đang dùng.
+  TenVaiTro(vaiTro: number) { return ['Thành viên', 'Phó nhóm', 'Trưởng nhóm'][vaiTro] || 'Thành viên'; }
+  /// Tạo ký tự đại diện từ tối đa hai từ cuối tên.
+  ChuDaiDien(ten: string) { return ten.trim().split(/\s+/).slice(-2).map(tu => tu[0]).join('').toUpperCase(); }
+  /// Đánh dấu ranh giới ngày gửi theo múi giờ hiển thị.
+  KhacNgay(viTri: number) { return viTri === 0 || new Date(this.tinNhan[viTri].thoiGianGui).toDateString() !== new Date(this.tinNhan[viTri - 1].thoiGianGui).toDateString(); }
+  /// Gom các tin gần nhau cùng người gửi để tránh lặp tên và đại diện.
+  LienTiep(viTri: number) { return viTri > 0 && !this.KhacNgay(viTri) && this.tinNhan[viTri].nguoiGuiId === this.tinNhan[viTri - 1].nguoiGuiId && new Date(this.tinNhan[viTri].thoiGianGui).getTime() - new Date(this.tinNhan[viTri - 1].thoiGianGui).getTime() < 300000; }
+  /// Đặt ranh giới trước tin đầu của người khác vượt mốc đọc cũ.
+  LaMocChuaDoc(tin: TinNhanChat) { return this.coTinChuaDoc && this.tinNhan.find(moi => moi.thuTu > this.mocChuaDoc && !this.CuaToi(moi))?.id === tin.id; }
+  /// Chỉ xem trước định dạng ảnh kho tệp hỗ trợ.
+  LaAnh(tin: TinNhanChat) { return /\.(jpe?g|png|webp)$/i.test(tin.fileName || ''); }
+  /// Đổi dung lượng tệp sang đơn vị dễ đọc.
+  DungLuong(soByte?: number) { return !soByte ? 'Tệp đính kèm' : soByte >= 1048576 ? (soByte / 1048576).toFixed(1) + ' MB' : Math.ceil(soByte / 1024) + ' KB'; }
+  /// Giữ phần tử ổn định khi nhận cập nhật.
+  TheoId(_: number, phanTu: { id: string }) { return phanTu.id; }
+  /// Giữ menu và phần tử thành viên khi polling trả về các object mới cùng tài khoản.
+  TheoTaiKhoan(_: number, nguoi: ThanhVienChat) { return nguoi.taiKhoanId; }
 }

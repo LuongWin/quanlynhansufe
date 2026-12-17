@@ -8,7 +8,7 @@
   <ng-container *ngIf="!isLoading() && duAn()">
 
     <!-- Đầu trang chi tiết gọn: Breadcrumb HRM + Tên, Trạng thái, Phạm vi, Cảnh báo hạn & Thao tác theo quyenThaoTac -->
-    <header class="page-banner">
+    <header class="dau-du-an">
       <div class="flex items-center gap-2 text-[13px] text-on-surface-variant mb-2 flex-wrap">
         <a routerLink="/du-an" class="inline-flex items-center gap-1 text-primary hover:underline">
           <span class="material-symbols-outlined text-[16px]">arrow_back</span>
@@ -72,7 +72,7 @@
               (click)="switchTab('giai-doan')"
               class="pb-3 text-sm border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer"
               [ngClass]="activeTab() === 'giai-doan' ? 'border-primary text-on-surface font-semibold' : 'border-transparent text-on-surface-variant hover:text-on-surface'">
-        <span>Công việc &amp; Giai đoạn</span>
+        <span>Giai đoạn &amp; Nhiệm vụ</span>
         <span class="font-mono text-xs text-outline tabular-nums">({{ danhSachTask().length }})</span>
       </button>
 
@@ -101,7 +101,7 @@
     </div>
 
     <!-- TAB: CÔNG VIỆC & GIAI ĐOẠN (Bố cục phẳng kiểu qlcv-cndn: Thanh giai đoạn ngang + Bảng công việc) -->
-    <div *ngIf="activeTab() === 'giai-doan'">
+    <div [hidden]="activeTab() !== 'giai-doan'">
       <app-tab-giai-doan
         [duAnId]="duAnId()!"
         [tenDuAn]="duAn()?.tenDuAn || ''"

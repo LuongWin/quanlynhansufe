@@ -135,7 +135,19 @@ export class TongQuanComponent implements OnInit, OnDestroy {
     return this.chuanHoaVaiTro(raw.split(','));
   });
   
-  isSidebarCollapsed = signal(false);
+  private manHinhNho = typeof window !== 'undefined' && window.innerWidth < 768;
+  private thanhBenManRong = false;
+  isSidebarCollapsed = signal(this.manHinhNho);
+
+  /// Ưu tiên vùng làm việc trên điện thoại, khôi phục lựa chọn desktop khi trở lại màn rộng.
+  @HostListener('window:resize')
+  CapNhatThanhBenTheoManHinh() {
+    const nho = window.innerWidth < 768;
+    if (nho === this.manHinhNho) return;
+    if (nho) { this.thanhBenManRong = this.isSidebarCollapsed(); this.isSidebarCollapsed.set(true); }
+    else this.isSidebarCollapsed.set(this.thanhBenManRong);
+    this.manHinhNho = nho;
+  }
   moMenuCongViec = signal(true);
   moCayDuAn = signal(true);
   danhSachDuAnSidebar = signal<DuAn[]>([]);
