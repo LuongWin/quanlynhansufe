@@ -1,4 +1,6 @@
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { TinNhanChat } from '../../tro-chuyen/mo-hinh-tro-chuyen';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +14,7 @@ import { ChonTepDinhKemComponent } from '../../../shared/components/chon-tep-din
 import { TepDinhKemComponent } from '../../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
 import { QuillEditorComponent } from 'ngx-quill';
 import { environment } from '../../../../environments/environment';
-import { forkJoin, of } from 'rxjs';
+import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { DuAn } from '../../../models/du-an.model';
 import { GiaiDoanDto } from '../../../models/giai-doan.model';
@@ -37,6 +39,13 @@ export class CongViecCaNhanComponent implements OnInit {
   private giaiDoanService = inject(GiaiDoanService);
   private tepTinService = inject(TepTinService);
   private thongBao = inject(ThongBaoService);
+  private tuyen = inject(ActivatedRoute);
+  private http = inject(HttpClient);
+  tinNguon?: TinNhanChat;
+  viecChoLienKet = '';
+  daLienKetTin = false;
+  dangLienKetTin = false;
+  loiLienKetTin = '';
 
   readonly danhSachCongViec = signal<CongViecDto[]>([]);
   readonly dangTai = signal(true);
@@ -119,6 +128,25 @@ export class CongViecCaNhanComponent implements OnInit {
   ngOnInit(): void {
     this.duAnService.layDanhSachDuAn().subscribe({ next: ds => this.danhSachDuAn.set(ds || []), error: () => {} });
     this.taiDanhSach();
+    const tinId=this.tuyen.snapshot.queryParamMap.get('tuTinNhan');
+    if(tinId)void this.MoTuTinNhanAsync(tinId);
+  }
+
+  /// Đọc lại tin nguồn bằng API phân quyền trước khi điền gợi ý vào form hiện tại.
+  async MoTuTinNhanAsync(id:string){
+    try{this.tinNguon=await firstValueFrom(this.http.get<TinNhanChat>(`${this.apiUrl}/chat/tin-nhan/${id}`));
+      if(this.tinNguon.daThuHoi)throw new Error('Tin nguồn đã thu hồi.');
+      this.moDrawerTaoViec();this.formTaoViec.tieuDe=this.tinNguon.noiDung.slice(0,200);
+    }catch(loi:any){this.tinNguon=undefined;this.thongBao.warning('Tin nguồn',loi?.error?.message||loi?.message||'Không đọc được tin nhắn nguồn.');}
+  }
+
+  /// Liên kết lại việc đã tạo, không gọi API tạo việc thêm lần nữa khi liên kết lỗi.
+  async LienKetTinAsync(id=this.viecChoLienKet){
+    if(!this.tinNguon||!id||this.dangLienKetTin)return;
+    this.viecChoLienKet=id;this.dangLienKetTin=true;this.loiLienKetTin='';
+    try{await firstValueFrom(this.http.post(`${this.apiUrl}/chat/tin-nhan/${this.tinNguon.id}/nhiem-vu`,{congViecId:id}));this.daLienKetTin=true;}
+    catch(loi:any){this.loiLienKetTin=loi?.error?.message||'Việc đã tạo, chưa liên kết được tin nhắn. Bấm thử liên kết lại.';}
+    finally{this.dangLienKetTin=false;}
   }
 
   /// <summary>Gọi GET /api/cong-viec/ca-nhan.</summary>
@@ -228,6 +256,7 @@ export class CongViecCaNhanComponent implements OnInit {
       )
       .subscribe({
         next: (cvMoi) => {
+          if(this.tinNguon && cvMoi?.id)void this.LienKetTinAsync(cvMoi.id);
           if (this.tepDinhKemTao.length > 0 && cvMoi?.id) {
             let soLoi = 0;
             forkJoin(

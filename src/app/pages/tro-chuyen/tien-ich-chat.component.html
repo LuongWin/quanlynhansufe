@@ -1,0 +1,59 @@
+<div class="nen" (click)="dong.emit()"></div>
+<section class="bang" role="dialog" aria-modal="true" aria-label="Tiện ích hội thoại" (keydown.escape)="dong.emit()">
+  <header><div><small>{{nhom.tenCuocTroChuyen}}</small><h2>Tiện ích hội thoại</h2></div><button class="tron" (click)="dong.emit()" aria-label="Đóng tiện ích">✕</button></header>
+  <nav aria-label="Tiện ích"><button *ngFor="let muc of cacTab" [class.chon]="tab===muc.ma" (click)="DoiTabAsync(muc.ma)" [disabled]="dangXuLy">{{muc.ten}}</button><button *ngIf="tab==='chuyen-tiep'" class="chon">Chuyển tiếp</button><button *ngIf="tab==='nhiem-vu'" class="chon">Nhiệm vụ</button></nav>
+  <div class="than">
+    <p class="loi" *ngIf="loi" role="alert">{{loi}}</p><p class="thanh-cong" *ngIf="thongBao" role="status">{{thongBao}}</p>
+    <details class="tuy-chon"><summary>Tùy chọn riêng của bạn</summary><div class="hang wrap"><button (click)="DoiTuyChonAsync({ghim:!nhom.daGhim})" [disabled]="dangXuLy">{{nhom.daGhim?'Bỏ ghim hội thoại':'Ghim hội thoại'}}</button><button (click)="DoiTuyChonAsync({tatThongBao:!nhom.tatThongBao})" [disabled]="dangXuLy">{{nhom.tatThongBao?'Bật thông báo':'Tắt thông báo'}}</button><button (click)="DoiTuyChonAsync({chuaDoc:true})" [disabled]="dangXuLy">Đánh dấu chưa đọc</button></div></details>
+    <ng-container *ngIf="tab==='tim-kiem' || tab==='thu-vien' || tab==='ghim'">
+      <form class="tim" *ngIf="tab!=='ghim'" (ngSubmit)="TimAsync()"><input [(ngModel)]="tuKhoa" name="tuKhoa" maxlength="200" placeholder="Tìm nội dung tin nhắn…" aria-label="Tìm nội dung tin nhắn"/><button class="chinh" [disabled]="dangTim">Tìm</button></form>
+      <div class="phan-loai" *ngIf="tab==='thu-vien'"><button [class.chon]="loaiTep==='anh'" (click)="loaiTep='anh';TimAsync()">Ảnh</button><button [class.chon]="loaiTep==='tep'" (click)="loaiTep='tep';TimAsync()">Tệp</button><button [class.chon]="loaiTep==='lien-ket'" (click)="loaiTep='lien-ket';TimAsync()">Liên kết</button></div>
+      <p class="phu">{{tab==='ghim'?'Tối đa 5 tin ghim. Tin đã thu hồi không còn xuất hiện.':'Tìm trong toàn bộ lịch sử bạn được phép xem, kể cả tin chưa tải ở màn chat.'}}</p>
+      <article class="ket-qua" *ngFor="let ket of ketQua"><div class="hang"><strong>{{ket.tenNguoiGui}}</strong><time>{{ket.thoiGianGui|date:'dd/MM/yyyy HH:mm'}}</time></div><p class="noi-dung">{{ket.noiDung}}</p>
+        <div class="tep" *ngFor="let tep of TepCuaTin(ket)"><span class="material-symbols-outlined">attach_file</span><span>{{tep.fileName}}</span><button (click)="ChonTep(ket,tep)">Mở / tải</button></div>
+        <a class="lien-ket" *ngFor="let url of LienKet(ket)" [href]="url" target="_blank" rel="noopener noreferrer">{{url}}</a>
+        <button class="chu" (click)="diDen.emit(ket.id)">Xem tại hội thoại →</button>
+      </article>
+      <p class="rong" *ngIf="!ketQua.length">{{dangTim?'Đang tìm…':tab==='tim-kiem'?'Nhập từ khóa để bắt đầu tìm.':'Chưa có nội dung phù hợp.'}}</p>
+      <button class="tai-them" *ngIf="conTiep" (click)="TimAsync(true)" [disabled]="dangTim">{{dangTim?'Đang tìm…':'Tìm tiếp trong lịch sử cũ'}}</button>
+    </ng-container>
+    <ng-container *ngIf="tab==='chuyen-tiep'">
+      <h3>1. Chọn tin nhắn <small>({{tinIds.length}}/5)</small></h3>
+      <div class="chon-tin"><label *ngFor="let muc of cacTin"><input type="checkbox" [checked]="tinIds.includes(muc.id)" (change)="ChonTrongMang(tinIds,muc.id)" [disabled]="muc.daThuHoi || !!muc.binhChonId"/><span><strong>{{muc.tenNguoiGui}}</strong><span class="noi-dung">{{muc.noiDung}}</span></span></label></div>
+      <h3>2. Chọn hội thoại nhận <small>({{dichIds.length}}/5)</small></h3>
+      <form class="tim" (ngSubmit)="TaiDichAsync(true)"><input name="timDich" [(ngModel)]="timDich" placeholder="Tìm hội thoại đích…" maxlength="100"/><button [disabled]="dangTaiDich">Tìm</button></form>
+      <div class="chon-tin"><label *ngFor="let dich of cacDich"><input type="checkbox" [checked]="dichIds.includes(dich.id)" (change)="ChonTrongMang(dichIds,dich.id)" [disabled]="dich.daLuuTru || (dich.chiQuanTriNhanTin && dich.vaiTroCuaToi===0)"/><span>{{dich.tenCuocTroChuyen}}</span></label><button class="chu" *ngIf="conDich" [disabled]="dangTaiDich" (click)="TaiDichAsync()">Thêm hội thoại</button></div>
+      <p class="phu">Tệp được sao chép vào hội thoại nhận. Bình chọn dùng chức năng bỏ phiếu tại hội thoại gốc.</p>
+      <button class="chinh" (click)="ChuyenTiepAsync()" [disabled]="dangXuLy || !tinIds.length || !dichIds.length">Chuyển tiếp {{tinIds.length}} tin</button>
+    </ng-container>
+    <ng-container *ngIf="tab==='nhan'">
+      <h3>Nhãn riêng của bạn</h3><p class="phu">Nhãn dùng để phân loại hội thoại và chỉ hiển thị cho bạn.</p>
+      <div class="muc hang" *ngFor="let muc of nhan"><label class="hang"><input type="checkbox" [checked]="nhanIds.includes(muc.id)" (change)="ChonNhan(muc.id)"/><i class="cham" [style.background]="muc.mau"></i>{{muc.ten}}</label><div class="hang"><button class="chu" (click)="SuaNhan(muc)">Sửa</button><button class="chu do" (click)="XoaNhanAsync(muc.id)" [disabled]="dangXuLy">Xóa</button></div></div>
+      <button class="chinh" (click)="GanNhanAsync()" [disabled]="dangXuLy">Áp dụng nhãn đã chọn</button>
+      <form class="form" (ngSubmit)="LuuNhanAsync()"><h3>{{suaNhanId?'Sửa nhãn':'Tạo nhãn'}}</h3><label>Tên nhãn<input name="tenNhan" [(ngModel)]="tenNhan" maxlength="50" required/></label><label>Màu<input name="mauNhan" type="color" [(ngModel)]="mauNhan"/></label><div class="hang"><button class="chinh" [disabled]="dangXuLy || !tenNhan.trim()">Lưu nhãn</button><button type="button" *ngIf="suaNhanId" (click)="suaNhanId=undefined;tenNhan=''">Hủy sửa</button></div></form>
+    </ng-container>
+    <ng-container *ngIf="tab==='mau-tin'">
+      <h3>Trả lời nhanh</h3><article class="ket-qua" *ngFor="let muc of mau"><strong>{{muc.ten}}</strong><p class="noi-dung">{{muc.noiDung}}</p><div class="hang wrap"><button class="chinh" (click)="chenMau.emit(muc.noiDung)" [disabled]="!duocGui">Chèn vào ô soạn</button><button (click)="SuaMau(muc)">Sửa</button><button class="chu do" (click)="XoaMauAsync(muc.id)" [disabled]="dangXuLy">Xóa</button></div></article>
+      <p class="rong" *ngIf="!mau.length">Chưa có mẫu trả lời riêng.</p>
+      <form class="form" (ngSubmit)="LuuMauAsync()"><h3>{{suaMauId?'Sửa mẫu':'Tạo mẫu trả lời'}}</h3><label>Tên mẫu<input name="tenMau" [(ngModel)]="tenMau" maxlength="100" required/></label><label>Nội dung<textarea name="noiDungMau" [(ngModel)]="noiDungMau" maxlength="4000" rows="4" required></textarea></label><div class="hang"><button class="chinh" [disabled]="dangXuLy || !tenMau.trim() || !noiDungMau.trim()">Lưu mẫu</button><button *ngIf="suaMauId" type="button" (click)="suaMauId=undefined;tenMau='';noiDungMau=''">Hủy sửa</button></div></form>
+    </ng-container>
+    <ng-container *ngIf="tab==='nhac-hen'">
+      <form class="form dau" (ngSubmit)="TaoNhacAsync()"><h3>Đặt nhắc hẹn riêng</h3><label>Nội dung<textarea name="noiDungNhac" [(ngModel)]="noiDungNhac" maxlength="1000" rows="3" required></textarea></label><label>Thời gian (giờ trên máy bạn)<input type="datetime-local" name="gioNhac" [(ngModel)]="gioNhac" required/></label><button class="chinh" [disabled]="dangXuLy || !gioNhac || !noiDungNhac.trim()">Đặt nhắc hẹn</button></form>
+      <h3>Nhắc hẹn trong hội thoại</h3><article class="ket-qua" *ngFor="let muc of nhac"><div class="hang"><strong>{{muc.gioNhac|date:'dd/MM/yyyy HH:mm'}}</strong><small>{{muc.daHuy?'Đã hủy':muc.daGui?'Đã gửi thông báo':'Đang chờ'}}</small></div><p class="noi-dung">{{muc.noiDung}}</p><div class="hang"><button class="chu" *ngIf="muc.tinNhanId" (click)="diDen.emit(muc.tinNhanId!)">Xem tin nguồn</button><button *ngIf="!muc.daHuy && !muc.daGui" class="chu do" (click)="HuyNhacAsync(muc.id)" [disabled]="dangXuLy">Hủy nhắc</button></div></article>
+    </ng-container>
+    <ng-container *ngIf="tab==='binh-chon'">
+      <details class="tao-binh-chon" *ngIf="duocGui"><summary>+ Tạo bình chọn</summary><form class="form dau" (ngSubmit)="TaoBinhChonAsync()"><label>Câu hỏi<input name="tieuDe" [(ngModel)]="tieuDe" maxlength="300" required/></label><label *ngFor="let muc of luaChon;let i=index;trackBy:TheoViTri">Lựa chọn {{i+1}}<div class="hang"><input [name]="'luaChon'+i" [(ngModel)]="luaChon[i]" maxlength="200" required/><button type="button" *ngIf="luaChon.length>2" (click)="luaChon.splice(i,1)" aria-label="Bỏ lựa chọn">✕</button></div></label><button type="button" class="chu" *ngIf="luaChon.length<20" (click)="luaChon.push('')">+ Thêm lựa chọn</button><label class="hang"><input type="checkbox" name="nhieu" [(ngModel)]="nhieuLuaChon"/>Cho chọn nhiều phương án</label><label class="hang"><input type="checkbox" name="them" [(ngModel)]="choThemLuaChon"/>Cho thành viên thêm lựa chọn</label><label>Hạn chót (tùy chọn)<input name="hanChot" type="datetime-local" [(ngModel)]="hanChot"/></label><button class="chinh" [disabled]="dangXuLy || !tieuDe.trim()">Tạo bình chọn</button></form></details>
+      <article class="binh-chon" *ngFor="let bc of binhChon"><div class="hang"><h3>{{bc.tieuDe}}</h3><small>{{bc.daDong?'Đã đóng':'Đang mở'}}</small></div><p class="phu">{{bc.nhieuLuaChon?'Có thể chọn nhiều phương án':'Chọn một phương án'}}<span *ngIf="bc.hanChot"> · Đến {{bc.hanChot|date:'dd/MM HH:mm'}}</span></p>
+        <label class="phuong-an" *ngFor="let muc of bc.luaChon"><input type="checkbox" [checked]="chonPhieu[bc.id]?.includes(muc.id)" (change)="ChonPhieu(bc,muc.id)" [disabled]="bc.daDong || nhom.daLuuTru || dangXuLy"/><span>{{muc.noiDung}}</span><b>{{muc.soPhieu}} phiếu</b></label>
+        <div class="hang wrap"><button class="chinh" *ngIf="!bc.daDong && !nhom.daLuuTru" (click)="BoPhieuAsync(bc)" [disabled]="dangXuLy">Lưu phiếu</button><button class="chu" (click)="diDen.emit(bc.tinNhanId)">Tin bình chọn</button><details *ngIf="!bc.daDong && !nhom.daLuuTru && (bc.nguoiTaoId===taiKhoanId || nhom.vaiTroCuaToi>0)"><summary class="do">Đóng bình chọn</summary><p class="phu">Sau khi đóng sẽ ngừng nhận phiếu mới.</p><button class="do" (click)="DongBinhChonAsync(bc)" [disabled]="dangXuLy">Xác nhận đóng</button></details></div>
+        <form class="tim" *ngIf="!bc.daDong && !nhom.daLuuTru && (bc.choThemLuaChon || bc.nguoiTaoId===taiKhoanId || nhom.vaiTroCuaToi>0)" (ngSubmit)="ThemLuaChonAsync(bc)"><input [name]="'them'+bc.id" [(ngModel)]="luaChonMoi[bc.id]" maxlength="200" placeholder="Phương án bổ sung…"/><button [disabled]="dangXuLy || !luaChonMoi[bc.id]?.trim()">Thêm</button></form>
+      </article><p class="rong" *ngIf="!binhChon.length">Chưa có bình chọn trong lịch sử của bạn.</p><button class="chu" (click)="DoiTabAsync('binh-chon')" [disabled]="dangXuLy">Cập nhật kết quả</button>
+    </ng-container>
+    <ng-container *ngIf="tab==='nhiem-vu' && tin">
+      <blockquote>{{tin.noiDung}}</blockquote><h3>Nhiệm vụ từ trao đổi</h3><p class="phu">Dùng form công việc HRM hiện tại. Quyền xem, giao việc, nhận việc và phê duyệt giữ theo Dự án.</p><button class="chinh" (click)="TaoNhiemVu()" [disabled]="!duocGui">+ Tạo nhiệm vụ từ tin này</button>
+      <form class="form" (ngSubmit)="GanViecAsync()"><label>Hoặc liên kết mã nhiệm vụ có sẵn<input name="viecId" [(ngModel)]="viecId" placeholder="ID nhiệm vụ" required/></label><button [disabled]="dangXuLy || !viecId.trim() || !duocGui">Liên kết nhiệm vụ</button></form>
+      <h3>Nhiệm vụ bạn được xem</h3><article class="ket-qua" *ngFor="let muc of viec"><strong>{{muc.tieuDe}}</strong><p>{{muc.trangThai}}</p><button class="chu" (click)="XemViecAsync(muc.id)" [disabled]="dangXuLy">Xem chi tiết</button></article><p class="phu" *ngIf="!viec.length">Chưa có nhiệm vụ liên kết trong phạm vi truy cập của bạn.</p>
+      <article class="ket-qua" *ngIf="viecChiTiet"><h3>{{viecChiTiet.tieuDe}}</h3><p>Trạng thái: {{viecChiTiet.trangThaiViec}}</p><button class="chu" (click)="viecChiTiet=undefined">Đóng chi tiết</button></article>
+    </ng-container>
+  </div>
+</section>

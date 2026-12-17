@@ -3,14 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { TienIchChatComponent } from './tien-ich-chat.component';
+import { ThongBaoService } from '../../core/services/thong-bao.service';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '../../../environments/environment';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { BanNhapChat, DuocDanhDauDoc, HoiThoaiChat, HopNhatTin, LienHeChat, ThanhVienChat,
-  TinChoGuiChat, TinNhanChat, TrangDongBoChat, TrangHoiThoaiChat } from './mo-hinh-tro-chuyen';
+  TinChoGuiChat, TinNhanChat, TrangDongBoChat, TrangHoiThoaiChat, TepChoTaiChat, TepDinhKemChat, NhanChat } from './mo-hinh-tro-chuyen';
 
 @Component({
-  selector: 'app-tro-chuyen', standalone: true, imports: [CommonModule, FormsModule],
+  selector: 'app-tro-chuyen', standalone: true, imports: [CommonModule, FormsModule, TienIchChatComponent],
   templateUrl: './tro-chuyen.component.html', styleUrl: './tro-chuyen.component.css'
 })
 export class TroChuyenComponent implements OnInit, OnDestroy {
@@ -18,6 +21,12 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
   @ViewChild('oSoanTin') oSoanTin?: ElementRef<HTMLTextAreaElement>;
   private http = inject(HttpClient);
   private xacThuc = inject(XacThucStore);
+  private tuyen = inject(ActivatedRoute);
+  private thongBao = inject(ThongBaoService);
+  private boHienDien?: ReturnType<typeof setInterval>;
+  private lanNhap = 0;
+  private dangDocHienDien = false;
+  private mocNguCanh?: number;
   private diaChi = environment.apiUrl + '/chat';
   private ketNoi?: signalR.HubConnection;
   private boHen?: ReturnType<typeof setInterval>;
@@ -48,25 +57,36 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
   tenNhom = ''; moTaNhom = ''; nguoiKeNhiem = '';
   anhXem?: { id: string; url: string; ten: string };
   dangMoTep = '';
+  tienIch = ''; tinTienIch?: TinNhanChat; tinNoiBat = ''; conTinMoi = false;
+  viTriMenu = {trai:80,tren:90};
+  trucTuyen: string[] = []; dangNhap: string[] = []; locNhan = '';
+  nhanCuaToi: NhanChat[] = [];
+  /// Tổng hợp nhãn riêng đang có trong các hội thoại đã tải.
+  get cacNhan() { return this.nhanCuaToi; }
+  /// Chuyển danh tính đang nhập thành tên thành viên trong hội thoại hiện tại.
+  get tenDangNhap() { return this.dangChon?.thanhVien.filter(n=>this.dangNhap.includes(n.taiKhoanId)).map(n=>n.hoTen).join(', ') || ''; }
+  /// Chặn gửi cả nhóm tệp cho tới khi mọi tệp đều tải thành công hoặc được bỏ.
+  get coTepChuaXong() { return !!this.banNhap.cacTep?.some(t=>t.trangThai!=='xong'); }
   xacNhan?: { tieuDe: string; noiDung: string; nut: string; nguyHiem: boolean; thucHien: () => Promise<void> };
 
   get taiKhoanId() { return this.xacThuc.currentUser()?.taiKhoanId; }
   get duocGui() { return !!this.dangChon && !this.dangChon.daLuuTru && (!this.dangChon.chiQuanTriNhanTin || this.dangChon.vaiTroCuaToi > 0); }
-  get hoiThoaiHienThi() { return this.hoiThoai.filter(nhom => !this.chiChuaDoc || nhom.soTinNhanChuaDoc > 0); }
+  get hoiThoaiHienThi() { return this.hoiThoai.filter(nhom => (!this.chiChuaDoc || nhom.soTinNhanChuaDoc > 0) && (!this.locNhan || nhom.nhan?.some(n=>n.id===this.locNhan))); }
   get tinChoGui() { return this.hangDoi.filter(tin => tin.yeuCau.cuocTroChuyenId === this.dangChon?.id); }
   get tepTrongHoiThoai() { return this.tinNhan.filter(tin => tin.tepId && !tin.daThuHoi).slice().reverse(); }
 
   /// Khởi tạo kết nối và đọc bù qua API khi mất tín hiệu thời gian thực.
   async ngOnInit() {
     await this.LamMoiAsync();
+    void this.TaiNhanRiengAsync();
     if (this.daDung) return;
     this.ketNoi = new signalR.HubConnectionBuilder()
       .withUrl(environment.apiUrl.replace(/\/api\/?$/, '') + '/chathub', { withCredentials: true })
       .withAutomaticReconnect([0, 2000, 5000, 10000]).build();
-    this.ketNoi.on('ChatCapNhat', (suKien: { maSuKien: string }) => {
+    this.ketNoi.on('ChatCapNhat', (suKien: { maSuKien: string; cuocTroChuyenId: string; hanhDong: string }) => {
       if (this.suKienDaNhan.has(suKien.maSuKien)) return;
       if (this.suKienDaNhan.size > 200) this.suKienDaNhan.clear();
-      this.suKienDaNhan.add(suKien.maSuKien); void this.LamMoiAsync();
+      this.suKienDaNhan.add(suKien.maSuKien); void this.NhanCapNhatAsync(suKien);
     });
     this.ketNoi.onreconnecting(() => this.daKetNoi = false);
     this.ketNoi.onclose(() => this.daKetNoi = false);
@@ -74,12 +94,25 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
     await this.KetNoiAsync();
     if (this.daDung) { void this.ketNoi.stop(); return; }
     this.boHen = setInterval(() => { void this.LamMoiAsync(); void this.KetNoiAsync(); }, 15000);
+    this.boHienDien = setInterval(()=>void this.TaiHienDienAsync(),5000);
+    const id=this.tuyen.snapshot.queryParamMap.get('hoiThoai');
+    if(id){try{const nhom=await firstValueFrom(this.http.get<HoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/${id}`));await this.ChonHoiThoaiAsync(nhom);}catch(loi){this.BaoLoi(loi);}}
+  }
+
+  /// Chỉ báo tin mới sau khi xác nhận lại thành viên và tùy chọn tắt thông báo của người nhận.
+  async NhanCapNhatAsync(suKien:{cuocTroChuyenId:string;hanhDong:string}){
+    await this.LamMoiAsync();if(this.daDung||!['TinMoi','TaoBinhChon'].includes(suKien.hanhDong))return;
+    const nhom=this.hoiThoai.find(n=>n.id===suKien.cuocTroChuyenId);
+    if(!nhom||nhom.tatThongBao||!nhom.soTinNhanChuaDoc||nhom.tinNhanMoiNhat?.nguoiGuiId===this.taiKhoanId)return;
+    if(this.dangChon?.id===nhom.id&&!document.hidden&&document.hasFocus())return;
+    this.thongBao.info('Tin nhắn mới',`Có trao đổi mới trong ${nhom.tenCuocTroChuyen}.`);
   }
 
   /// Giải phóng kết nối, bộ hẹn giờ và ảnh tạm khi rời màn hình.
   ngOnDestroy() {
     this.daDung = true; this.phienChon++;
     if (this.boHen) clearInterval(this.boHen);
+    if (this.boHienDien) clearInterval(this.boHienDien);
     if (this.henTim) clearTimeout(this.henTim);
     void this.ketNoi?.stop(); this.DongAnh();
   }
@@ -117,8 +150,8 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
     this.dangTaiDanhSach = true;
     try {
       while (conTiep && boQua < this.soTrangDaTai) {
-        const trang = await firstValueFrom(this.http.get<TrangHoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/phan-trang`,
-          { params: { boQua, soLuong: 30, q: tuKhoa } }));
+        const params:Record<string,string|number>={boQua,soLuong:30,q:tuKhoa};if(this.locNhan)params['nhanId']=this.locNhan;
+        const trang = await firstValueFrom(this.http.get<TrangHoiThoaiChat>(`${this.diaChi}/cuoc-tro-chuyen/phan-trang`,{params}));
         if (this.daDung || phien !== this.phienDanhSach) return;
         ketQua.push(...trang.duLieu); conTiep = trang.conTiep;
         if (trang.boQuaTiep <= boQua) break;
@@ -144,11 +177,13 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
     if (this.dangChon) this.banNhapTheoNhom.set(this.dangChon.id, this.banNhap);
     const phien = ++this.phienChon;
     this.DongAnh(); this.dangChon = nhom; this.tinNhan = []; this.phienBanDaTai = '';
+    this.tienIch='';this.tinTienIch=undefined;this.trucTuyen=[];this.dangNhap=[];this.mocNguCanh=undefined;this.conTinMoi=false;this.tinNoiBat='';
     this.banNhap = this.banNhapTheoNhom.get(nhom.id) || { noiDung: '' };
     this.moThongTin = false; this.tabThongTin = 'thanh-vien'; this.menuTin = ''; this.soTinMoi = 0; this.conTinCu = false; this.dangDoiCuon = false;
     this.tenNhom = nhom.tenCuocTroChuyen; this.moTaNhom = nhom.mieuTa || ''; this.nguoiKeNhiem = ''; this.loi = '';
     this.mocChuaDoc = nhom.daDocDen; this.coTinChuaDoc = nhom.soTinNhanChuaDoc > 0;
     this.dangTaiTin = false; await this.TaiHoiThoaiAsync(nhom.id, phien);
+    void this.TaiHienDienAsync();
   }
 
   /// Kiểm tra cả ID và lượt chọn để bảo vệ tình huống A → B → A.
@@ -185,6 +220,7 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
         const thamSo: Record<string, string | number> = { soLuong: 100, phienBan: nhom.phienBan };
         if (tu !== undefined) thamSo['tu'] = tu;
         if (sau !== undefined) thamSo['sau'] = sau;
+        if (this.mocNguCanh !== undefined) thamSo['den'] = this.mocNguCanh;
         trang = await firstValueFrom(this.http.get<TrangDongBoChat>(`${this.diaChi}/cuoc-tro-chuyen/${nhom.id}/dong-bo`, { params: thamSo }));
         if (!this.ConDangXem(nhom.id, phien)) return;
         if (trang.phienBan !== nhom.phienBan) throw { status: 409 };
@@ -233,7 +269,7 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
   }
 
   /// Cập nhật mốc đọc khi người dùng thực sự cuộn tới cuối.
-  KhiCuon() { if (this.GanCuoi()) { this.soTinMoi = 0; void this.DanhDauDocAsync(); } }
+  KhiCuon() { this.menuTin=''; if (this.GanCuoi()) { this.soTinMoi = 0; void this.DanhDauDocAsync(); } }
 
   /// Tab ẩn không được tự xóa số chưa đọc; đọc lại khi quay về cửa sổ.
   @HostListener('window:focus') @HostListener('document:visibilitychange')
@@ -242,7 +278,7 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
   /// Chỉ xác nhận mốc đã hiển thị, không ghi nhận các tin đến sau yêu cầu.
   private async DanhDauDocAsync() {
     const nhom = this.dangChon, nut = this.danhSachTin?.nativeElement, cuoi = this.tinNhan.at(-1)?.thuTu;
-    if (!nhom || !nut || !cuoi || this.dangDoiCuon || this.dangTaiTin || cuoi <= nhom.daDocDen ||
+    if (!nhom || !nut || !cuoi || this.dangDoiCuon || this.dangTaiTin || (cuoi <= nhom.daDocDen && !nhom.chuaDocThuCong) ||
       !DuocDanhDauDoc(!document.hidden, document.hasFocus(), nut.scrollHeight - nut.scrollTop - nut.clientHeight)) return;
     const khoa = `${nhom.id}:${cuoi}`, phien = this.phienChon;
     if (this.khoaDaDoc.has(khoa)) return;
@@ -251,6 +287,7 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
       await firstValueFrom(this.http.post(`${this.diaChi}/cuoc-tro-chuyen/${nhom.id}/danh-dau-da-doc`, {}, { params: { den: cuoi } }));
       if (!this.ConDangXem(nhom.id, phien)) return;
       this.dangChon!.daDocDen = Math.max(this.dangChon!.daDocDen, cuoi);
+      this.dangChon!.chuaDocThuCong=false;
       if ((this.dangChon!.tinNhanMoiNhat?.thuTu || 0) <= cuoi) {
         this.dangChon!.soTinNhanChuaDoc = 0;
         const trongDanhSach = this.hoiThoai.find(nhomCu => nhomCu.id === nhom.id);
@@ -263,7 +300,7 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
   /// Đưa bản gửi vào hàng đợi, giữ nội dung lỗi để thử lại với cùng khóa.
   async GuiAsync() {
     const nhom = this.dangChon, banNhap = this.banNhap;
-    if (!nhom || !this.duocGui || !banNhap.noiDung.trim() || this.dangThaoTac) return;
+    if (!nhom || !this.duocGui || (!banNhap.noiDung.trim() && !banNhap.cacTep?.length) || this.dangThaoTac || this.coTepChuaXong) return;
     if (banNhap.dangSua) {
       await this.ThaoTacAsync(async () => {
         await firstValueFrom(this.http.put(`${this.diaChi}/tin-nhan/${banNhap.dangSua!.id}`, { noiDung: banNhap.noiDung }));
@@ -271,8 +308,8 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
       }); return;
     }
     const tin: TinChoGuiChat = { khoa: crypto.randomUUID(), trangThai: 'dang-gui', yeuCau: {
-      cuocTroChuyenId: nhom.id, noiDung: banNhap.noiDung, loaiNoiDung: banNhap.tep ? 'file' : 'text',
-      traLoiId: banNhap.traLoi?.id, tepId: banNhap.tep?.tepId } };
+      cuocTroChuyenId: nhom.id, noiDung: banNhap.noiDung.trim() || 'Đã gửi tệp đính kèm', loaiNoiDung: banNhap.tep || banNhap.cacTep?.length ? 'file' : 'text',
+      traLoiId: banNhap.traLoi?.id, tepId: banNhap.tep?.tepId, tepIds: banNhap.cacTep?.length ? banNhap.cacTep.map(t=>t.ketQua!.tepId) : undefined } };
     this.hangDoi.push(tin); this.banNhap = { noiDung: '' }; this.banNhapTheoNhom.set(nhom.id, this.banNhap);
     this.CuonCuoi(); await this.GuiLaiAsync(tin);
   }
@@ -323,18 +360,73 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
 
   /// Kiểm tra đúng giới hạn ảnh và tài liệu trước khi tải lên hội thoại đã chọn.
   async TaiTepAsync(suKien: Event) {
-    const oNhap = suKien.target as HTMLInputElement, tep = oNhap.files?.[0], nhom = this.dangChon;
-    if (!tep || !nhom || !this.duocGui || this.dangThaoTac) return;
-    const laAnh = /\.(jpe?g|png|webp)$/i.test(tep.name);
-    if (tep.size > (laAnh ? 5 : 25) * 1024 * 1024) { this.loi = laAnh ? 'Ảnh tối đa 5 MB.' : 'Tài liệu tối đa 25 MB.'; oNhap.value = ''; return; }
-    const phien = this.phienChon;
-    await this.ThaoTacAsync(async () => {
-      const duLieu = new FormData(); duLieu.append('file', tep); duLieu.append('conversationId', nhom.id);
-      const ketQua = await firstValueFrom(this.http.post<{ tepId: string; fileName: string; fileSize: number }>(`${this.diaChi}/upload`, duLieu));
-      if (!this.ConDangXem(nhom.id, phien)) return;
-      this.banNhap.tep = ketQua; this.banNhap.dangSua = undefined;
-      if (!this.banNhap.noiDung.trim()) this.banNhap.noiDung = 'Đã gửi tệp: ' + ketQua.fileName;
-    }, false); oNhap.value = '';
+    const oNhap=suKien.target as HTMLInputElement,nhom=this.dangChon,ds=Array.from(oNhap.files||[]);oNhap.value='';
+    if(!ds.length||!nhom||!this.duocGui||this.dangThaoTac)return;
+    const banNhap=this.banNhap;banNhap.cacTep ||= [];
+    if(banNhap.cacTep.length+ds.length>10){this.loi='Mỗi tin tối đa 10 tệp.';return;}
+    const choTai:TepChoTaiChat[]=ds.map(tep=>({tep,trangThai:'dang-tai'}));
+    banNhap.cacTep.push(...choTai);banNhap.dangSua=undefined;banNhap.tep=undefined;
+    for(const muc of choTai)await this.TaiLaiTepAsync(muc,nhom.id);
+  }
+
+  /// Tải lại từng tệp lỗi; mỗi tệp giữ trạng thái riêng và không khóa toàn bộ màn chat.
+  async TaiLaiTepAsync(muc:TepChoTaiChat,id=this.dangChon?.id){
+    if(!id)return;muc.trangThai='dang-tai';muc.loi='';
+    try{const anh=/\.(jpe?g|png|webp)$/i.test(muc.tep.name);
+      if(muc.tep.size>(anh?5:25)*1048576)throw new Error(anh?'Ảnh tối đa 5 MB.':'Tài liệu tối đa 25 MB.');
+      const duLieu=new FormData();duLieu.append('file',muc.tep);duLieu.append('conversationId',id);
+      muc.ketQua=await firstValueFrom(this.http.post<TepDinhKemChat>(`${this.diaChi}/upload`,duLieu));muc.trangThai='xong';
+    }catch(loi:any){muc.trangThai='loi';muc.loi=loi?.error?.message||loi?.message||'Tải tệp chưa thành công.';}
+  }
+
+  /// Hiển thị danh sách nhiều tệp, dự phòng định dạng một tệp của dữ liệu cũ.
+  TepCuaTin(tin:TinNhanChat):TepDinhKemChat[]{return tin.tepDinhKem?.length?tin.tepDinhKem:tin.tepId?[{tepId:tin.tepId,fileName:tin.fileName||'Tệp',fileSize:tin.fileSize}]:[];}
+  /// Mở tệp cụ thể trong cùng tin, kiểm tra quyền lại qua endpoint tải.
+  async MoTepConAsync(tin:TinNhanChat,tep:TepDinhKemChat,xem=false){await this.MoTepAsync({...tin,...tep},xem);}
+  /// Mở vùng tiện ích mà vẫn giữ nguyên bản nháp và vị trí lịch sử.
+  MoTienIch(tab:string,tin?:TinNhanChat){this.tienIch=tab;this.tinTienIch=tin;this.menuTin='';}
+  /// Đặt menu trong vùng nhìn thấy, tránh menu của tin mình bị tràn sang thanh điều hướng.
+  MoMenuTin(tin:TinNhanChat,suKien:Event){
+    const nut=(suKien.currentTarget as HTMLElement).getBoundingClientRect(),leTrai=this.danhSachTin?.nativeElement.getBoundingClientRect().left||64;
+    this.viTriMenu={trai:Math.max(leTrai+8,Math.min(window.innerWidth-264,nut.left-220)),tren:Math.max(84,Math.min(window.innerHeight-380,nut.top-340))};
+    this.menuTin=this.menuTin===tin.id?'':tin.id;
+  }
+  /// Chèn mẫu trả lời để người dùng xem và sửa trước khi gửi.
+  ChenMau(noiDung:string){this.banNhap.noiDung=noiDung;this.tienIch='';this.oSoanTin?.nativeElement.focus();}
+  /// Tải toàn bộ nhãn riêng, gồm nhãn của hội thoại chưa nằm trong trang danh sách hiện tại.
+  async TaiNhanRiengAsync(){try{this.nhanCuaToi=await firstValueFrom(this.http.get<NhanChat[]>(`${this.diaChi}/nhan`));}catch{/* Giữ danh sách cũ khi tạm mất mạng. */}}
+  /// Cập nhật hội thoại và nhãn sau thao tác trong tiện ích.
+  async CapNhatTienIchAsync(){await this.TaiNhanRiengAsync();await this.LamMoiAsync();}
+  /// Đưa ảnh lên trên vùng tiện ích, tài liệu tải xuống vẫn giữ vị trí thư viện.
+  async MoTepTienIchAsync(tin:TinNhanChat){await this.MoTepAsync(tin,true);if(this.anhXem)this.tienIch='';}
+  /// Gửi biểu cảm cho tin đang được xem và đồng bộ lại dữ liệu máy chủ.
+  async BieuCamAsync(tin:TinNhanChat,ma:string){await this.ThaoTacAsync(()=>firstValueFrom(this.http.put(`${this.diaChi}/tin-nhan/${tin.id}/bieu-cam`,{ma})));}
+  /// Thêm hoặc bỏ ghim tin theo quyền quản trị nhóm hiện có.
+  async GhimTinAsync(tin:TinNhanChat){this.menuTin='';await this.ThaoTacAsync(()=>firstValueFrom(this.http.put(`${this.diaChi}/tin-nhan/${tin.id}/ghim`,{ghim:!tin.daGhim})));}
+  /// Mở cửa sổ quanh kết quả tìm kiếm, có mốc trên để không tải nhầm khoảng giữa.
+  async DiDenTinAsync(id:string){
+    const nhom=this.dangChon,phien=this.phienChon;if(!nhom)return;
+    try{const ket=await firstValueFrom(this.http.get<{duLieu:TinNhanChat[];conTinCu:boolean;conTinMoi:boolean;hoiThoaiId:string}>(`${this.diaChi}/tin-nhan/${id}/ngu-canh`));
+      if(!this.ConDangXem(nhom.id,phien)||ket.hoiThoaiId!==nhom.id)return;
+      const phienNguCanh=++this.phienChon;this.dangTaiTin=false;this.dangDoiCuon=false;
+      this.tienIch='';this.tinNhan=ket.duLieu;this.conTinCu=ket.conTinCu;this.conTinMoi=ket.conTinMoi;this.mocNguCanh=ket.conTinMoi?ket.duLieu.at(-1)?.thuTu:undefined;
+      this.phienBanDaTai='';this.tinNoiBat=id;
+      setTimeout(()=>{if(this.ConDangXem(nhom.id,phienNguCanh))this.danhSachTin?.nativeElement.querySelector<HTMLElement>(`[data-tin-id="${id}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});});
+    }catch(loi){this.BaoLoi(loi);}
+  }
+  /// Trở lại trang mới nhất sau khi xem ngữ cảnh tin cũ.
+  async VeTinMoiAsync(){this.mocNguCanh=undefined;this.conTinMoi=false;this.tinNoiBat='';this.tinNhan=[];this.phienBanDaTai='';await this.LamMoiAsync();}
+  /// Hiển thị những người có mốc đọc vượt tin này, chỉ dùng thành viên còn hoạt động.
+  NguoiDaDoc(tin:TinNhanChat){return this.dangChon?.thanhVien.filter(n=>n.taiKhoanId!==this.taiKhoanId&&(n.daDocDen||0)>=tin.thuTu).map(n=>n.hoTen).join(', ')||'';}
+  /// Lấy trạng thái kết nối trong hội thoại chung, bỏ phản hồi khi đã đổi hội thoại.
+  async TaiHienDienAsync(){
+    const nhom=this.dangChon,phien=this.phienChon;if(!nhom||document.hidden||this.dangDocHienDien)return;this.dangDocHienDien=true;
+    try{const ds=await firstValueFrom(this.http.get<{trucTuyen:string[];dangNhap:string[]}>(`${this.diaChi}/cuoc-tro-chuyen/${nhom.id}/hien-dien`));if(this.ConDangXem(nhom.id,phien)){this.trucTuyen=ds.trucTuyen;this.dangNhap=ds.dangNhap;}}
+    catch{this.trucTuyen=[];this.dangNhap=[];}finally{this.dangDocHienDien=false;}
+  }
+  /// Phát nhịp đang nhập tối đa ba giây một lần, không gửi nội dung gõ lên máy chủ.
+  KhiNhap(){if(!this.dangChon||!this.duocGui||Date.now()-this.lanNhap<3000)return;this.lanNhap=Date.now();
+    void firstValueFrom(this.http.put(`${this.diaChi}/cuoc-tro-chuyen/${this.dangChon.id}/hien-dien`,{dangNhap:!!this.banNhap.noiDung.trim()})).catch(()=>{});
   }
 
   /// Xem ảnh hoặc tải tệp qua endpoint xác thực, không dùng URL tệp công khai.
@@ -449,11 +541,12 @@ export class TroChuyenComponent implements OnInit, OnDestroy {
     if (this.dangChon) this.banNhapTheoNhom.set(this.dangChon.id, this.banNhap);
     this.phienChon++; this.dangChon = undefined; this.tinNhan = []; this.dangTaiTin = false;
     this.dangDoiCuon = false; this.moThongTin = false; this.xacNhan = undefined; this.DongAnh();
+    this.tienIch='';this.tinTienIch=undefined;this.trucTuyen=[];this.dangNhap=[];
   }
 
   /// Đóng lớp nổi bằng Escape mà không mất bản nháp đang soạn.
   @HostListener('document:keydown.escape')
-  DongLopNoi() { this.menuTin = ''; if (this.anhXem) this.DongAnh(); else if (this.xacNhan) this.xacNhan = undefined; else if (this.cheDo) this.cheDo = ''; else this.moThongTin = false; }
+  DongLopNoi() { this.menuTin = ''; if (this.anhXem) this.DongAnh(); else if (this.tienIch) this.tienIch=''; else if (this.xacNhan) this.xacNhan = undefined; else if (this.cheDo) this.cheDo = ''; else this.moThongTin = false; }
   /// Đóng menu tin nhắn khi bấm ra ngoài vùng thao tác.
   @HostListener('document:click')
   DongMenuTin() { this.menuTin = ''; }

@@ -1,5 +1,12 @@
 <div class="man-nghiep-vu max-w-container-max mx-auto w-full px-5 py-5 animate-page-enter">
 
+  <aside *ngIf="tinNguon" class="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex flex-wrap items-center gap-3" aria-live="polite">
+    <span>{{daLienKetTin ? 'Đã tạo và liên kết nhiệm vụ với tin nhắn.' : 'Tạo nhiệm vụ từ tin nhắn của ' + tinNguon.tenNguoiGui}}</span>
+    <span *ngIf="loiLienKetTin" class="text-red-700">{{loiLienKetTin}}</span>
+    <button *ngIf="viecChoLienKet && !daLienKetTin" type="button" class="btn-secondary btn-sm" [disabled]="dangLienKetTin" (click)="LienKetTinAsync()">{{dangLienKetTin?'Đang liên kết…':'Thử liên kết lại'}}</button>
+    <a [routerLink]="['/tin-nhan']" [queryParams]="{hoiThoai:tinNguon.cuocTroChuyenId}" class="underline">Trở về hội thoại</a>
+  </aside>
+
   <app-page-header
     title="Công việc cá nhân"
     description="Theo dõi các công việc được giao, tự tạo đầu việc cá nhân, nộp báo cáo tiến độ hoặc tự hoàn tất việc ngoài dự án.">

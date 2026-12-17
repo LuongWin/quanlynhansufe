@@ -3,6 +3,8 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { TroChuyenComponent } from './tro-chuyen.component';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { HoiThoaiChat, TinNhanChat, DuocDanhDauDoc } from './mo-hinh-tro-chuyen';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ThongBaoService } from '../../core/services/thong-bao.service';
 
 describe('Trò chuyện: đồng bộ và trạng thái giao diện', () => {
   let manHinh: TroChuyenComponent, http: HttpTestingController;
@@ -17,12 +19,51 @@ describe('Trò chuyện: đồng bộ và trạng thái giao diện', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [HttpClientTestingModule], providers: [
+      { provide: ActivatedRoute, useValue: {snapshot:{queryParamMap:convertToParamMap({})}} },
+      { provide: ThongBaoService, useValue: {info:jasmine.createSpy('info')} },
       { provide: XacThucStore, useValue: { currentUser: () => ({ taiKhoanId: 'toi' }) } }
     ] });
     manHinh = TestBed.runInInjectionContext(() => new TroChuyenComponent());
+    spyOn(manHinh,'TaiHienDienAsync').and.resolveTo();
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => { manHinh.ngOnDestroy(); http.verify(); });
+
+  it('menu tin của mình không tràn sang thanh điều hướng khi màn hẹp',()=>{
+    manHinh.dangChon=Nhom();manHinh.danhSachTin={nativeElement:{getBoundingClientRect:()=>({left:64})}} as any;
+    manHinh.MoMenuTin(Tin(1),{currentTarget:{getBoundingClientRect:()=>({left:140,top:470})}} as any);
+    expect(manHinh.viTriMenu.trai).toBeGreaterThanOrEqual(72);expect(manHinh.viTriMenu.tren).toBeGreaterThanOrEqual(84);
+  });
+
+  it('tìm tới tin gần nhất không khóa cửa sổ đồng bộ ở mốc cũ',fakeAsync(()=>{
+    manHinh.dangChon=Nhom();void manHinh.DiDenTinAsync('1');
+    http.expectOne(r=>r.url.endsWith('/ngu-canh')).flush({hoiThoaiId:'A',duLieu:[Tin(1)],conTinCu:false,conTinMoi:false});flushMicrotasks();tick();
+    void (manHinh as any).DongBoTinAsync(Nhom(),(manHinh as any).phienChon);const req=http.expectOne(r=>r.url.endsWith('/dong-bo'));
+    expect(req.request.params.has('den')).toBeFalse();req.flush({duLieu:[Tin(1),Tin(2)],phienBan:'v2',conTiep:false,conTinCu:false});flushMicrotasks();tick();expect(manHinh.tinNhan.map(t=>t.id)).toEqual(['1','2']);
+  }));
+
+  it('phản hồi đồng bộ cũ không ghi đè cửa sổ kết quả vừa mở',fakeAsync(()=>{
+    manHinh.dangChon=Nhom();void (manHinh as any).DongBoTinAsync(Nhom(),0);const cu=http.expectOne(r=>r.url.endsWith('/dong-bo'));
+    void manHinh.DiDenTinAsync('1');http.expectOne(r=>r.url.endsWith('/ngu-canh')).flush({hoiThoaiId:'A',duLieu:[Tin(1)],conTinCu:false,conTinMoi:true});flushMicrotasks();
+    cu.flush({duLieu:[Tin(99)],phienBan:'v2',conTiep:false,conTinCu:true});flushMicrotasks();tick();expect(manHinh.tinNhan.map(t=>t.id)).toEqual(['1']);expect(manHinh.dangTaiTin).toBeFalse();
+  }));
+
+  it('giữ trạng thái từng tệp và không ghi tệp của A sang bản nháp B',fakeAsync(()=>{
+    manHinh.dangChon=Nhom();const banNhap=manHinh.banNhap;
+    void manHinh.TaiTepAsync({target:{files:[new File(['a'],'a.txt'),new File(['b'],'b.txt')],value:''}} as any);
+    const a=http.expectOne(r=>r.url.endsWith('/upload'));a.flush({tepId:'tep-a',fileName:'a.txt',fileSize:1});flushMicrotasks();
+    expect(banNhap.cacTep?.[0].trangThai).toBe('xong');manHinh.dangChon=Nhom('B');manHinh.banNhap={noiDung:'Nháp B'};
+    const b=http.expectOne(r=>r.url.endsWith('/upload'));expect((b.request.body as FormData).get('conversationId')).toBe('A');b.error(new ProgressEvent('error'));flushMicrotasks();
+    expect(banNhap.cacTep?.[1].trangThai).toBe('loi');expect(manHinh.banNhap.cacTep).toBeUndefined();expect(manHinh.banNhap.noiDung).toBe('Nháp B');
+  }));
+  it('chặn gửi khi còn tệp lỗi và giữ bản nháp để thử tải lại',()=>{
+    manHinh.dangChon=Nhom();manHinh.banNhap={noiDung:'Nội dung',cacTep:[{tep:new File(['a'],'a.txt'),trangThai:'loi'}]};
+    void manHinh.GuiAsync();http.expectNone(r=>r.method==='POST');expect(manHinh.banNhap.noiDung).toBe('Nội dung');expect(manHinh.hangDoi).toEqual([]);
+  });
+  it('tắt thông báo vẫn đồng bộ tin, không hiện toast',fakeAsync(()=>{
+    spyOn(manHinh,'LamMoiAsync').and.resolveTo();manHinh.hoiThoai=[{...Nhom(),tatThongBao:true,tinNhanMoiNhat:Tin(1)}];
+    void manHinh.NhanCapNhatAsync({cuocTroChuyenId:'A',hanhDong:'TinMoi'});flushMicrotasks();expect(manHinh.LamMoiAsync).toHaveBeenCalled();expect(TestBed.inject(ThongBaoService).info).not.toHaveBeenCalled();
+  }));
 
   it('không đóng B khi yêu cầu cũ của A trả 403', fakeAsync(() => {
     void manHinh.ChonHoiThoaiAsync(Nhom('A'));
