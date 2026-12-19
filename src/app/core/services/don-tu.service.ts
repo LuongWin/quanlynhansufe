@@ -56,6 +56,15 @@ export interface TienTrinhThongBaoResponse {
   ngayHoanTat?: string;
 }
 
+export interface LichSuDonTuResponse {
+  id: string;
+  nguoiThucHienId: string;
+  hanhDong: string;
+  trangThai: string;
+  ghiChu?: string | null;
+  thoiDiem: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -71,6 +80,11 @@ export class DonTuService {
   /** Thử lại bước gửi bằng mã cũ để không tạo trùng đơn hoặc hộp thư. */
   thuLaiThongBao(id: string, maSuKien: string): Observable<TienTrinhThongBaoResponse> {
     return this.http.post<TienTrinhThongBaoResponse>(`${this.baseUrl}/${id}/tien-trinh-thong-bao/${maSuKien}/thu-lai`, {}, { withCredentials: true });
+  }
+
+  /** Lấy lịch sử tạo, duyệt, từ chối hoặc hủy của một đơn từ. */
+  layLichSuDonTu(id: string): Observable<LichSuDonTuResponse[]> {
+    return this.http.get<LichSuDonTuResponse[]>(`${this.baseUrl}/${id}/lich-su`, { withCredentials: true });
   }
 
   taoDonTu(request: TaoDonTuRequest, maYeuCau?: string): Observable<DonTuResponse> {
