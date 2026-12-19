@@ -294,10 +294,18 @@
             <input type="date" formControlName="denNgay" class="form-input font-mono" />
           </div>
         </div>
+        <p *ngIf="donTuForm.errors?.['khoangNgayKhongHopLe'] && (donTuForm.get('tuNgay')?.touched || donTuForm.get('denNgay')?.touched)"
+           class="text-error text-xs -mt-2">
+          Đến ngày phải lớn hơn hoặc bằng Từ ngày.
+        </p>
 
         <div>
           <label class="form-label block mb-1">Lý do <span class="text-error">*</span></label>
           <textarea formControlName="lyDo" rows="4" placeholder="Nhập lý do chi tiết..." class="form-input resize-y"></textarea>
+          <p *ngIf="donTuForm.get('lyDo')?.invalid && donTuForm.get('lyDo')?.touched"
+             class="text-error text-xs mt-1">
+            Vui lòng nhập lý do hợp lệ (tối đa 500 ký tự).
+          </p>
         </div>
       </div>
 

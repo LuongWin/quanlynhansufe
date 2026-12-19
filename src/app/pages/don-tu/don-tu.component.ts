@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest, TienTrinhThongBaoResponse } from '../../core/services/don-tu.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
@@ -26,6 +26,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
 
   // Subscription cho sự kiện đơn từ mới
   private donTuMoiSubscription: Subscription | null = null;
+  private taiLaiTimer: ReturnType<typeof setTimeout> | null = null;
 
   vaiTro = computed(() => this.authStore.currentUser()?.vaiTro || '');
   coQuyenDuyetDon = computed(() => {
@@ -129,12 +130,30 @@ export class DonTuComponent implements OnInit, OnDestroy {
     return ({ Tao: 'Nộp đơn', Duyet: 'Duyệt đơn', TuChoi: 'Từ chối đơn', Huy: 'Hủy đơn' } as Record<string, string>)[hanhDong] || hanhDong;
   }
 
+  /// Kiểm tra lý do không chỉ chứa toàn khoảng trắng.
+  private static kiemTraLyDoKhongRong(control: AbstractControl): ValidationErrors | null {
+    if (typeof control.value === 'string' && control.value.length > 0 && control.value.trim().length === 0) {
+      return { lyDoRong: true };
+    }
+    return null;
+  }
+
+  /// Kiểm tra ngày kết thúc không nhỏ hơn ngày bắt đầu.
+  private static kiemTraKhoangNgayHopLe(group: AbstractControl): ValidationErrors | null {
+    const tuNgay = group.get('tuNgay')?.value;
+    const denNgay = group.get('denNgay')?.value;
+    if (tuNgay && denNgay && denNgay < tuNgay) {
+      return { khoangNgayKhongHopLe: true };
+    }
+    return null;
+  }
+
   donTuForm: FormGroup = this.fb.group({
     loaiDon: [0, Validators.required],
     tuNgay: ['', Validators.required],
     denNgay: ['', Validators.required],
-    lyDo: ['', [Validators.required, Validators.maxLength(500)]]
-  });
+    lyDo: ['', [Validators.required, Validators.maxLength(500), DonTuComponent.kiemTraLyDoKhongRong]]
+  }, { validators: DonTuComponent.kiemTraKhoangNgayHopLe });
 
   duyetForm: FormGroup = this.fb.group({
     trangThai: [1, Validators.required], // 1: Duyệt, 2: Từ chối
@@ -153,7 +172,8 @@ export class DonTuComponent implements OnInit, OnDestroy {
         this.loadData();
       } else {
         // Nếu đang xem "Đơn của tôi", vẫn reload để cập nhật trạng thái
-        setTimeout(() => this.loadData(), 1000);
+        if (this.taiLaiTimer) clearTimeout(this.taiLaiTimer);
+        this.taiLaiTimer = setTimeout(() => this.loadData(), 1000);
       }
     });
   }
@@ -161,6 +181,10 @@ export class DonTuComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     // Cleanup subscription
     this.donTuMoiSubscription?.unsubscribe();
+    if (this.taiLaiTimer) {
+      clearTimeout(this.taiLaiTimer);
+      this.taiLaiTimer = null;
+    }
     this.dongTienTrinh();
   }
 
@@ -222,7 +246,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
       loaiDon: Number(formValue.loaiDon),
       tuNgay: formValue.tuNgay,
       denNgay: formValue.denNgay,
-      lyDo: formValue.lyDo
+      lyDo: String(formValue.lyDo || '').trim()
     };
 
     const noiDung = JSON.stringify(req);
