@@ -164,4 +164,32 @@ describe('DonTuComponent: validate, Idempotency-Key va tien trinh thong bao', ()
     expect(donTuServiceSpy.thuLaiThongBao).toHaveBeenCalledWith('don-1', 'sk-1');
     expect(manHinh.dangThuLai()).toBeFalse();
   });
+
+  it('tai lich su don va xu ly loi hoac dong hop thoai an toan', () => {
+    donTuServiceSpy.layLichSuDonTu.and.returnValue(of([
+      {
+        id: 'ls-1',
+        nguoiThucHienId: 'nv-1',
+        hanhDong: 'Tao',
+        trangThai: 'ChoXetDuyet',
+        ghiChu: null,
+        thoiDiem: '2026-12-20T09:00:00Z'
+      }
+    ]));
+
+    manHinh.moLichSu(taoDonMau('don-10'));
+    expect(donTuServiceSpy.layLichSuDonTu).toHaveBeenCalledWith('don-10');
+    expect(manHinh.lichSuDon().length).toBe(1);
+    expect(manHinh.loiLichSu()).toBe('');
+
+    donTuServiceSpy.layLichSuDonTu.and.returnValue(throwError(() => ({ error: { message: 'Khong co quyen' } })));
+    manHinh.taiLichSu();
+    expect(manHinh.loiLichSu()).toBe('Khong co quyen');
+    expect(manHinh.dangTaiLichSu()).toBeFalse();
+
+    manHinh.dongLichSu();
+    expect(manHinh.donXemLichSu()).toBeNull();
+    expect(manHinh.lichSuDon()).toEqual([]);
+    expect(manHinh.loiLichSu()).toBe('');
+  });
 });

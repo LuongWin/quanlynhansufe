@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest, TienTrinhThongBaoResponse } from '../../core/services/don-tu.service';
+import { DonTuService, DonTuResponse, TaoDonTuRequest, DuyetDonTuRequest, TienTrinhThongBaoResponse, LichSuDonTuResponse } from '../../core/services/don-tu.service';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { XacThucStore } from '../../store/xac-thuc.store';
 import { Subscription } from 'rxjs';
@@ -74,6 +74,11 @@ export class DonTuComponent implements OnInit, OnDestroy {
   dangThuLai = signal(false);
   loiTienTrinh = signal('');
   private tienTrinhSubscription: Subscription | null = null;
+  donXemLichSu = signal<DonTuResponse | null>(null);
+  lichSuDon = signal<LichSuDonTuResponse[]>([]);
+  dangTaiLichSu = signal(false);
+  loiLichSu = signal('');
+  private lichSuSubscription: Subscription | null = null;
 
   /** Mở trạng thái gửi thông báo của đúng đơn được chọn. */
   moTienTrinh(don: DonTuResponse): void {
@@ -128,6 +133,43 @@ export class DonTuComponent implements OnInit, OnDestroy {
   /** Tên thay đổi đơn hiển thị cho người dùng trong tiến trình. */
   tenBuocThongBao(hanhDong: string): string {
     return ({ Tao: 'Nộp đơn', Duyet: 'Duyệt đơn', TuChoi: 'Từ chối đơn', Huy: 'Hủy đơn' } as Record<string, string>)[hanhDong] || hanhDong;
+  }
+
+  /// Mở hộp thoại lịch sử xử lý của đơn được chọn.
+  moLichSu(don: DonTuResponse): void {
+    this.dongLichSu();
+    this.donXemLichSu.set(don);
+    this.taiLichSu();
+  }
+
+  /// Đóng hộp thoại lịch sử và hủy request đang chạy nếu có.
+  dongLichSu(): void {
+    this.lichSuSubscription?.unsubscribe();
+    this.donXemLichSu.set(null);
+    this.lichSuDon.set([]);
+    this.dangTaiLichSu.set(false);
+    this.loiLichSu.set('');
+  }
+
+  /// Tải lại lịch sử tạo, duyệt, từ chối hoặc hủy của đơn hiện tại.
+  taiLichSu(): void {
+    const don = this.donXemLichSu();
+    if (!don) return;
+    this.lichSuSubscription?.unsubscribe();
+    this.dangTaiLichSu.set(true);
+    this.loiLichSu.set('');
+    this.lichSuSubscription = this.donTuService.layLichSuDonTu(don.id).subscribe({
+      next: ds => {
+        if (this.donXemLichSu()?.id !== don.id) return;
+        this.lichSuDon.set(ds);
+        this.dangTaiLichSu.set(false);
+      },
+      error: err => {
+        if (this.donXemLichSu()?.id !== don.id) return;
+        this.loiLichSu.set(err.error?.message || 'Chưa tải được lịch sử xử lý đơn. Vui lòng thử lại.');
+        this.dangTaiLichSu.set(false);
+      }
+    });
   }
 
   /// Kiểm tra lý do không chỉ chứa toàn khoảng trắng.
@@ -186,6 +228,7 @@ export class DonTuComponent implements OnInit, OnDestroy {
       this.taiLaiTimer = null;
     }
     this.dongTienTrinh();
+    this.dongLichSu();
   }
 
   loadData() {
