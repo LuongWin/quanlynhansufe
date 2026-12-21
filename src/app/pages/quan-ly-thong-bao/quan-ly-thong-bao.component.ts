@@ -6,6 +6,7 @@ import { DanhMucPhongBan, PhongBanService } from '../../core/services/phong-ban.
 import { DuAnService } from '../../core/services/du-an.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { XacThucStore } from '../../store/xac-thuc.store';
+import { PhanQuyenStore } from '../../store/phan-quyen.store';
 import { ThongBaoService } from '../../core/services/thong-bao.service';
 import { TepTinService } from '../../core/services/tep-tin.service';
 import { TepDinhKemComponent } from '../../shared/components/tep-dinh-kem/tep-dinh-kem.component';
@@ -39,6 +40,7 @@ export class QuanLyThongBaoComponent implements OnInit {
   private tepTinService = inject(TepTinService);
 
   private xacThuc = inject(XacThucStore);
+  private phanQuyen = inject(PhanQuyenStore);
   get coQuyenCongTy(): boolean {
     const vaiTro = (this.xacThuc.currentUser()?.vaiTro || '').toUpperCase().split(',');
     return vaiTro.includes('ADMIN') || vaiTro.includes('DIRECTOR');
@@ -163,9 +165,28 @@ export class QuanLyThongBaoComponent implements OnInit {
   }
 
   layDanhSachPhongBan() {
-    this.phongBanService.layDanhMuc().subscribe({
-      next: (res) => {
-        this.danhSachPhongBan = res;
+    const taiDanhMuc$ = this.coQuyenCongTy
+      ? forkJoin({ ds: this.phongBanService.layDanhMuc(), daTaiQuyen: of(true) })
+      : forkJoin({ ds: this.phongBanService.layDanhMuc(), daTaiQuyen: this.phanQuyen.tai() });
+
+    taiDanhMuc$.subscribe({
+      next: ({ ds }) => {
+        if (this.coQuyenCongTy) {
+          this.danhSachPhongBan = ds;
+        } else {
+          const phamVi = this.phanQuyen.phamViNhanSu();
+          if (phamVi?.toanBo) {
+            this.danhSachPhongBan = ds;
+          } else if (phamVi && phamVi.phongBanIds.length > 0) {
+            const tapHop = new Set(phamVi.phongBanIds.map(id => id.toLowerCase()));
+            this.danhSachPhongBan = ds.filter(pb => tapHop.has((pb.id || '').toLowerCase()));
+          } else {
+            const phongBanId = (this.xacThuc.currentUser()?.phongBanId || '').toLowerCase();
+            this.danhSachPhongBan = phongBanId
+              ? ds.filter(pb => (pb.id || '').toLowerCase() === phongBanId)
+              : [];
+          }
+        }
         this.loiDanhMuc = '';
       },
       error: () => this.loiDanhMuc = 'Không tải được danh sách phòng ban. Hãy chọn lại để thử.'

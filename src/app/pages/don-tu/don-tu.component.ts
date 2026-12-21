@@ -143,6 +143,9 @@ export class DonTuComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadData();
+    if (this.coQuyenDuyetDon() && this.activeTab() !== 'cho-duyet') {
+      this.taiDanhSachChoDuyetNen();
+    }
     
     // Subscribe đến sự kiện đơn từ mới từ SignalR
     this.donTuMoiSubscription = this.thongBaoService.donTuMoi$.subscribe((event) => {
@@ -152,9 +155,22 @@ export class DonTuComponent implements OnInit, OnDestroy {
       if (this.activeTab() === 'cho-duyet') {
         this.loadData();
       } else {
-        // Nếu đang xem "Đơn của tôi", vẫn reload để cập nhật trạng thái
-        setTimeout(() => this.loadData(), 1000);
+        // Nếu đang xem "Đơn của tôi", vẫn reload để cập nhật trạng thái và bộ đếm chờ duyệt
+        setTimeout(() => {
+          this.loadData();
+          if (this.coQuyenDuyetDon()) {
+            this.taiDanhSachChoDuyetNen();
+          }
+        }, 1000);
       }
+    });
+  }
+
+  /** Nạp ngầm danh sách đơn chờ duyệt để bộ đếm trên tab luôn chính xác ngay khi mở trang. */
+  private taiDanhSachChoDuyetNen(): void {
+    this.donTuService.layDanhSachChoDuyet(1, 100).subscribe({
+      next: (res) => this.danhSachChoDuyet.set(res.danhSach),
+      error: () => {}
     });
   }
 

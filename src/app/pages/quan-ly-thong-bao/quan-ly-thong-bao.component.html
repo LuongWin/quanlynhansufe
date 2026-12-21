@@ -171,6 +171,9 @@
                 Phòng ban áp dụng <span class="text-error">*</span>
                 <span class="font-mono text-outline ml-1">({{ soDoiTuongDaChon }} đã chọn)</span>
               </label>
+              <span *ngIf="!coQuyenCongTy" class="text-[11px] text-on-surface-variant">
+                Chỉ hiển thị phòng ban bạn phụ trách
+              </span>
               <div class="flex items-center gap-2 text-xs">
                 <button type="button" (click)="chonTatCaDoiTuong(danhSachPhongBanLoc)" class="text-primary hover:underline cursor-pointer">
                   Chọn tất cả

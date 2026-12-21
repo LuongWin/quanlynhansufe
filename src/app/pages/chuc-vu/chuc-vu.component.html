@@ -120,7 +120,7 @@
         <label class="form-label block mb-1">Vai trò liên kết</label>
         <select class="form-input" [(ngModel)]="chucVuForm.vaiTroId">
           <option value="">-- Không gán vai trò --</option>
-          <option *ngFor="let vt of danhSachVaiTro()" [value]="vt.id">{{ vt.tenVaiTro }} ({{ vt.moTa }})</option>
+          <option *ngFor="let vt of danhSachVaiTro()" [value]="vt.id">{{ vt.tenVaiTro }}{{ vt.maVaiTro ? ' (' + vt.maVaiTro + ')' : '' }}</option>
         </select>
         <p class="text-xs text-on-surface-variant mt-1">
           Nhân viên giữ chức vụ này sẽ tự động được cấp quyền theo vai trò tương ứng.

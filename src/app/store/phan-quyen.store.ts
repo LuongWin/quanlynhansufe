@@ -18,6 +18,7 @@ export class PhanQuyenStore {
   readonly sua = computed(() => this.co(HoatDong.Sua));
   readonly xoa = computed(() => this.co(HoatDong.Xoa));
   readonly phanCong = computed(() => this.co(HoatDong.PhanCongTruongPhong));
+  readonly phamViNhanSu = computed(() => this.duLieu()?.phamViNhanSu ?? null);
 
   /// Hủy yêu cầu đang chờ và bỏ dữ liệu của phiên trước.
   doiPhien(id = '') {

@@ -5,8 +5,9 @@ import { Observable } from 'rxjs';
 
 export interface VaiTro {
   id: string;
+  maVaiTro?: string;
   tenVaiTro: string;
-  moTa: string;
+  moTa?: string;
 }
 
 @Injectable({
