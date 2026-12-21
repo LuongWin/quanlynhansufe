@@ -109,6 +109,8 @@ export class TabGiaiDoanComponent implements OnChanges {
 
   // Modal xem chi tiết / nộp báo cáo / duyệt / trả làm lại
   readonly congViecChiTiet = signal<CongViecDto | null>(null);
+  readonly dangTaiChiTietViec = signal(false);
+  readonly loiTaiChiTietViec = signal(false);
   readonly congViecNopBaoCao = signal<CongViecDto | null>(null);
   noiDungBaoCao = '';
   readonly congViecDuyet = signal<CongViecDto | null>(null);
@@ -258,7 +260,10 @@ export class TabGiaiDoanComponent implements OnChanges {
     if (changes['congViecDuAn']) {
       this.congViecInput.set(Array.isArray(this.congViecDuAn) ? this.congViecDuAn : []);
       const idViec = this.duongDan.snapshot.queryParamMap.get('congViec');
-      if (idViec) this.congViecChiTiet.set(this.congViecInput().find(cv => cv.id === idViec) || null);
+      if (idViec) {
+        const viec = this.congViecInput().find(cv => cv.id === idViec);
+        if (viec) this.xemChiTietViec(viec);
+      }
     }
     if (changes['duAnId'] && this.duAnId) {
       this.giaiDoanDangXem.set('tat-ca');
@@ -266,6 +271,24 @@ export class TabGiaiDoanComponent implements OnChanges {
       this.anThanhGiaiDoan.set(false);
       this.taiGiaiDoan();
     }
+  }
+
+  xemChiTietViec(viec: CongViecDto): void {
+    this.congViecChiTiet.set(viec);
+    this.dangTaiChiTietViec.set(true);
+    this.loiTaiChiTietViec.set(false);
+    this.congViecService.layChiTiet(viec.id).subscribe({
+      next: chiTiet => {
+        if (this.congViecChiTiet()?.id !== viec.id) return;
+        this.congViecChiTiet.set(chiTiet);
+        this.dangTaiChiTietViec.set(false);
+      },
+      error: () => {
+        if (this.congViecChiTiet()?.id !== viec.id) return;
+        this.loiTaiChiTietViec.set(true);
+        this.dangTaiChiTietViec.set(false);
+      }
+    });
   }
 
   /// <summary>Gọi GET /api/du-an/{duAnId}/giai-doan để nạp danh sách giai đoạn.</summary>
